@@ -1,6 +1,9 @@
 package ing.fuyaoskyrocket.applocale.ui.systemlanguages
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -22,12 +25,15 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import ing.fuyaoskyrocket.applocale.model.LocaleOption
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppMotion
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -36,6 +42,30 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Lifecycle of the drag owned by the stable host Box; only the overlay translates while non-idle. */
 enum class SystemLocaleReorderPhase { Idle, Dragging, Settling }
+
+/** Unscaled top-left and grab point are expressed in host and row coordinates respectively. */
+internal data class LocaleDragFrame(
+    val position: Offset = Offset.Zero,
+    val pivot: Offset = Offset.Zero,
+    val scale: Float = 1f,
+) {
+    fun project(local: Rect): Rect {
+        val origin = position + pivot * (1f - scale)
+        return Rect(origin + local.topLeft * scale, origin + local.bottomRight * scale)
+    }
+
+    fun following(pointerY: Float) = copy(position = Offset(position.x, pointerY - pivot.y))
+
+    /** Change the pivot under a new pointer without moving any already-visible pixel. */
+    fun grabbedAt(pointer: Offset): LocaleDragFrame {
+        val origin = position + pivot * (1f - scale)
+        val grab = (pointer - origin) / scale
+        return copy(position = pointer - grab, pivot = grab)
+    }
+}
+
+internal fun localeRowListIndex(localeIndex: Int, localeCount: Int, layoutItemCount: Int): Int =
+    localeIndex + (layoutItemCount - localeCount).coerceAtLeast(0)
 
 /**
  * One in-flight [SystemLocaleReorderState.onMove] dispatch awaiting confirmation:
@@ -64,6 +94,7 @@ internal class SystemLocaleReorderState(
     private val onMove: (String, String) -> Unit,
     private val densityProvider: () -> Density,
     private val bottomOcclusionPxProvider: () -> Float,
+    private val motionEnabled: () -> Boolean,
 ) {
     var phase by mutableStateOf(SystemLocaleReorderPhase.Idle)
         private set
@@ -74,13 +105,10 @@ internal class SystemLocaleReorderState(
 
     var pointerY by mutableFloatStateOf(0f)
         private set
-    private var grabOffsetY by mutableFloatStateOf(0f)
-
-    /** Horizontal pointer position in host coordinates; only feeds FAB occlusion. */
-    private var pointerXValue = 0f
-
-    var overlayTop by mutableFloatStateOf(0f)
+    var frame by mutableStateOf(LocaleDragFrame())
         private set
+    private var localHandle = Rect.Zero
+    private var pickupJob: Job? = null
     var overlayWidth by mutableFloatStateOf(0f)
         private set
     var overlayHeight by mutableFloatStateOf(0f)
@@ -157,32 +185,63 @@ internal class SystemLocaleReorderState(
     fun hitTestHandle(position: Offset): String? =
         handleBounds.entries.firstOrNull { it.value.contains(position) }?.key
 
-    /** Grabs [tag] at the long-press point; false leaves the event stream untouched. */
+    fun settlingHandleAt(position: Offset): String? =
+        draggingTag?.takeIf { phase == SystemLocaleReorderPhase.Settling && frame.project(localHandle).contains(position) }
+
     fun startDrag(tag: String, position: Offset): Boolean {
-        val sourceRow = rowBounds[tag] ?: return false
+        val locale = localesProvider().firstOrNull { it.languageTag == tag } ?: return false
+        val takingOver = settlingHandleAt(position) == tag
+        val sourceFrame = if (takingOver) {
+            frame
+        } else {
+            val row = rowBounds[tag] ?: return false
+            val handle = handleBounds[tag] ?: return false
+            if (row.width <= 0f || row.height <= 0f) return false
+            localHandle = handle.translate(-row.topLeft)
+            overlayWidth = row.width
+            overlayHeight = row.height
+            LocaleDragFrame(position = row.topLeft)
+        }
         settleJob?.cancel()
         scrollJob?.cancel()
+        pickupJob?.cancel()
         generation += 1L
         draggingTag = tag
-        overlaySnapshot = localesProvider().firstOrNull { it.languageTag == tag }
-        pointerXValue = position.x
+        overlaySnapshot = locale
         pointerY = position.y
-        grabOffsetY = position.y - sourceRow.top
-        overlayTop = sourceRow.top
-        overlayWidth = sourceRow.width
-        overlayHeight = sourceRow.height
-        pendingMove = null
+        frame = sourceFrame.grabbedAt(position)
+        if (!takingOver) pendingMove = null
         phase = SystemLocaleReorderPhase.Dragging
-        // The grab may already sit inside an edge sensing zone.
+        onMotionPolicyChanged()
         ensureEdgeScroll()
         return true
     }
 
+    fun onMotionPolicyChanged() {
+        pickupJob?.cancel()
+        if (phase == SystemLocaleReorderPhase.Dragging) {
+            if (motionEnabled()) {
+                pickupJob = scope.launch { animateScale(0.82f) }
+            } else {
+                frame = frame.copy(scale = 1f)
+            }
+        } else if (!motionEnabled() && phase == SystemLocaleReorderPhase.Settling) {
+            settleJob?.cancel()
+            resetToIdle()
+        }
+    }
+
+    private suspend fun animateScale(target: Float) {
+        if (frame.scale == target) return
+        animate(frame.scale, target, animationSpec = tween(150, easing = AppMotion.StateEasing)) { scale, _ ->
+            frame = frame.copy(scale = scale)
+        }
+    }
+
     fun updatePointer(position: Offset) {
         if (phase != SystemLocaleReorderPhase.Dragging) return
-        pointerXValue = position.x
         pointerY = position.y
-        overlayTop = position.y - grabOffsetY
+        frame = frame.following(position.y)
         val tag = draggingTag ?: return
         if (localesProvider().none { it.languageTag == tag }) {
             // The dragged locale was removed from the draft: end the display at once.
@@ -194,55 +253,77 @@ internal class SystemLocaleReorderState(
         ensureEdgeScroll()
     }
 
-    fun releaseDrag() {
+    fun releaseDrag(velocityY: Float = 0f) {
         if (phase != SystemLocaleReorderPhase.Dragging) return
+        pickupJob?.cancel()
         scrollJob?.cancel()
+        if (!motionEnabled()) {
+            resetToIdle()
+            return
+        }
         phase = SystemLocaleReorderPhase.Settling
         val dragGeneration = generation
-        settleJob?.cancel()
-        settleJob = scope.launch { settle(dragGeneration) }
+        settleJob = scope.launch {
+            try {
+                settle(dragGeneration, velocityY)
+            } finally {
+                // A new scroll may interrupt bringing the keyed destination back on screen.
+                if (generation == dragGeneration && phase == SystemLocaleReorderPhase.Settling) resetToIdle()
+            }
+        }
     }
 
-    private suspend fun settle(dragGeneration: Long) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun settle(dragGeneration: Long, velocityY: Float) {
         val tag = draggingTag ?: return
-        val index = localesProvider().indexOfFirst { it.languageTag == tag }
-        if (index == -1) {
+        val key = systemLocaleItemKey(tag)
+        val locales = localesProvider()
+        val index = locales.indexOfFirst { it.languageTag == tag }
+        if (index < 0) {
             endDisplayImmediately(dragGeneration)
             return
         }
-        if (rowBounds[tag] == null) {
-            // The slot scrolled out: jump it back in, then wait for the real
-            // geometry report rather than a fixed delay.
-            listState.scrollToItem(index)
-            val appeared = withTimeoutOrNull(1_000L) {
-                snapshotFlow { rowBounds.containsKey(tag) }.first { it }
-            }
-            if (appeared != true) {
-                endDisplayImmediately(dragGeneration)
-                return
-            }
+        val layout = listState.layoutInfo
+        if (layout.visibleItemsInfo.none { it.key == key }) {
+            listState.scrollToItem(localeRowListIndex(index, locales.size, layout.totalItemsCount))
         }
-        val targetTop = rowBounds[tag]?.top ?: run {
+        // The final swap may still be waiting for the keyed placeholder's new layout.
+        val ready = withTimeoutOrNull(1_000L) {
+            snapshotFlow {
+                val draft = localesProvider()
+                val destination = draft.indexOfFirst { it.languageTag == tag }
+                val info = listState.layoutInfo
+                val expected = localeRowListIndex(destination, draft.size, info.totalItemsCount)
+                rowBounds[tag] != null && destination >= 0 &&
+                    info.visibleItemsInfo.any { it.key == key && it.index == expected }
+            }.first { it }
+        }
+        if (ready != true) {
             endDisplayImmediately(dragGeneration)
             return
         }
-        val startTop = overlayTop
-        if (abs(targetTop - startTop) > AppMotion.PixelThreshold) {
-            val animator = Animatable(startTop)
-            animator.animateTo(
-                targetValue = targetTop,
-                animationSpec = spring(
-                    dampingRatio = AppMotion.ReturnDampingRatio,
-                    stiffness = AppMotion.ReturnStiffness,
-                    visibilityThreshold = AppMotion.PixelThreshold,
-                ),
-            ) {
-                if (generation == dragGeneration) overlayTop = value
-            }
-        } else if (generation == dragGeneration) {
-            overlayTop = targetTop
+        coroutineScope {
+            launch { animateScale(1f) }
+            var releaseVelocity = Offset(0f, velocityY)
+            snapshotFlow { rowBounds[tag]?.topLeft }.mapLatest { target ->
+                if (target != null) {
+                    val offset = Animatable(frame.position, Offset.VectorConverter)
+                    offset.animateTo(
+                        targetValue = target,
+                        animationSpec = spring(
+                            dampingRatio = AppMotion.ReturnDampingRatio,
+                            stiffness = AppMotion.ReturnStiffness,
+                            visibilityThreshold = Offset(AppMotion.PixelThreshold, AppMotion.PixelThreshold),
+                        ),
+                        initialVelocity = releaseVelocity,
+                    ) {
+                        frame = frame.copy(position = value)
+                        releaseVelocity = this.velocity
+                    }
+                }
+                Unit
+            }.first()
         }
-        if (generation == dragGeneration) resetToIdle()
     }
 
     /** Ends the overlay without a settle spring; keeps the draft order as it is. */
@@ -257,6 +338,7 @@ internal class SystemLocaleReorderState(
         draggingTag = null
         overlaySnapshot = null
         pendingMove = null
+        pickupJob?.cancel()
         scrollJob?.cancel()
     }
 
@@ -278,7 +360,7 @@ internal class SystemLocaleReorderState(
         val locales = localesProvider()
         val sourceIndex = locales.indexOfFirst { it.languageTag == tag }
         if (sourceIndex == -1) return
-        val draggedCenter = overlayTop + overlayHeight / 2f
+        val draggedCenter = frame.position.y + overlayHeight / 2f
         if (sourceIndex < locales.lastIndex) {
             val nextTag = locales[sourceIndex + 1].languageTag
             val nextRow = rowBounds[nextTag]
@@ -396,8 +478,9 @@ internal fun rememberSystemLocaleReorderState(
     onMove: (String, String) -> Unit,
     density: () -> Density,
     bottomOcclusionPx: () -> Float,
+    motionEnabled: () -> Boolean,
 ): SystemLocaleReorderState = remember(scope, listState) {
-    SystemLocaleReorderState(scope, listState, locales, onMove, density, bottomOcclusionPx)
+    SystemLocaleReorderState(scope, listState, locales, onMove, density, bottomOcclusionPx, motionEnabled)
 }
 
 /**
@@ -411,13 +494,20 @@ internal suspend fun PointerInputScope.detectSystemLocaleReorder(
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        val hitTag = state.hitTestHandle(down.position)
-        if (hitTag == null) return@awaitEachGesture
-        // A short press falls through to the native button menu; a consumed event
-        // (list scroll took over) cancels the wait.
-        val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
-        if (state.startDrag(hitTag, longPress.position)) {
-            dragUntilRelease(down.id, state)
+        val movingHandle = state.settlingHandleAt(down.position)
+        val hitTag = movingHandle ?: state.hitTestHandle(down.position) ?: return@awaitEachGesture
+        // A settling handle is already lifted. Its next pointer can take over on down.
+        val grab = if (movingHandle != null) down else awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+        if (state.startDrag(hitTag, grab.position)) {
+            if (movingHandle != null) grab.consume()
+            val tracker = VelocityTracker()
+            tracker.addPosition(grab.uptimeMillis, grab.position)
+            try {
+                dragUntilRelease(grab.id, state, tracker)
+            } finally {
+                // Pointer-input disposal, including refresh/save disabling drag, keeps the current draft.
+                state.releaseDrag()
+            }
         }
     }
 }
@@ -425,14 +515,19 @@ internal suspend fun PointerInputScope.detectSystemLocaleReorder(
 private suspend fun AwaitPointerEventScope.dragUntilRelease(
     pointerId: PointerId,
     state: SystemLocaleReorderState,
+    tracker: VelocityTracker,
 ) {
     while (true) {
         val event = awaitPointerEvent(PointerEventPass.Initial)
-        val change = event.changes.firstOrNull { it.id == pointerId }
-        if (change == null || !change.pressed || change.isConsumed) {
-            change?.consume()
-            state.releaseDrag()
-            break
+        val change = event.changes.firstOrNull { it.id == pointerId } ?: return
+        if (change.isConsumed) return
+        tracker.addPosition(change.uptimeMillis, change.position)
+        if (!change.pressed) {
+            if (change.position != change.previousPosition) state.updatePointer(change.position)
+            change.consume()
+            val limit = viewConfiguration.maximumFlingVelocity
+            state.releaseDrag(tracker.calculateVelocity().y.coerceIn(-limit, limit))
+            return
         }
         state.updatePointer(change.position)
         event.changes.forEach { it.consume() }

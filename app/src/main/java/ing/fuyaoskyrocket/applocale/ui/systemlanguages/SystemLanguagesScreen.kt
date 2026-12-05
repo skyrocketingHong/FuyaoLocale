@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material.icons.outlined.Save
@@ -41,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -57,6 +57,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import ing.fuyaoskyrocket.applocale.ui.screen.pageHiltViewModel as hiltViewModel
@@ -68,6 +71,7 @@ import ing.fuyaoskyrocket.applocale.ui.components.LocaleBadge
 import ing.fuyaoskyrocket.applocale.ui.components.ShizukuRequiredWarning
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppComponentDefaults
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
+import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppMotion
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
@@ -80,13 +84,14 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownMenu
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIconButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPullToRefresh
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageIntro
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSnackbarHost
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSurface
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackbarHostState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 import ing.fuyaoskyrocket.applocale.ui.screen.TabScrollCoordinator
@@ -118,6 +123,8 @@ fun SystemLanguagesScreen(
     // bounds into the same host coordinate system the list rows use.
     val listState = rememberLazyListState()
     val reorderScope = rememberCoroutineScope()
+    val motionEnabled = LocalAppMotionEnabled.current
+    val latestMotionEnabled by rememberUpdatedState(motionEnabled)
     val latestLocales by rememberUpdatedState(uiState.locales)
     val density = LocalDensity.current
     val latestDensity by rememberUpdatedState(density)
@@ -138,7 +145,9 @@ fun SystemLanguagesScreen(
         onMove = viewModel::moveLocaleByTag,
         density = { latestDensity },
         bottomOcclusionPx = { latestGlassOcclusionPx },
+        motionEnabled = { latestMotionEnabled },
     )
+    LaunchedEffect(reorderState, motionEnabled) { reorderState.onMotionPolicyChanged() }
 
     // Round-8 035: a tab double tap scrolls to the top but stands down while a
     // reorder drag is settling — the request stays pending until the list is
@@ -172,24 +181,22 @@ fun SystemLanguagesScreen(
         }
     }
 
+    val pageActions: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            AppToolbarActions(listOf(
+                AppToolbarAction(stringResource(R.string.refresh), viewModel::refresh, symbol = AppSymbol.Refresh,
+                    enabled = !uiState.isSaving, refreshAlternative = true),
+                AppToolbarAction(stringResource(R.string.add_system_language), { showLanguagePicker = true }, symbol = AppSymbol.Add,
+                    enabled = hasGrantedShizukuPermission && !uiState.isLoading && !uiState.isSaving && !uiState.isRefreshing),
+                AppToolbarAction(stringResource(R.string.save_system_languages), viewModel::save, icon = Icons.Outlined.Save,
+                    enabled = hasGrantedShizukuPermission && uiState.hasUnsavedChanges && !uiState.isSaving && !uiState.isRefreshing,
+                    loading = uiState.isSaving),
+            ))
+        }
+    }
     AppScaffold(
         topLevelNavigation = true,
-        topBar = {
-            AppTopAppBar(
-                title = stringResource(R.string.system_languages),
-                actions = {
-                    AppToolbarActions(listOf(
-                        AppToolbarAction(stringResource(R.string.refresh), viewModel::refresh, symbol = AppSymbol.Refresh,
-                            enabled = !uiState.isSaving, refreshAlternative = true),
-                        AppToolbarAction(stringResource(R.string.add_system_language), { showLanguagePicker = true }, symbol = AppSymbol.Add,
-                            enabled = hasGrantedShizukuPermission && !uiState.isLoading && !uiState.isSaving && !uiState.isRefreshing),
-                        AppToolbarAction(stringResource(R.string.save_system_languages), viewModel::save, icon = Icons.Outlined.Save,
-                            enabled = hasGrantedShizukuPermission && uiState.hasUnsavedChanges && !uiState.isSaving && !uiState.isRefreshing,
-                            loading = uiState.isSaving),
-                    ))
-                },
-            )
-        },
+        topBar = { AppPageHeaderInset() },
         bottomBar = {
             // The navigation dock is owned by AppChromeHost.
         },
@@ -198,21 +205,36 @@ fun SystemLanguagesScreen(
         containerColor = AppUiTheme.palette.background,
     ) { innerPadding ->
         when {
-            !hasGrantedShizukuPermission -> {
-                ShizukuRequiredWarning(
-                    onRequestPermission = onRequestShizukuPermission,
-                    onOpenShizuku = onOpenShizuku,
-                    modifier = Modifier.padding(innerPadding),
-                )
-            }
-            uiState.isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center,
+            !hasGrantedShizukuPermission || uiState.isLoading -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().consumeWindowInsets(innerPadding),
+                    contentPadding = PaddingValues(
+                        top = listTopReserve(innerPadding.calculateTopPadding()),
+                        bottom = listBottomReserve(innerPadding.calculateBottomPadding()),
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    AppCircularProgressIndicator()
+                    item("intro", contentType = "intro") {
+                        SystemLanguagesIntro(
+                            modifier = Modifier.readableContentWidth().padding(horizontal = AppUiTheme.spacing.contentInset),
+                            actions = pageActions,
+                        )
+                    }
+                    item("state", contentType = "state") {
+                        Box(
+                            modifier = Modifier.readableContentWidth().padding(horizontal = AppUiTheme.spacing.contentInset),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (!hasGrantedShizukuPermission) {
+                                ShizukuRequiredWarning(
+                                    onRequestPermission = onRequestShizukuPermission,
+                                    onOpenShizuku = onOpenShizuku,
+                                )
+                            } else {
+                                AppCircularProgressIndicator(Modifier.padding(vertical = AppSpacing.xxl))
+                            }
+                        }
+                    }
                 }
             }
             else -> {
@@ -258,10 +280,11 @@ fun SystemLanguagesScreen(
                         SystemLanguagesList(
                             locales = uiState.locales,
                             hasUnsavedChanges = uiState.hasUnsavedChanges,
-                            dragEnabled = !uiState.isRefreshing,
+                            dragEnabled = !uiState.isRefreshing && !uiState.isSaving,
                             onMove = viewModel::moveLocaleByTag,
                             onRemove = viewModel::removeLocale,
                             onRefresh = viewModel::refresh,
+                            introActions = pageActions,
                             listState = listState,
                             reorderState = reorderState,
                             contentPadding = PaddingValues(
@@ -291,6 +314,26 @@ fun SystemLanguagesScreen(
 }
 
 @Composable
+private fun SystemLanguagesIntro(
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit,
+) {
+    AppPageIntro(
+        title = stringResource(R.string.system_languages),
+        description = stringResource(R.string.system_languages_summary),
+        symbol = AppSymbol.Sort,
+        modifier = modifier,
+    ) {
+        AppText(
+            text = stringResource(R.string.system_languages_reorder_hint),
+            style = AppUiTheme.textStyles.metadata,
+            color = AppUiTheme.palette.muted,
+        )
+        actions()
+    }
+}
+
+@Composable
 private fun SystemLanguagesList(
     locales: List<LocaleOption>,
     hasUnsavedChanges: Boolean,
@@ -298,11 +341,13 @@ private fun SystemLanguagesList(
     onMove: (String, String) -> Unit,
     onRemove: (LocaleOption) -> Unit,
     onRefresh: () -> Unit,
+    introActions: @Composable () -> Unit,
     listState: LazyListState,
     reorderState: SystemLocaleReorderState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
+    val motionEnabled = LocalAppMotionEnabled.current
     val latestLocales by rememberUpdatedState(locales)
     val density = LocalDensity.current
     // The complete refresh affordance description — gesture AND keyboard path —
@@ -341,38 +386,28 @@ private fun SystemLanguagesList(
                 // auto-scroll viewport.
                 .onGloballyPositioned(reorderState::reportViewport),
             contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
         ) {
             item(key = "system_languages_summary") {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    AppText(
-                        text = stringResource(R.string.system_languages_summary),
-                        style = AppUiTheme.textStyles.body,
-                        color = AppUiTheme.palette.muted,
-                    )
-                    if (hasUnsavedChanges) {
-                        AppText(
-                            text = stringResource(R.string.system_languages_unsaved),
-                            style = AppUiTheme.textStyles.label,
-                            color = AppUiTheme.palette.accent,
-                        )
-                    }
-                    // One short line documenting the refresh affordance; the
-                    // keyboard path stays with the assistive action label.
-                    AppText(
-                        text = stringResource(R.string.system_languages_refresh_hint),
-                        style = AppUiTheme.textStyles.metadata,
-                        color = AppUiTheme.palette.muted,
-                    )
-                }
+                SystemLanguagesIntro(actions = introActions)
             }
             item(key = "system_languages_header") {
-                AppText(
-                    text = stringResource(R.string.system_language_order),
-                    style = AppUiTheme.textStyles.itemTitle,
-                    color = AppUiTheme.palette.accent,
-                    modifier = Modifier.padding(top = AppSpacing.sm),
-                )
+                Column(
+                    Modifier.padding(top = AppSpacing.sm, bottom = AppSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    AppText(
+                        text = stringResource(R.string.system_language_order),
+                        style = AppUiTheme.textStyles.itemTitle,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    AppText(
+                        text = stringResource(if (hasUnsavedChanges) R.string.system_languages_unsaved else R.string.system_languages_current_order),
+                        style = AppUiTheme.textStyles.metadata,
+                        color = if (hasUnsavedChanges) AppUiTheme.palette.accent else AppUiTheme.palette.muted,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
             // Non-touch moves resolve their neighbours from the latest draft so menu
             // commands and drag reorder always agree on the current order.
@@ -392,7 +427,7 @@ private fun SystemLanguagesList(
                 contentType = { _, _ -> "system_locale" },
             ) { index, locale ->
                 val tag = locale.languageTag
-                val isDragSource = reorderState.draggingTag == tag &&
+                val isDragSource = motionEnabled && reorderState.draggingTag == tag &&
                     reorderState.phase != SystemLocaleReorderPhase.Idle
                 DisposableEffect(tag) {
                     onDispose { reorderState.removeRow(tag) }
@@ -402,7 +437,7 @@ private fun SystemLanguagesList(
                         .fillMaxWidth()
                         .onGloballyPositioned { reorderState.reportRow(tag, it) }
                         .then(
-                            if (isDragSource) {
+                            if (isDragSource || !motionEnabled) {
                                 // The source slot freezes at its measured height; only
                                 // the overlay translates, never the placeholder row.
                                 Modifier
@@ -427,9 +462,10 @@ private fun SystemLanguagesList(
                     } else {
                         SystemLocaleRow(
                             locale = locale,
-                            canMoveUp = index > 0,
-                            canMoveDown = index < locales.lastIndex,
-                            canRemove = locales.size > 1,
+                            enabled = dragEnabled,
+                            canMoveUp = dragEnabled && index > 0,
+                            canMoveDown = dragEnabled && index < locales.lastIndex,
+                            canRemove = dragEnabled && locales.size > 1,
                             reorderState = reorderState,
                             onMoveUp = { moveUpByTag(tag) },
                             onMoveDown = { moveDownByTag(tag) },
@@ -440,7 +476,7 @@ private fun SystemLanguagesList(
             }
         }
 
-        if (reorderState.phase != SystemLocaleReorderPhase.Idle) {
+        if (motionEnabled && reorderState.phase != SystemLocaleReorderPhase.Idle) {
             SystemLocaleDragOverlay(
                 state = reorderState,
                 locales = latestLocales,
@@ -452,6 +488,7 @@ private fun SystemLanguagesList(
 @Composable
 private fun SystemLocaleRow(
     locale: LocaleOption,
+    enabled: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     canRemove: Boolean,
@@ -481,7 +518,7 @@ private fun SystemLocaleRow(
                     if (canMoveDown) add(CustomAccessibilityAction(moveDownLabel) { onMoveDown(); true })
                 }
             },
-        shape = RoundedCornerShape(AppComponentDefaults.rowCornerRadius),
+        shape = AppComponentDefaults.rowShape,
         color = androidx.compose.ui.graphics.Color.Transparent,
     ) {
         SystemLocaleRowContent(
@@ -493,6 +530,7 @@ private fun SystemLocaleRow(
                         // detected on the stable host Box through this 56dp target.
                         AppIconButton(
                             onClick = { showMoveMenu = true },
+                            enabled = enabled,
                             modifier = Modifier
                                 .size(AppLayout.standardListItemMinHeight)
                                 .onGloballyPositioned {
@@ -523,16 +561,13 @@ private fun SystemLocaleRow(
                                         showMoveMenu = false
                                     })
                                 }
+                                if (canRemove) {
+                                    add(AppDropdownItem(text = stringResource(R.string.remove_system_language)) {
+                                        showMoveMenu = false
+                                        onRemove()
+                                    })
+                                }
                             },
-                        )
-                    }
-                    AppIconButton(
-                        onClick = onRemove,
-                        enabled = canRemove,
-                    ) {
-                        AppSymbolIcon(
-                            symbol = AppSymbol.Delete,
-                            contentDescription = stringResource(R.string.remove_system_language),
                         )
                     }
                 }
@@ -572,8 +607,15 @@ private fun SystemLocaleDragOverlay(
         modifier = Modifier
             .zIndex(1f)
             .graphicsLayer {
-                translationY = state.overlayTop
-
+                val frame = state.frame
+                transformOrigin = TransformOrigin(
+                    frame.pivot.x / state.overlayWidth,
+                    frame.pivot.y / state.overlayHeight,
+                )
+                translationX = frame.position.x
+                translationY = frame.position.y
+                scaleX = frame.scale
+                scaleY = frame.scale
             }
             .size(width, height),
     ) {
@@ -593,15 +635,6 @@ private fun SystemLocaleDragOverlay(
                                 contentDescription = null,
                             )
                         }
-                        Box(
-                            modifier = Modifier.size(AppUiTheme.metrics.iconButtonSize),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AppSymbolIcon(
-                                symbol = AppSymbol.Delete,
-                                contentDescription = null,
-                            )
-                        }
                     }
                 },
             )
@@ -609,4 +642,4 @@ private fun SystemLocaleDragOverlay(
     }
 }
 
-private fun systemLocaleItemKey(languageTag: String): String = "system_locale_$languageTag"
+internal fun systemLocaleItemKey(languageTag: String): String = "system_locale_$languageTag"

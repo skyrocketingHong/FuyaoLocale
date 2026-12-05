@@ -17,13 +17,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -113,19 +111,14 @@ fun AppLocaleChoiceRow(
     } else {
         palette.muted
     }
-    // Continuous row: no per-row card shell — only the selected state paints a
-    // local rounded container, and the press ripple shares that shape.
-    val rowShape = if (selected) {
-        RoundedCornerShape(AppComponentDefaults.rowCornerRadius)
-    } else {
-        RectangleShape
-    }
+    // Selection and press feedback use the same boundary in both states.
+    val rowShape = AppComponentDefaults.rowShape
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(rowShape)
-            .background(color = containerColor, shape = rowShape)
+            .background(containerColor)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,

@@ -4,6 +4,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppComponentDefaults
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloSettingsRow
@@ -39,7 +41,8 @@ fun AppSettingsRow(
 ) {
     if (AppUiTheme.policy.controls == AppControlFamily.Material2) {
         androidx.compose.material.ListItem(
-            modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
+            modifier = (if (onClick != null) modifier.clickable(onClick = onClick) else modifier)
+                .padding(horizontal = (AppUiTheme.spacing.contentInset - 16.dp).coerceAtLeast(0.dp)),
             icon = leading, trailing = trailing, singleLineSecondaryText = summaryMaxLines == 1,
             text = { androidx.compose.material.Text(title, style = AppUiTheme.textStyles.itemTitle,
                 color = if (titleColor == Color.Unspecified) AppUiTheme.palette.foreground else titleColor,
@@ -148,9 +151,8 @@ fun AppSettingsRow(
             },
             leadingContent = leading,
             trailingContent = trailing,
-            modifier = modifier.let { base ->
-                if (onClick != null) base.clickable(onClick = onClick) else base
-            },
+            modifier = (if (onClick != null) modifier.clickable(onClick = onClick) else modifier)
+                .padding(horizontal = (AppUiTheme.spacing.contentInset - 16.dp).coerceAtLeast(0.dp)),
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }

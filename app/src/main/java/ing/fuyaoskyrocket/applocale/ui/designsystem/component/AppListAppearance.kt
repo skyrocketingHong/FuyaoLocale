@@ -46,7 +46,7 @@ internal fun AppPreferenceCategory(title: String, modifier: Modifier = Modifier)
         AppControlFamily.Holo -> HoloPreferenceCategory(title, modifier)
         AppControlFamily.Eclair -> EclairCategory(title, modifier)
         AppControlFamily.Material2, AppControlFamily.Material3, AppControlFamily.Miuix -> AppText(title,
-            modifier.padding(horizontal = AppUiTheme.spacing.contentInset, vertical = AppUiTheme.spacing.bodyVerticalPadding).semantics { heading() },
+            modifier.padding(horizontal = AppUiTheme.spacing.contentInset, vertical = AppSpacing.sm).semantics { heading() },
             style = AppUiTheme.textStyles.label, color = AppUiTheme.palette.muted)
     }
 }

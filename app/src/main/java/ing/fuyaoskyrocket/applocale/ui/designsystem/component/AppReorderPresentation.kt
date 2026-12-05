@@ -1,13 +1,11 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.ui.designsystem.*
 
@@ -17,9 +15,9 @@ fun AppReorderRow(title: String, subtitle: String, leading: @Composable () -> Un
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         leading()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            AppText(title, style = AppUiTheme.textStyles.itemTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            AppText(title, style = AppUiTheme.textStyles.itemTitle)
             AppText(subtitle, style = AppUiTheme.textStyles.metadata, color = AppUiTheme.palette.muted,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                maxLines = Int.MAX_VALUE)
         }
         trailing()
     }
@@ -29,7 +27,7 @@ fun AppReorderRow(title: String, subtitle: String, leading: @Composable () -> Un
 @Composable
 fun AppDragSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val flat = AppUiTheme.policy.continuousLists
-    val shape = RoundedCornerShape(AppUiTheme.shapes.row.radius)
+    val shape = AppComponentDefaults.rowShape
     AppSurface(modifier.graphicsLayer { shadowElevation = if (flat) 0f else 6.dp.toPx(); this.shape = shape },
         shape = shape, color = if (flat) Color.Transparent else AppUiTheme.palette.secondarySurface, content = content)
 }

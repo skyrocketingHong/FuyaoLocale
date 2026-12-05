@@ -1,18 +1,33 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem
 
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 
 /**
  * Shared component metrics and text roles used by the theme-aware wrappers.
  *
  * The text roles resolve through the neutral [AppUiTheme] roles at composition
  * time; they must not be cached in top-level values because the style can
- * switch while the process is alive. Corner radii are plain constants — the
- * squircle rendering happens in the component wrappers, not here.
+ * switch while the process is alive.
  */
 object AppComponentDefaults {
-    val rowCornerRadius @Composable get() = AppUiTheme.shapes.row.radius
+    /** Reuse the row silhouette for its fill, interaction feedback and lifted shadow. */
+    val rowShape: Shape
+        @Composable get() {
+            val token = AppUiTheme.shapes.row
+            if (token.geometry != CornerGeometry.Squircle || !isSquircleEnabled()) return token.roundedShape()
+            val radiusPx = with(LocalDensity.current) { token.radius.toPx() }
+            return remember(radiusPx) {
+                GenericShape { size, _ -> addSquircleRect(size.width, size.height, radiusPx) }
+            }
+        }
+
     val sectionCornerRadius @Composable get() = AppUiTheme.shapes.section.radius
 
     @Composable

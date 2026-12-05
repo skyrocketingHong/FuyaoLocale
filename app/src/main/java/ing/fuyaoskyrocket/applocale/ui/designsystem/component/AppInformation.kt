@@ -66,7 +66,7 @@ fun appInfoTopInset(top: Dp): Dp = listTopReserve(top)
 
 @Composable
 fun AppBooleanPreference(title: String, summary: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    AppSettingsRow(title = title, summary = summary, summaryMaxLines = Int.MAX_VALUE,
+    AppSettingsRow(title = title, summary = summary, titleMaxLines = Int.MAX_VALUE, summaryMaxLines = Int.MAX_VALUE,
         modifier = Modifier.fillMaxWidth().toggleable(checked, enabled = enabled,
             role = if (AppUiTheme.policy.toggleUsesCheckbox) Role.Checkbox else Role.Switch, onValueChange = onChange),
         trailing = { AppSwitch(checked, onCheckedChange = onChange, enabled = enabled,

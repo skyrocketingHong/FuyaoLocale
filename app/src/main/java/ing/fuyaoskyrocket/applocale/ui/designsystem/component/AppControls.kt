@@ -356,6 +356,7 @@ fun AppOutlinedIconButton(
 ) {
     when (AppUiTheme.policy.controls) {
         AppControlFamily.Miuix -> {
+            val cornerRadius = 24.dp
             val contentColor = if (enabled) {
                 MiuixTheme.colorScheme.onSurface
             } else {
@@ -369,12 +370,12 @@ fun AppOutlinedIconButton(
                     modifier = modifier.squircleBorder(
                         width = 1.dp,
                         color = MiuixTheme.colorScheme.dividerLine,
-                        cornerRadius = top.yukonga.miuix.kmp.basic.IconButtonDefaults.CornerRadius,
+                        cornerRadius = cornerRadius,
                     ),
                     enabled = enabled,
                     minWidth = 48.dp,
                     minHeight = 48.dp,
-                    cornerRadius = 24.dp,
+                    cornerRadius = cornerRadius,
                     backgroundColor = Color.Transparent,
                     content = content,
                 )

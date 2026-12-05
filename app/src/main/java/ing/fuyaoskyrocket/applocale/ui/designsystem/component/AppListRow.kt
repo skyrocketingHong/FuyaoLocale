@@ -5,7 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import ing.fuyaoskyrocket.applocale.ui.designsystem.AppComponentDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -21,7 +20,6 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.ui.components.highlightedText
@@ -46,6 +44,7 @@ fun AppListRow(
     metaLabel: String? = null,
     detail: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    titleModifier: Modifier = Modifier,
 ) {
     val continuous = AppUiTheme.policy.continuousLists
     val palette = AppUiTheme.palette
@@ -58,7 +57,7 @@ fun AppListRow(
         else SpanStyle(background = palette.selected, color = palette.onSelected)
     val highlightedTitle = remember(title, query, highlight) { highlightedText(title, query, highlight) }
     val highlightedSubtitle = remember(subtitle, query, highlight) { subtitle?.let { highlightedText(it, query, highlight) } }
-    val shape = RoundedCornerShape(AppUiTheme.shapes.row.radius)
+    val shape = AppComponentDefaults.rowShape
     val frame = modifier.fillMaxWidth().heightIn(min = if (!continuous && spacious) 80.dp else metrics.listPreferredItemHeightLarge)
     val painted = if (continuous) frame.appContinuousRow(state, interaction, activated = true)
         else frame.clip(shape).background(if (selected) palette.selected else Color.Transparent)
@@ -76,21 +75,17 @@ fun AppListRow(
             Column(Modifier.width(leadingSize), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 leading(Modifier.size(leadingSize))
-                if (!continuous && metaLabel != null) AppText(metaLabel, style = AppUiTheme.textStyles.label, color = secondary, maxLines = 1)
             }
             Spacer(Modifier.width(if (continuous) 8.dp else 12.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            AppText(highlightedTitle, style = AppUiTheme.textStyles.itemTitle, color = primary,
-                maxLines = if (LocalDensity.current.fontScale > 1.3f) 2 else 1, overflow = TextOverflow.Ellipsis)
+            AppText(highlightedTitle, modifier = titleModifier, style = AppUiTheme.textStyles.itemTitle, color = primary,
+                maxLines = Int.MAX_VALUE)
             if (highlightedSubtitle != null) AppText(highlightedSubtitle,
                 style = AppUiTheme.textStyles.metadata, color = secondary,
-                maxLines = if (continuous) 1 else 2, overflow = TextOverflow.Ellipsis)
-            if (detail != null || (continuous && metaLabel != null)) Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { detail?.invoke() }
-                if (continuous && metaLabel != null) AppText(metaLabel, Modifier.padding(start = 8.dp),
-                    style = AppUiTheme.textStyles.metadata, color = secondary, maxLines = 1)
-            }
+                maxLines = Int.MAX_VALUE)
+            if (metaLabel != null) AppText(metaLabel, style = AppUiTheme.textStyles.metadata, color = secondary)
+            detail?.invoke()
         }
         if (selectionMode) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             AppCheckbox(checked = selected, onCheckedChange = null)
