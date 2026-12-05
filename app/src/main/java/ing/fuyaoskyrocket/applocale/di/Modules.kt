@@ -51,4 +51,5 @@ interface AppEntryPoint {
     fun localeRepository(): LocaleRepository
     fun pinnedLocaleStore(): PinnedLocaleStore
     fun appIconLoader(): AppIconLoader
+    fun localeGuardStore(): ing.fuyaoskyrocket.applocale.data.local.LocaleGuardStore
 }

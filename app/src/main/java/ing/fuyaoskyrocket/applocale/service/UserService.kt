@@ -11,18 +11,56 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.SystemServiceHelper
 import ing.fuyaoskyrocket.applocale.BuildConfig
 import ing.fuyaoskyrocket.applocale.IUserService
+import ing.fuyaoskyrocket.applocale.data.repository.LocaleGuardEnvironment
+import ing.fuyaoskyrocket.applocale.data.repository.LocaleGuardPackageUnavailableException
 import kotlin.system.exitProcess
 
 
 class UserService : IUserService.Stub() {
+
+    @Volatile private var guardUserId = -1
+    private val localeGuard = PrivilegedLocaleGuard(object : LocaleGuardEnvironment {
+        override fun isPackageInstalled(packageName: String): Boolean = true
+        override fun readLocaleTags(packageName: String): String {
+            val userId = requireGuardUserId()
+            requiresLocaleManager()
+            return allowMissingGuardPackage {
+                LOCALE_MANAGER!!.getApplicationLocales(packageName, userId).toLanguageTags()
+            }
+        }
+        override fun writeLocaleTags(packageName: String, localeTags: String) {
+            val userId = requireGuardUserId()
+            allowMissingGuardPackage {
+                setAppLocalesInternal(packageName, LocaleList.forLanguageTags(localeTags), userId)
+            }
+        }
+    })
+
+    private fun requireGuardUserId(): Int {
+        val userId = guardUserId
+        check(getCurrentUserId() == userId) { "Guard belongs to another Android user" }
+        return userId
+    }
+
+    private fun <T> allowMissingGuardPackage(operation: () -> T): T = try {
+        operation()
+    } catch (error: IllegalArgumentException) {
+        // AOSP LocaleManagerService.isPackageOwnedByCaller reports an uninstalled package
+        // with this exception. Other failures, including permission denial, remain failures.
+        if (error.message?.startsWith("Unknown package:") == true) throw LocaleGuardPackageUnavailableException()
+        throw error
+    }
 
     override fun exit() {
         destroy()
     }
 
     override fun destroy() {
+        release()
         exitProcess(0)
     }
+
+    internal fun release() { localeGuard.close() }
 
     override fun getUid(): Int {
         return Process.myUid()
@@ -44,9 +82,8 @@ class UserService : IUserService.Stub() {
         LOCALE_MANAGER = ILocaleManager.Stub.asInterface(localeBinder)
     }
 
-    private fun setAppLocalesInternal(packageName: String, locales: LocaleList?) {
+    private fun setAppLocalesInternal(packageName: String, locales: LocaleList?, currentUser: Int = getCurrentUserId()) {
         requiresLocaleManager()
-        val currentUser = getCurrentUserId()
         if (Build.VERSION.SDK_INT == 33 && Build.VERSION.RELEASE_OR_CODENAME != "UpsideDownCake") {
             LOCALE_MANAGER!!.setApplicationLocales(packageName, currentUser, locales)
             return
@@ -55,7 +92,11 @@ class UserService : IUserService.Stub() {
     }
 
     override fun setApplicationLocales(packageName: String?, locales: LocaleList?) {
-        setAppLocalesInternal(packageName!!, locales)
+        val target = requireNotNull(packageName)
+        localeGuard.applyUserSelection(mapOf(target to (locales?.toLanguageTags() ?: ""))) {
+            setAppLocalesInternal(target, locales)
+            emptyList()
+        }
     }
 
     override fun getApplicationLocales(packageName: String?): LocaleList {
@@ -121,17 +162,32 @@ class UserService : IUserService.Stub() {
         packageNames: Array<out String>?,
         locales: LocaleList?,
     ): Array<String> {
-        val failed = mutableListOf<String>()
-        for (pkg in packageNames ?: emptyArray()) {
-            try {
-                setAppLocalesInternal(pkg, locales)
-            } catch (e: Exception) {
-                Log.e(BuildConfig.APPLICATION_ID, "setApplicationLocales failed for $pkg", e)
-                failed.add(pkg)
+        val packages = packageNames ?: emptyArray()
+        return localeGuard.applyUserSelection(packages.associateWith { locales?.toLanguageTags() ?: "" }) {
+            val failed = mutableListOf<String>()
+            for (pkg in packages) {
+                try {
+                    setAppLocalesInternal(pkg, locales)
+                } catch (e: Exception) {
+                    Log.e(BuildConfig.APPLICATION_ID, "setApplicationLocales failed for $pkg", e)
+                    failed.add(pkg)
+                }
             }
-        }
-        return failed.toTypedArray()
+            failed
+        }.toTypedArray()
     }
+
+    override fun configureLocaleGuard(enabled: Boolean, packageNames: Array<out String>?, localeTags: Array<out String>?) {
+        val packages = requireNotNull(packageNames)
+        val tags = requireNotNull(localeTags)
+        require(packages.size == tags.size && packages.none(String::isBlank))
+        val userId = getCurrentUserId()
+        localeGuard.configure(enabled, packages.zip(tags).toMap()) { guardUserId = userId }
+    }
+
+    override fun getLocaleGuardStatus(): Int = localeGuard.status
+
+    override fun checkGuardedLocales() { localeGuard.requestCheck() }
 
     // -------------------------------------------------------------- Activity
 

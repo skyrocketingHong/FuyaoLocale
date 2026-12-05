@@ -5,7 +5,14 @@ import android.os.IBinder
 import com.topjohnwu.superuser.ipc.RootService
 
 class RootUserService : RootService() {
+    private val userService by lazy { UserService() }
+
     override fun onBind(intent: Intent): IBinder {
-        return UserService()
+        return userService
+    }
+
+    override fun onDestroy() {
+        userService.release()
+        super.onDestroy()
     }
 }

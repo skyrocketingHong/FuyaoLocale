@@ -15,6 +15,9 @@ interface IUserService {
     String[] getApplicationLocaleTags(in String[] packageNames) = 2003;
     String[] setApplicationLocalesForPackages(in String[] packageNames, in LocaleList locales) = 2004;
     void setSystemLocales(in LocaleList locales) = 2005;
+    void configureLocaleGuard(boolean enabled, in String[] packageNames, in String[] localeTags) = 2006;
+    int getLocaleGuardStatus() = 2007;
+    void checkGuardedLocales() = 2008;
 
     // IActivityManager
     void forceStopPackage(String packageName) = 3000;

@@ -7,6 +7,11 @@
     *;
 }
 
+# libsu instantiates the daemon from its ComponentName.
+-keep class ing.fuyaoskyrocket.applocale.service.RootUserService {
+    <init>();
+}
+
 # Keep the AIDL contract used across the Shizuku user-service Binder boundary.
 -keep class ing.fuyaoskyrocket.applocale.IUserService { *; }
 -keep class ing.fuyaoskyrocket.applocale.IUserService$* { *; }
