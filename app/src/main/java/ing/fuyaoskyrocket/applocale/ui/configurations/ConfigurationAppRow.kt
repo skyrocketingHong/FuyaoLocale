@@ -2,6 +2,8 @@ package ing.fuyaoskyrocket.applocale.ui.configurations
 
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppListRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppRowAffordance
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -13,6 +15,9 @@ import ing.fuyaoskyrocket.applocale.ui.components.AppIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalUserPreferences
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIconButton
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolIcon
 
 /**
  * One continuous app row of the configuration detail (round-8 037): a single
@@ -31,13 +36,14 @@ internal fun ConfigurationAppRow(
     systemLocaleTag: String,
     iconLoader: AppIconLoader,
     onEdit: (() -> Unit)?,
+    onRemove: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     isProcessing: Boolean = false,
 ) {
     AppListRow(
         title = row.label,
         subtitle = row.packageName.takeIf { LocalUserPreferences.current.showPackageNames },
-        onClick = onEdit.takeIf { row.isInstalled },
+        onClick = onEdit,
         modifier = modifier,
         leadingSize = 40.dp,
         leading = { iconModifier -> AppIcon(row.packageName, iconLoader, iconModifier) },
@@ -46,7 +52,17 @@ internal fun ConfigurationAppRow(
                 style = AppUiTheme.textStyles.label, color = AppUiTheme.palette.muted)
             else ConfigurationAppStatusText(row, systemLocaleTag)
         },
-        trailing = { AppRowAffordance(processing = isProcessing, navigable = onEdit != null && row.isInstalled) },
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onRemove != null) {
+                    AppIconButton(onClick = onRemove) {
+                        AppSymbolIcon(AppSymbol.Delete, stringResource(R.string.configuration_remove_entry))
+                    }
+                } else {
+                    AppRowAffordance(processing = isProcessing, navigable = onEdit != null)
+                }
+            }
+        },
     )
 }
 

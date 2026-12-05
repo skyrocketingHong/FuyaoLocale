@@ -1,9 +1,13 @@
 package ing.fuyaoskyrocket.applocale.ui.configurations
 
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.*
+import androidx.activity.compose.PredictiveBackHandler
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +24,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,58 +80,49 @@ fun ConfigurationDetailScreen(
     // The single-app chooser session (round-8 038); the sheet stays in
     // composition so its exit animation survives a selection.
     var editingPackage by remember { mutableStateOf<String?>(null) }
+    val draftExit = ConfigurationDraftExitHandler(viewModel)
+    val requestExit = draftExit.requestExit
+    val latestDraftExit by rememberUpdatedState(draftExit)
+    val latestOnConfigurationReplaced by rememberUpdatedState(onConfigurationReplaced)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    PredictiveBackHandler(enabled = (uiState.isDraftDirty || uiState.isSavingDraft) && editingPackage == null) { progress ->
+        try {
+            progress.collect { }
+            requestExit(navigateBack)
+        } catch (_: CancellationException) {
+            // An aborted gesture keeps the draft and does not open confirmation.
+        }
+    }
 
     LaunchedEffect(configurationId) {
         viewModel.selectConfiguration(configurationId)
     }
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
-            snackbarHostState.showSnackbar(context.configurationEventMessage(event))
-            // The derived configuration replaces THIS route in place — no
-            // "new detail → old detail" chain. Only a completion for the
-            // configuration this page still shows navigates; a user who left
-            // never gets pulled back.
-            if (event is ConfigurationsEvent.EditCompleted &&
-                event.newConfigurationId != null &&
-                event.sourceConfigurationId == configurationId
-            ) {
-                onConfigurationReplaced(event.newConfigurationId, event.packageName)
+    LaunchedEffect(viewModel, lifecycleOwner, configurationId) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.events.collect { event ->
+                if (event is ConfigurationsEvent.DraftSaved && event.sourceConfigurationId == configurationId) {
+                    if (!latestDraftExit.handleSaved(event)) {
+                        latestOnConfigurationReplaced(event.newConfigurationId, "")
+                    }
+                }
+                if (event is ConfigurationsEvent.EditCompleted &&
+                    event.newConfigurationId != null && event.sourceConfigurationId == configurationId
+                ) {
+                    latestOnConfigurationReplaced(event.newConfigurationId, event.packageName)
+                }
+                snackbarHostState.showSnackbar(context.configurationEventMessage(event))
             }
         }
     }
 
     AppScaffold(
-        topBar = {
-            AppTopAppBar(
-                title = stringResource(R.string.configuration_details),
-                navigationIcon = {
-                    AppIconButton(onClick = navigateBack) {
-                        AppSymbolIcon(
-                            symbol = AppSymbol.Back,
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
-                // Round-8 037: the refresh action moved to the phone top bar —
-                // the same callback the wide tool row uses, never a second path.
-                actions = {
-                    AppIconButton(
-                        onClick = viewModel::refreshSelectedComparison,
-                        enabled = !uiState.isComparing && uiState.applyingConfigurationId == null,
-                    ) {
-                        AppSymbolIcon(
-                            symbol = AppSymbol.Refresh,
-                            contentDescription = stringResource(R.string.refresh),
-                        )
-                    }
-                },
-            )
-        },
+        topBar = { AppPageHeaderInset() },
         snackbarHost = { AppSnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = AppUiTheme.palette.background,
     ) { innerPadding ->
-        val configuration = uiState.configurations.firstOrNull { it.id == configurationId }
+        val configuration = uiState.draftConfiguration?.takeIf { it.id == configurationId }
+            ?: uiState.configurations.firstOrNull { it.id == configurationId }
         SavedConfigurationDetailContent(
             configuration = configuration,
             detailRows = uiState.detailRows
@@ -133,6 +132,11 @@ fun ConfigurationDetailScreen(
             iconLoader = viewModel.appIconLoader,
             onApply = { viewModel.apply(configurationId) },
             onRefresh = viewModel::refreshSelectedComparison,
+            onNavigateBack = { requestExit(navigateBack) },
+            onSaveDraft = { viewModel.saveDraft(configurationId) },
+            onRemoveEntry = { viewModel.removeDraftEntry(configurationId, it) },
+            isDraftDirty = uiState.isDraftDirty,
+            isSavingDraft = uiState.isSavingDraft,
             // Editing opens the shared single-app chooser; rows stand down
             // while any command runs or a pending record is unresolved.
             onEditApp = if (uiState.isEditBusy) null else ({ packageName ->
@@ -140,7 +144,7 @@ fun ConfigurationDetailScreen(
             }),
             editingPackageName = uiState.editingPackageName,
             editBusy = uiState.isEditBusy,
-            showRefreshAction = false,
+            showRefreshAction = true,
             anchorPackage = anchorPackage,
             onAnchorConsumed = onAnchorConsumed,
             contentPadding = innerPadding,
@@ -155,13 +159,13 @@ fun ConfigurationDetailScreen(
         // current language seeds the check.
         selectedLanguageTag = uiState.detailRows
             ?.firstOrNull { it.packageName == editingPackage }
-            ?.let { row -> row.savedLocaleTag ?: row.currentLocaleTag },
+            ?.let { row -> if (row.isManaged) row.savedLocaleTag else row.currentLocaleTag },
         onDismiss = { editingPackage = null },
         onLocaleSelected = { tag ->
             val packageName = editingPackage
             if (packageName != null) {
                 editingPackage = null
-                viewModel.submitEdit(
+                viewModel.editDraft(
                     sourceConfigurationId = configurationId,
                     packageName = packageName,
                     targetLocaleTag = tag,
@@ -193,6 +197,10 @@ internal fun SavedConfigurationDetailContent(
     iconLoader: AppIconLoader,
     onApply: () -> Unit,
     onRefresh: () -> Unit,
+    onSaveDraft: () -> Unit,
+    onRemoveEntry: (String) -> Unit,
+    isDraftDirty: Boolean,
+    isSavingDraft: Boolean,
     onEditApp: ((packageName: String) -> Unit)?,
     editingPackageName: String?,
     editBusy: Boolean,
@@ -200,17 +208,35 @@ internal fun SavedConfigurationDetailContent(
     anchorPackage: String?,
     onAnchorConsumed: () -> Unit,
     contentPadding: PaddingValues,
+    onNavigateBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (configuration == null) {
-        EmptyConfigurationSelection(modifier)
+        LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(
+                start = AppUiTheme.spacing.contentInset,
+                end = AppUiTheme.spacing.contentInset,
+                top = listTopReserve(contentPadding.calculateTopPadding()),
+                bottom = listBottomReserve(contentPadding.calculateBottomPadding()),
+            ),
+        ) {
+            item("empty_detail") {
+                AppPageIntro(
+                    title = stringResource(R.string.configuration_details),
+                    description = stringResource(R.string.no_configuration_selected_description),
+                    symbol = AppSymbol.Pin,
+                    navigationIcon = onNavigateBack?.let { onBack -> { ConfigurationBackAction(onBack) } },
+                )
+            }
+        }
         return
     }
     val listState = rememberLazyListState()
     val systemLocaleTag = rememberSystemLocaleTag()
-    var detailFilter by rememberSaveable { mutableStateOf(ConfigurationDetailFilter.All) }
-    var othersExpanded by rememberSaveable { mutableStateOf(false) }
-    var othersQuery by rememberSaveable { mutableStateOf("") }
+    var detailFilter by rememberSaveable(configuration.id) { mutableStateOf(ConfigurationDetailFilter.Differences) }
+    var othersExpanded by rememberSaveable(configuration.id) { mutableStateOf(false) }
+    var othersQuery by rememberSaveable(configuration.id) { mutableStateOf("") }
 
     // Only a real user-driven switch to another configuration scrolls to the
     // top (the wide pane keeps this composable alive). A derived auto-save
@@ -230,7 +256,7 @@ internal fun SavedConfigurationDetailContent(
     var anchorApplied by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(detailRows, anchorPackage) {
         if (anchorApplied || anchorPackage == null || detailRows == null) return@LaunchedEffect
-        val managed = detailRows.filter { it.section != ConfigurationAppSection.OtherApps }
+        val managed = detailRows.filter { it.isManaged }
         val headerItems = 1 + // summary
             (if (managed.isNotEmpty() || isComparing) 1 else 0) // filter chips
         val index = headerItems + managed.indexOfFirst { it.packageName == anchorPackage }
@@ -242,7 +268,7 @@ internal fun SavedConfigurationDetailContent(
     }
 
     val managedRows = remember(detailRows) {
-        detailRows.orEmpty().filter { it.section != ConfigurationAppSection.OtherApps }
+        detailRows.orEmpty().filter { it.isManaged }
     }
     val visibleRows = when (detailFilter) {
         ConfigurationDetailFilter.All -> managedRows
@@ -251,7 +277,7 @@ internal fun SavedConfigurationDetailContent(
         }
     }
     val otherRows = remember(detailRows, othersQuery) {
-        val others = detailRows.orEmpty().filter { it.section == ConfigurationAppSection.OtherApps }
+        val others = detailRows.orEmpty().filter { !it.isManaged }
         val query = othersQuery.trim()
         if (query.isEmpty()) {
             others
@@ -278,11 +304,15 @@ internal fun SavedConfigurationDetailContent(
                 configuration = configuration,
                 // A live edit or unresolved pending record stands the whole
                 // configuration's actions down, not just the edited row.
-                isApplying = isApplying || editBusy,
+                isApplying = isApplying || editBusy || isDraftDirty,
+                isDraftDirty = isDraftDirty,
+                isSavingDraft = isSavingDraft || editBusy,
+                onSaveDraft = onSaveDraft,
                 isComparing = isComparing,
                 onApply = onApply,
                 onRefresh = onRefresh,
                 showRefreshAction = showRefreshAction,
+                onNavigateBack = onNavigateBack,
                 modifier = Modifier
                     .readableContentWidth()
                     .padding(horizontal = AppUiTheme.spacing.contentInset),
@@ -353,7 +383,8 @@ internal fun SavedConfigurationDetailContent(
                     row = row,
                     systemLocaleTag = systemLocaleTag,
                     iconLoader = iconLoader,
-                    onEdit = onEditApp?.let { edit -> if (row.isInstalled) ({ edit(row.packageName) }) else null },
+                    onEdit = onEditApp?.let { edit -> { edit(row.packageName) } },
+                    onRemove = if (row.isManaged && !editBusy) ({ onRemoveEntry(row.packageName) }) else null,
                     isProcessing = editingPackageName == row.packageName,
                     modifier = Modifier
                         .readableContentWidth()
@@ -365,7 +396,7 @@ internal fun SavedConfigurationDetailContent(
         if (!isComparing && detailRows != null) {
             item(key = "others_header") {
                 OtherAppsHeader(
-                    count = detailRows.count { it.section == ConfigurationAppSection.OtherApps },
+                    count = detailRows.count { !it.isManaged },
                     expanded = othersExpanded,
                     onToggle = { othersExpanded = !othersExpanded },
                     modifier = Modifier
@@ -404,7 +435,7 @@ internal fun SavedConfigurationDetailContent(
                             row = row,
                             systemLocaleTag = systemLocaleTag,
                             iconLoader = iconLoader,
-                            onEdit = onEditApp?.let { edit -> if (row.isInstalled) ({ edit(row.packageName) }) else null },
+                            onEdit = onEditApp?.let { edit -> { edit(row.packageName) } },
                             isProcessing = editingPackageName == row.packageName,
                             modifier = Modifier
                                 .readableContentWidth()
@@ -417,51 +448,66 @@ internal fun SavedConfigurationDetailContent(
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ConfigurationSummaryHeader(
     configuration: SavedLocaleConfiguration,
     isApplying: Boolean,
     isComparing: Boolean,
+    isDraftDirty: Boolean,
+    isSavingDraft: Boolean,
+    onSaveDraft: () -> Unit,
     onApply: () -> Unit,
     onRefresh: () -> Unit,
     showRefreshAction: Boolean,
+    onNavigateBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val formattedDate = remember(configuration.createdAt) {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             .format(Date(configuration.createdAt))
     }
-    Column(
+    AppPageIntro(
+        title = stringResource(R.string.configuration_details),
+        description = stringResource(R.string.configuration_saved_at, formattedDate),
+        symbol = AppSymbol.Pin,
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        navigationIcon = onNavigateBack?.let { onBack -> { ConfigurationBackAction(onBack) } },
+        actionsInSeparateColumn = true,
     ) {
-        // One or two quiet meta lines — no panel, no two big paragraphs.
-        AppText(
-            text = stringResource(R.string.configuration_saved_at, formattedDate),
-            style = AppUiTheme.textStyles.metadata,
-            color = AppUiTheme.palette.muted,
-        )
         AppText(
             text = stringResource(R.string.configuration_app_count, configuration.appCount),
-            style = AppUiTheme.textStyles.metadata,
-            color = AppUiTheme.palette.muted,
+            style = AppUiTheme.textStyles.itemTitle,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            // The single primary action; 48dp minimum touch height. The wide
-            // pane pairs it with the refresh icon, the phone keeps refresh in
-            // its top bar — both call the same callbacks.
-            AppFilledTonalButton(
-                text = stringResource(R.string.apply_configuration),
-                onClick = onApply,
-                enabled = !isApplying,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp),
+        if (isDraftDirty) {
+            AppText(
+                text = stringResource(R.string.configuration_draft_scope),
+                style = AppUiTheme.textStyles.body,
+                color = AppUiTheme.palette.muted,
             )
+            AppButton(
+                text = stringResource(R.string.configuration_save_as_new),
+                onClick = onSaveDraft,
+                enabled = !isSavingDraft && configuration.entries.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            )
+            if (configuration.entries.isEmpty()) {
+                AppText(stringResource(R.string.configuration_empty_draft), style = AppUiTheme.textStyles.body)
+            }
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            if (!isDraftDirty) {
+                AppButton(
+                    text = stringResource(R.string.apply_configuration),
+                    onClick = onApply,
+                    enabled = !isApplying,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
             if (showRefreshAction) {
                 AppIconButton(
                     onClick = onRefresh,
@@ -475,6 +521,13 @@ private fun ConfigurationSummaryHeader(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ConfigurationBackAction(onBack: () -> Unit) {
+    AppIconButton(onClick = onBack) {
+        AppSymbolIcon(AppSymbol.Back, stringResource(R.string.back))
     }
 }
 

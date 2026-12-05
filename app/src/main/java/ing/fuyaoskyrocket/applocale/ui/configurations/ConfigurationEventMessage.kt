@@ -6,6 +6,7 @@ import ing.fuyaoskyrocket.applocale.model.ConfigurationEditRejection
 
 internal fun Context.configurationEventMessage(event: ConfigurationsEvent): String = when (event) {
     is ConfigurationsEvent.Saved -> getString(R.string.configuration_saved, event.appCount)
+    is ConfigurationsEvent.DraftSaved -> getString(R.string.configuration_saved, event.appCount)
     ConfigurationsEvent.NothingToSave -> getString(R.string.no_modified_apps_to_save)
     is ConfigurationsEvent.Imported -> {
         if (event.replacedCount == 0) {

@@ -1,8 +1,8 @@
 package ing.fuyaoskyrocket.applocale.ui.configurations
 
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppToolbarAction
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppListRow
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppToolbarActions
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppButton
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppOutlinedButton
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,9 +31,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Bookmarks
-import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
@@ -39,9 +39,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,10 +51,10 @@ import androidx.compose.ui.res.stringResource
 import ing.fuyaoskyrocket.applocale.ui.screen.pageHiltViewModel as hiltViewModel
 import ing.fuyaoskyrocket.applocale.ui.screen.collectPageUiState
 import ing.fuyaoskyrocket.applocale.R
-import ing.fuyaoskyrocket.applocale.data.system.AppIconLoader
 import ing.fuyaoskyrocket.applocale.model.ConfigurationEditCommand
 import ing.fuyaoskyrocket.applocale.model.SavedLocaleConfiguration
 import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
+import ing.fuyaoskyrocket.applocale.ui.components.DissolvingRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
@@ -75,10 +76,8 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackba
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 import ing.fuyaoskyrocket.applocale.ui.designsystem.wideContentWidth
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -103,7 +102,10 @@ fun ConfigurationsScreen(
     val uiState by viewModel.uiState.collectPageUiState()
     val context = LocalContext.current
     val snackbarHostState = rememberAppSnackbarHostState()
-    val importScope = rememberCoroutineScope()
+    val draftExit = ConfigurationDraftExitHandler(viewModel)
+    val requestExit = draftExit.requestExit
+    val latestDraftExit by rememberUpdatedState(draftExit)
+    val showInlineDetail = !useWideLayout && uiState.selectedConfigurationId != null
     // Round-8 038: the wide pane's single-app chooser and the package anchor
     // kept across an auto-saved derived configuration.
     var editingPackage by remember { mutableStateOf<String?>(null) }
@@ -112,6 +114,49 @@ fun ConfigurationsScreen(
     // (round-8 035): the compact route and the wide master pane are never both
     // mounted, so only the visible layout ever consumes scroll requests.
     val configurationsListState = rememberLazyListState()
+    val detailStateHolder = rememberSaveableStateHolder()
+    val latestUiState by rememberUpdatedState(uiState)
+    // Move one detail subtree between panes; each configuration keeps its own
+    // saved filter, search, expansion and list position when selection changes.
+    val detailContent = remember(viewModel) {
+        movableContentOf<PaddingValues> { detailPadding ->
+            val state = latestUiState
+            val selectedId = state.selectedConfigurationId
+            val configuration = state.draftConfiguration?.takeIf { it.id == selectedId }
+                ?: state.configurations.firstOrNull { it.id == selectedId }
+            val content: @Composable () -> Unit = {
+                SavedConfigurationDetailContent(
+                    configuration = configuration,
+                    detailRows = state.detailRows,
+                    isComparing = state.isComparing,
+                    isApplying = selectedId != null && state.applyingConfigurationId == selectedId,
+                    iconLoader = viewModel.appIconLoader,
+                    onApply = { selectedId?.let(viewModel::apply) },
+                    onRefresh = viewModel::refreshSelectedComparison,
+                    onSaveDraft = { selectedId?.let { viewModel.saveDraft(it) } },
+                    onRemoveEntry = { packageName ->
+                        selectedId?.let { viewModel.removeDraftEntry(it, packageName) }
+                    },
+                    isDraftDirty = state.isDraftDirty,
+                    isSavingDraft = state.isSavingDraft,
+                    onEditApp = if (state.isEditBusy) null else ({ editingPackage = it }),
+                    editingPackageName = state.editingPackageName,
+                    editBusy = state.isEditBusy,
+                    showRefreshAction = true,
+                    anchorPackage = detailAnchorPackage,
+                    onAnchorConsumed = { detailAnchorPackage = null },
+                    contentPadding = detailPadding,
+                    onNavigateBack = if (selectedId == null) null else ({ latestDraftExit.requestExit(viewModel::clearSelection) }),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (selectedId == null) {
+                content()
+            } else {
+                detailStateHolder.SaveableStateProvider(selectedId, content)
+            }
+        }
+    }
     if (tabScrollCoordinator != null) {
         TabScrollToTopConsumer(
             coordinator = tabScrollCoordinator,
@@ -119,49 +164,28 @@ fun ConfigurationsScreen(
             listState = configurationsListState,
         )
     }
-    var pendingExportId by rememberSaveable { mutableStateOf<String?>(null) }
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        uri?.let {
-            importScope.launch {
-                val serialized = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)
-                        ?.bufferedReader()
-                        ?.use { reader -> reader.readText() }
-                }
-                if (serialized == null) {
-                    viewModel.reportImportReadFailure()
-                } else {
-                    viewModel.importConfiguration(serialized)
-                }
-            }
-        }
-    }
+    ) { uri -> uri?.let(viewModel::importConfiguration) }
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        val configurationId = pendingExportId
-        pendingExportId = null
-        if (uri != null && configurationId != null) {
-            val serialized = viewModel.serializeConfiguration(configurationId)
-            importScope.launch {
-                val success = serialized != null && withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openOutputStream(uri, "wt")
-                            ?.bufferedWriter()
-                            ?.use { writer -> writer.write(serialized) } != null
-                    }.getOrDefault(false)
-                }
-                viewModel.reportExportResult(success)
-            }
-        }
-    }
+        onResult = viewModel::completeExport,
+    )
 
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        launch {
+            viewModel.exportRequests.collect { fileName -> exportLauncher.launch(fileName) }
+        }
         viewModel.events.collect { event ->
+            if (event is ConfigurationsEvent.DraftSaved &&
+                event.sourceConfigurationId == viewModel.uiState.value.selectedConfigurationId
+            ) {
+                if (!latestDraftExit.handleSaved(event)) {
+                    viewModel.selectConfiguration(event.newConfigurationId)
+                }
+            }
             snackbarHostState.showSnackbar(context.configurationEventMessage(event))
             // The ViewModel has already switched the selection to the derived
             // configuration; the anchor keeps the edited row's scroll position.
@@ -173,36 +197,31 @@ fun ConfigurationsScreen(
     }
 
     val openImportPicker = {
-        importLauncher.launch(arrayOf("application/json", "text/*"))
+        requestExit { importLauncher.launch(arrayOf("application/json", "text/*")) }
     }
     val exportConfiguration: (SavedLocaleConfiguration) -> Unit = { configuration ->
-        pendingExportId = configuration.id
-        exportLauncher.launch(configuration.exportFileName())
+        viewModel.exportConfiguration(configuration.id, configuration.exportFileName())
     }
 
     // Wide-screen selection is in-page state: back clears it without page motion.
     // The IME goes first; compact layouts navigate via the NavHost route instead.
     val imeVisible = WindowInsets.isImeVisible
     BackHandler(
-        enabled = useWideLayout && uiState.selectedConfigurationId != null && !imeVisible,
-        onBack = viewModel::clearSelection,
+        enabled = uiState.selectedConfigurationId != null && !imeVisible,
+        onBack = { requestExit(viewModel::clearSelection) },
     )
 
+    val pageActions: @Composable () -> Unit = {
+        ConfigurationPageActions(
+            isSaving = uiState.isSaving,
+            isImporting = uiState.isImporting,
+            onSave = viewModel::saveCurrentChanges,
+            onImport = openImportPicker,
+        )
+    }
     AppScaffold(
         topLevelNavigation = true,
-        topBar = {
-            AppTopAppBar(
-                title = stringResource(R.string.configurations),
-                actions = {
-                    AppToolbarActions(listOf(
-                        AppToolbarAction(stringResource(R.string.save_current_changes), viewModel::saveCurrentChanges,
-                            icon = Icons.Outlined.BookmarkAdd, enabled = !uiState.isSaving && !uiState.isImporting, loading = uiState.isSaving),
-                        AppToolbarAction(stringResource(R.string.import_configuration), openImportPicker,
-                            icon = Icons.Outlined.FileOpen, enabled = !uiState.isSaving && !uiState.isImporting, loading = uiState.isImporting),
-                    ))
-                },
-            )
-        },
+        topBar = { ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset() },
         bottomBar = {
             // The navigation dock is owned by AppChromeHost.
         },
@@ -227,28 +246,31 @@ fun ConfigurationsScreen(
             if (useWideLayout) {
                 WideConfigurationsContent(
                     uiState = uiState,
+                    pageActions = pageActions,
                     listState = configurationsListState,
-                    iconLoader = viewModel.appIconLoader,
-                    onSelect = viewModel::selectConfiguration,
-                    onApply = viewModel::apply,
-                    onRefresh = viewModel::refreshSelectedComparison,
-                    onDelete = viewModel::delete,
+                    detailContent = detailContent,
+                    onSelect = { id ->
+                        if (id == uiState.selectedConfigurationId) Unit
+                        else requestExit { viewModel.selectConfiguration(id) }
+                    },
+                    onDelete = { id ->
+                        if (id == uiState.selectedConfigurationId) requestExit { viewModel.delete(id) }
+                        else viewModel.delete(id)
+                    },
                     onExport = exportConfiguration,
                     onRetryPendingSave = viewModel::retryPendingSave,
                     onRecheckPendingEdit = viewModel::recheckPendingEdit,
                     onDiscardPendingEdit = viewModel::discardPendingEdit,
-                    onEditApp = if (uiState.isEditBusy) null else ({ packageName ->
-                        editingPackage = packageName
-                    }),
-                    anchorPackage = detailAnchorPackage,
-                    onAnchorConsumed = { detailAnchorPackage = null },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
                 )
+            } else if (showInlineDetail) {
+                detailContent(innerPadding)
             } else {
                 CompactConfigurationsContent(
                     configurations = uiState.configurations,
+                    pageActions = pageActions,
                     pendingEdit = uiState.pendingEdit,
                     pendingEditOutcomeUnknown = uiState.pendingEditOutcomeUnknown,
                     onRetryPendingSave = viewModel::retryPendingSave,
@@ -256,15 +278,16 @@ fun ConfigurationsScreen(
                     onDiscardPendingEdit = viewModel::discardPendingEdit,
                     deleteEnabled = !uiState.isEditBusy,
                     listState = configurationsListState,
-                    onOpen = onOpenConfiguration,
-                    onDelete = viewModel::delete,
+                    onOpen = { id -> requestExit { onOpenConfiguration(id) } },
+                    onDelete = { id ->
+                        if (id == uiState.selectedConfigurationId) requestExit { viewModel.delete(id) }
+                        else viewModel.delete(id)
+                    },
                     onExport = exportConfiguration,
                     modifier = Modifier
                         .fillMaxSize()
                         .consumeWindowInsets(innerPadding),
                     contentPadding = PaddingValues(
-                        start = AppLayout.contentFrameMargin,
-                        end = AppLayout.contentFrameMargin,
                         top = listTopReserve(innerPadding.calculateTopPadding()),
                         bottom = listBottomReserve(innerPadding.calculateBottomPadding()),
                     ),
@@ -280,14 +303,14 @@ fun ConfigurationsScreen(
         packageName = editingPackage,
         selectedLanguageTag = uiState.detailRows
             ?.firstOrNull { it.packageName == editingPackage }
-            ?.let { row -> row.savedLocaleTag ?: row.currentLocaleTag },
+            ?.let { row -> if (row.isManaged) row.savedLocaleTag else row.currentLocaleTag },
         onDismiss = { editingPackage = null },
         onLocaleSelected = { tag ->
             val packageName = editingPackage
             val sourceId = uiState.selectedConfigurationId
             if (packageName != null && sourceId != null) {
                 editingPackage = null
-                viewModel.submitEdit(
+                viewModel.editDraft(
                     sourceConfigurationId = sourceId,
                     packageName = packageName,
                     targetLocaleTag = tag,
@@ -300,6 +323,7 @@ fun ConfigurationsScreen(
 @Composable
 private fun CompactConfigurationsContent(
     configurations: List<SavedLocaleConfiguration>,
+    pageActions: @Composable () -> Unit,
     pendingEdit: ConfigurationEditCommand?,
     pendingEditOutcomeUnknown: Boolean,
     onRetryPendingSave: () -> Unit,
@@ -315,6 +339,7 @@ private fun CompactConfigurationsContent(
 ) {
     val rowInset = AppUiTheme.spacing.rowOuterInset
     val contentInset = AppUiTheme.spacing.contentInset
+    val removals = rememberConfigurationRemovalPresentation(configurations, onDelete)
 
     // Round-8 037: the host list keeps NO horizontal inset — rows frame
     // themselves with the shared 4dp outer margin (16dp foreground, selected
@@ -327,6 +352,9 @@ private fun CompactConfigurationsContent(
         verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        item(key = "configuration_intro", contentType = "intro") {
+            ConfigurationPageIntro(Modifier.readableContentWidth().padding(horizontal = contentInset), pageActions)
+        }
         if (pendingEdit != null) {
             item(key = "pending_edit_banner") {
                 PendingEditBanner(
@@ -340,10 +368,12 @@ private fun CompactConfigurationsContent(
             }
         }
         configurationListItems(
-            configurations = configurations,
+            configurations = removals.displayed,
             selectedConfigurationId = null,
             onOpen = onOpen,
-            onDelete = onDelete,
+            onDelete = removals.delete,
+            removedConfigurationIds = removals.removedIds,
+            onRemovalFinished = removals.finish,
             onExport = onExport,
             deleteEnabled = deleteEnabled,
             rowModifier = Modifier.readableContentWidth()
@@ -357,25 +387,17 @@ private fun CompactConfigurationsContent(
 @Composable
 private fun WideConfigurationsContent(
     uiState: ConfigurationsUiState,
+    pageActions: @Composable () -> Unit,
     listState: LazyListState,
-    iconLoader: AppIconLoader,
+    detailContent: @Composable (PaddingValues) -> Unit,
     onSelect: (String) -> Unit,
-    onApply: (String) -> Unit,
-    onRefresh: () -> Unit,
     onDelete: (String) -> Unit,
     onExport: (SavedLocaleConfiguration) -> Unit,
     onRetryPendingSave: () -> Unit,
     onRecheckPendingEdit: () -> Unit,
     onDiscardPendingEdit: () -> Unit,
-    onEditApp: ((packageName: String) -> Unit)?,
-    anchorPackage: String?,
-    onAnchorConsumed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val selectedConfiguration = uiState.configurations.firstOrNull {
-        it.id == uiState.selectedConfigurationId
-    }
-
     Box(
         modifier = modifier,
         contentAlignment = Alignment.TopCenter,
@@ -412,6 +434,7 @@ private fun WideConfigurationsContent(
                 }
                 ConfigurationList(
                     configurations = uiState.configurations,
+                    pageActions = pageActions,
                     listState = listState,
                     selectedConfigurationId = uiState.selectedConfigurationId,
                     onOpen = onSelect,
@@ -432,23 +455,7 @@ private fun WideConfigurationsContent(
                     .weight(1f)
                     .fillMaxHeight(),
             ) {
-                SavedConfigurationDetailContent(
-                    configuration = selectedConfiguration,
-                    detailRows = uiState.detailRows,
-                    isComparing = uiState.isComparing,
-                    isApplying = uiState.applyingConfigurationId == selectedConfiguration?.id,
-                    iconLoader = iconLoader,
-                    onApply = { selectedConfiguration?.let { onApply(it.id) } },
-                    onRefresh = onRefresh,
-                    onEditApp = onEditApp,
-                    editingPackageName = uiState.editingPackageName,
-                    editBusy = uiState.isEditBusy,
-                    showRefreshAction = true,
-                    anchorPackage = anchorPackage,
-                    onAnchorConsumed = onAnchorConsumed,
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.fillMaxSize(),
-                )
+                detailContent(PaddingValues(0.dp))
             }
         }
     }
@@ -459,6 +466,8 @@ private fun LazyListScope.configurationListItems(
     selectedConfigurationId: String?,
     onOpen: (String) -> Unit,
     onDelete: (String) -> Unit,
+    removedConfigurationIds: Set<String>,
+    onRemovalFinished: (String) -> Unit,
     onExport: (SavedLocaleConfiguration) -> Unit,
     deleteEnabled: Boolean,
     rowModifier: Modifier = Modifier,
@@ -471,16 +480,21 @@ private fun LazyListScope.configurationListItems(
             EmptyConfigurationsState(modifier = emptyStateModifier)
         }
     } else {
-        items(configurations, key = { it.id }) { configuration ->
-            ConfigurationListItem(
-                configuration = configuration,
-                isSelected = selectedConfigurationId == configuration.id,
-                onOpen = { onOpen(configuration.id) },
-                onDelete = { onDelete(configuration.id) },
-                onExport = { onExport(configuration) },
-                deleteEnabled = deleteEnabled,
-                modifier = rowModifier,
-            )
+        items(configurations, key = { it.id }, contentType = { "configuration" }) { configuration ->
+            DissolvingRow(
+                removed = configuration.id in removedConfigurationIds,
+                onFinished = { onRemovalFinished(configuration.id) },
+            ) {
+                ConfigurationListItem(
+                    configuration = configuration,
+                    isSelected = selectedConfigurationId == configuration.id,
+                    onOpen = { onOpen(configuration.id) },
+                    onDelete = { onDelete(configuration.id) },
+                    onExport = { onExport(configuration) },
+                    deleteEnabled = deleteEnabled,
+                    modifier = rowModifier,
+                )
+            }
         }
     }
 }
@@ -488,6 +502,7 @@ private fun LazyListScope.configurationListItems(
 @Composable
 private fun ConfigurationList(
     configurations: List<SavedLocaleConfiguration>,
+    pageActions: @Composable () -> Unit,
     listState: LazyListState,
     selectedConfigurationId: String?,
     onOpen: (String) -> Unit,
@@ -498,6 +513,7 @@ private fun ConfigurationList(
 ) {
     val rowInset = AppUiTheme.spacing.rowOuterInset
     val contentInset = AppUiTheme.spacing.contentInset
+    val removals = rememberConfigurationRemovalPresentation(configurations, onDelete)
 
     // Round-8 037: the 320dp pane keeps the rows full-width with their own 4dp
     // outer margin — no 840dp box inside a constrained pane, no host inset.
@@ -507,11 +523,16 @@ private fun ConfigurationList(
         contentPadding = PaddingValues(vertical = AppUiTheme.spacing.bodyVerticalPadding),
         verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
     ) {
+        item(key = "configuration_intro", contentType = "intro") {
+            ConfigurationPageIntro(Modifier.fillMaxWidth().padding(horizontal = contentInset), pageActions)
+        }
         configurationListItems(
-            configurations = configurations,
+            configurations = removals.displayed,
             selectedConfigurationId = selectedConfigurationId,
             onOpen = onOpen,
-            onDelete = onDelete,
+            onDelete = removals.delete,
+            removedConfigurationIds = removals.removedIds,
+            onRemovalFinished = removals.finish,
             onExport = onExport,
             deleteEnabled = deleteEnabled,
             rowModifier = Modifier
@@ -520,6 +541,46 @@ private fun ConfigurationList(
             emptyStateModifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = contentInset),
+        )
+    }
+}
+
+@Composable
+private fun ConfigurationPageIntro(modifier: Modifier, actions: @Composable () -> Unit) {
+    ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageIntro(
+        title = stringResource(R.string.configurations),
+        description = stringResource(R.string.configurations_overview_description),
+        symbol = AppSymbol.Pin,
+        modifier = modifier.padding(bottom = (AppUiTheme.spacing.sectionGap - AppUiTheme.spacing.listGap).coerceAtLeast(0.dp)),
+        actionsInSeparateColumn = true,
+    ) {
+        actions()
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ConfigurationPageActions(
+    isSaving: Boolean,
+    isImporting: Boolean,
+    onSave: () -> Unit,
+    onImport: () -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+    ) {
+        AppButton(
+            text = stringResource(if (isSaving) R.string.configuration_saving else R.string.save_current_changes),
+            onClick = onSave,
+            enabled = !isSaving && !isImporting,
+            modifier = Modifier.heightIn(min = 48.dp),
+        )
+        AppOutlinedButton(
+            text = stringResource(if (isImporting) R.string.configuration_importing else R.string.import_configuration),
+            onClick = onImport,
+            enabled = !isSaving && !isImporting,
+            modifier = Modifier.heightIn(min = 48.dp),
         )
     }
 }
@@ -616,9 +677,9 @@ private fun PendingEditBanner(
                 AppUiTheme.palette.muted
             },
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             if (outcomeUnknown) {
                 AppTextButton(

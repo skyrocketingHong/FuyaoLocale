@@ -60,11 +60,11 @@
     <string name="about_feature_filters">Find the app you have in mind</string>
     <string name="about_feature_filters_summary">Search by name or package, filter changed or system apps, and choose a sort order.</string>
     <string name="about_feature_quick_settings">Everyday languages, close at hand</string>
-    <string name="about_feature_quick_settings_summary">Pin the languages you use most. Use the Quick Settings tile to cycle languages for the non-system app currently in use.</string>
+    <string name="about_feature_quick_settings_summary">Pin the languages you use most. Tap the Quick Settings tile to open language settings for the app currently in use.</string>
     <string name="about_feature_adaptive">Modern or classic. Make it yours.</string>
     <string name="about_feature_adaptive_summary">Choose a modern interface or a classic Android style, in light or dark. The layout adapts as your window changes.</string>
     <string name="about_requirement_android">Requires Android 13 or later.</string>
-    <string name="about_requirement_shizuku">Shizuku must be running and authorized.</string>
+    <string name="about_requirement_shizuku">Requires Shizuku authorization or Root access.</string>
     <string name="about_usage_notes">Usage notes</string>
     <string name="about_usage_note">Available languages depend on each app; Fuyao Locale does not translate content.</string>
         <string name="about_credits_and_references">Credits and references</string>
@@ -212,7 +212,7 @@
     <string name="add_system_language">Add language</string>
     <string name="save_system_languages">Save system languages</string>
     <string name="system_language_order">Language order</string>
-    <string name="system_languages_summary">Android uses the first language as the primary preference. Long-press and drag to reorder, then save your changes.</string>
+    <string name="system_languages_summary">Set the system languages in order of preference. Changes take effect after saving.</string>
     <string name="system_languages_unsaved">Unsaved changes</string>
     <string name="reorder_system_language">Reorder language</string>
     <string name="move_language_up">Move up</string>
@@ -305,4 +305,48 @@
     <string name="theme_family_expressive" translatable="false">Material Design 3 Expressive (Android 16+)</string>
     <string name="theme_gingerbread" translatable="false">Android 2.3 Gingerbread</string>
     <string name="theme_material_rounded" translatable="false">Material Design 2 Rounded (Android 9–11)</string>
+    <string name="settings_motion">Motion</string>
+    <string name="settings_animations">Interface animations</string>
+    <string name="settings_animations_summary">Animate transitions and feedback. Respects the system animation setting.</string>
+    <string name="settings_theme_reveal">Theme reveal</string>
+    <string name="settings_theme_reveal_summary">Reveal the new appearance with a circular transition.</string>
+    <string name="settings_particles">Deletion particles</string>
+    <string name="settings_particles_summary">Dissolve a deleted configuration into particles.</string>
+    <string name="locale_guard_title">Language guard</string>
+    <string name="locale_guard_enabled">Keep app languages</string>
+    <string name="locale_guard_summary">Restore saved app languages in the background without a persistent notification.</string>
+    <string name="locale_guard_monitoring">Keeping %1$d app language settings</string>
+    <string name="locale_guard_waiting">Waiting for an authorized Shizuku or root connection</string>
+    <string name="locale_guard_attention">Language guard needs attention. Reconnect and try again.</string>
+    <string name="locale_guard_starting">Starting language guard</string>
+    <string name="locale_guard_stopped">Language guard is off</string>
+    <string name="locale_guard_no_targets">Set an app language in Fuyao Locale to add it to the guard.</string>
+    <string name="locale_guard_scope">Checks every 30 seconds while the privileged service is running. Changes made elsewhere are also restored; turn off the guard first to keep them. Reconnect after a device or privilege-service restart.</string>
+    <string name="settings_predictive_back">Predictive back animation</string>
+    <string name="settings_predictive_back_summary">Preview returning from a detail page or language group as you swipe back.</string>
+    <string name="configuration_save_as_new">Save as new configuration</string>
+    <string name="configuration_remove_entry">Remove from configuration</string>
+    <string name="configuration_unsaved_title">Save configuration changes?</string>
+    <string name="configuration_unsaved_message">Your changes have not been saved. Save a new configuration, discard the changes, or continue editing.</string>
+    <string name="configuration_discard_changes">Discard changes</string>
+    <string name="configuration_continue_editing">Continue editing</string>
+    <string name="configuration_empty_draft">Keep at least one app in the configuration.</string>
+    <string name="locale_guard_stop_pending">Reconnect the privileged service to finish turning off language guard.</string>
+    <string name="locale_guard_connect_root">Connect Root service</string>
+    <string name="locale_guard_connect_root_summary">For rooted devices. Requests superuser access to connect or reconnect the language service.</string>
+    <string name="locale_guard_unfinished">A language change was not fully saved. Set the language again for: %1$s.</string>
+    <string name="settings_overview_description">Choose how languages, lists, appearance and navigation work.</string>
+    <string name="settings_languages_description">Set the interface language and choose how language variants are displayed.</string>
+    <string name="settings_guard_description">Keep selected app languages and manage the privileged connection.</string>
+    <string name="settings_list_description">Choose which apps and details appear in your lists.</string>
+    <string name="settings_appearance_description">Choose a theme, display mode, font and navigation material.</string>
+    <string name="settings_motion_description">Control interface transitions, theme reveal, deletion particles and back previews.</string>
+    <string name="settings_navigation_description">Set page gestures and choose where the app opens.</string>
+    <string name="configurations_overview_description">Save and reuse app languages. Review differences and save edited configurations as new copies.</string>
+    <string name="about_requirements">Requirements</string>
+    <string name="system_languages_reorder_hint">Long-press to drag. Tap the handle to move or remove a language. Pull down to refresh.</string>
+    <string name="system_languages_current_order">The first language is the primary preference.</string>
+    <string name="configuration_saving">Saving…</string>
+    <string name="configuration_importing">Importing…</string>
+    <string name="configuration_draft_scope">These edits only change the draft. Save a new copy to keep them; the original configuration and app languages stay unchanged.</string>
 </resources>
