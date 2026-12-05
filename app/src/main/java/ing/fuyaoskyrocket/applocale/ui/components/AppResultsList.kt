@@ -1,8 +1,11 @@
 package ing.fuyaoskyrocket.applocale.ui.components
 
+import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
+import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -12,6 +15,14 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ing.fuyaoskyrocket.applocale.data.system.AppIconLoader
@@ -24,8 +35,8 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
  * completed before this composable receives [apps], keeping scrolling cheap. The
  * rows are continuous — no inter-row card gaps; position feedback comes from the
  * scrollbar bound to the same [LazyListState]. [header] renders as the first
- * item (the home filter chips) so it scrolls with the directory under the top
- * chrome.
+ * item so the introduction and filters scroll with the directory. Loading,
+ * connection and empty content keep this same list and its inset contract.
  */
 @Composable
 fun AppResultsList(
@@ -41,7 +52,28 @@ fun AppResultsList(
     state: LazyListState = rememberLazyListState(),
     header: (@Composable () -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(),
+    emptyContent: (@Composable () -> Unit)? = null,
+    animateResults: Boolean = true,
 ) {
+    val spatial = LocalAppMotionEnabled.current
+    val duration = when {
+        !spatial -> 150
+        LocalInputModeManager.current.inputMode == InputMode.Keyboard -> 110
+        LocalConfiguration.current.screenWidthDp >= 600 -> 150
+        else -> 220
+    }
+    var hadResults by remember(state) { mutableStateOf(false) }
+    // Read the previous layout once per result batch, before LazyColumn measures the new order.
+    val previousViewport = remember(state, apps, animateResults) {
+        if (hadResults && animateResults) {
+            val layout = state.layoutInfo
+            layout.visibleItemsInfo.filter {
+                it.contentType == "app" && it.offset < layout.viewportEndOffset &&
+                    it.offset + it.size > layout.viewportStartOffset
+            }.mapTo(mutableSetOf()) { it.key }
+        } else null
+    }
+    SideEffect { if (animateResults && apps.isNotEmpty()) hadResults = true }
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = state,
@@ -61,6 +93,16 @@ fun AppResultsList(
                     }
                 }
             }
+            if (apps.isEmpty() && emptyContent != null) {
+                item(key = "list_state", contentType = "state") {
+                    Box(
+                        modifier = Modifier.readableContentWidth()
+                            .padding(horizontal = AppUiTheme.spacing.contentInset),
+                    ) {
+                        emptyContent()
+                    }
+                }
+            }
             items(
                 items = apps,
                 key = { it.packageName },
@@ -75,7 +117,21 @@ fun AppResultsList(
                     onClick = { onAppClick(app) },
                     onLongClick = { onAppLongClick(app) },
                     query = query,
-                    modifier = Modifier.readableContentWidth().padding(horizontal = AppUiTheme.spacing.rowOuterInset),
+                    modifier = Modifier
+                        .then(
+                            if (animateResults) Modifier.animateItem(
+                                fadeInSpec = when {
+                                    previousViewport == null -> null
+                                    spatial -> tween(duration / 2, delayMillis = duration / 2)
+                                    else -> tween(150)
+                                },
+                                placementSpec = if (spatial && (previousViewport == null || app.packageName in previousViewport))
+                                    tween(duration, easing = EaseInOut) else null,
+                                fadeOutSpec = tween(if (spatial) duration * 3 / 10 else 150),
+                            ) else Modifier,
+                        )
+                        .readableContentWidth()
+                        .padding(horizontal = AppUiTheme.spacing.rowOuterInset),
                 )
             }
         }

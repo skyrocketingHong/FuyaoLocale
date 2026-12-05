@@ -1,8 +1,5 @@
 package ing.fuyaoskyrocket.applocale.ui.screen.about
 
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppInfoSection
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppInfoSectionDivider
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.appInfoTopInset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import dagger.hilt.android.EntryPointAccessors
 import ing.fuyaoskyrocket.applocale.BuildConfig
 import ing.fuyaoskyrocket.applocale.R
@@ -37,10 +36,16 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIcon as AppVectorIcon
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppInfoSection
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppInfoSectionDivider
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSectionRole
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSectionSurface
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSettingsRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.appInfoTopInset
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 
 private const val PROJECT_REPOSITORY_URL =
@@ -66,8 +71,6 @@ fun AboutScreen(
             AppEntryPoint::class.java,
         ).appIconLoader()
     }
-    // Round-8 035: an explicit state so a tab double tap can scroll the credits
-    // back to the top without touching any preference.
     val listState = rememberLazyListState()
     if (tabScrollCoordinator != null) {
         TabScrollToTopConsumer(
@@ -76,24 +79,15 @@ fun AboutScreen(
             listState = listState,
         )
     }
-
-
     AppScaffold(
         topLevelNavigation = true,
-        topBar = {
-            AppTopAppBar(
-                title = stringResource(R.string.about),
-            )
-        },
+        topBar = { AppPageHeaderInset() },
         bottomBar = {
             // The navigation dock is owned by AppChromeHost.
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = AppUiTheme.palette.background,
     ) { innerPadding ->
-        // Round-7 031: continuous sections — the list keeps no horizontal inset
-        // and no per-section card shells; every item frames itself in the shared
-        // 840dp box with its own 16dp foreground edge, so nothing stacks insets.
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -111,71 +105,96 @@ fun AboutScreen(
                 ),
             contentPadding = PaddingValues(
                 top = appInfoTopInset(innerPadding.calculateTopPadding()),
-                // Keep the credits clear of the host dock's footprint.
                 bottom = listBottomReserve(innerPadding.calculateBottomPadding()),
             ),
             verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.sectionGap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            item(key = "hero") {
-                // The brand block is a plain column on the page background — the
-                // colourful mark is informational, never a selection-coloured
-                // card. The identity row and the summary below each consume the
-                // shared 16dp foreground edge once (AboutBody carries its own).
-                AboutSection(
-                    title = null,
-                    modifier = Modifier.readableContentWidth(),
+            item(key = "identity", contentType = "identity") {
+                AppSectionSurface(
+                    role = AppSectionRole.Group,
+                    modifier = Modifier
+                        .readableContentWidth()
+                        .padding(horizontal = AppUiTheme.spacing.contentInset),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = AppUiTheme.spacing.contentInset, vertical = AppUiTheme.spacing.bodyVerticalPadding),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        modifier = Modifier.padding(AppPageSpacing.cardInset),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
                     ) {
-                        AppIcon(
-                            packageName = context.packageName,
-                            iconLoader = appIconLoader,
-                            modifier = Modifier.size(AppUiTheme.icons.heroSize),
-                        )
-                        Column(
-                            modifier = Modifier
-                                .padding(start = AppUiTheme.spacing.heroPadding)
-                                .weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.heroPadding),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            AppText(
-                                text = stringResource(R.string.app_name),
-                                style = AppUiTheme.textStyles.pageTitle,
+                            AppIcon(
+                                packageName = context.packageName,
+                                iconLoader = appIconLoader,
+                                modifier = Modifier.size(AppUiTheme.icons.heroSize),
                             )
-                            AppText(
-                                text = stringResource(
-                                    R.string.version,
-                                    BuildConfig.MARKETING_VERSION,
-                                    BuildConfig.BUILD_NUMBER,
-                                ),
-                                style = AppUiTheme.textStyles.label,
-                                color = AppUiTheme.palette.muted,
-                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            ) {
+                                AppText(
+                                    text = stringResource(R.string.app_name),
+                                    modifier = Modifier.semantics { heading() },
+                                    style = AppUiTheme.textStyles.pageTitle,
+                                )
+                                AppText(
+                                    text = stringResource(
+                                        R.string.version,
+                                        BuildConfig.MARKETING_VERSION,
+                                        BuildConfig.BUILD_NUMBER,
+                                    ),
+                                    style = AppUiTheme.textStyles.label,
+                                    color = AppUiTheme.palette.muted,
+                                )
+                            }
                         }
+                        AppText(
+                            text = stringResource(R.string.about_summary),
+                            style = AppUiTheme.textStyles.body,
+                            color = AppUiTheme.palette.muted,
+                        )
                     }
-                    AboutBody(stringResource(R.string.about_summary))
                 }
             }
 
-            item(key = "features") {
+            item(key = "features", contentType = "section") {
                 AboutSection(
                     title = stringResource(R.string.about_features),
                     modifier = Modifier.readableContentWidth(),
                 ) {
-                    AboutFeature(R.string.about_feature_per_app, R.string.about_feature_per_app_summary)
-                    AboutFeature(R.string.about_feature_system_languages, R.string.about_feature_system_languages_summary)
-                    AboutFeature(R.string.about_feature_batch, R.string.about_feature_batch_summary)
-                    AboutBody(
-                        listOf(R.string.about_requirement_android, R.string.about_requirement_shizuku, R.string.about_usage_note)
-                            .joinToString(" ") { context.getString(it) },
+                    AboutFeature(
+                        R.string.about_feature_per_app,
+                        R.string.about_feature_per_app_summary,
+                    )
+                    AboutFeature(
+                        R.string.about_feature_system_languages,
+                        R.string.about_feature_system_languages_summary,
+                    )
+                    AboutFeature(
+                        R.string.about_feature_batch,
+                        R.string.about_feature_batch_summary,
                     )
                 }
             }
 
-            item(key = "regional_display_statement") {
+            item(key = "requirements", contentType = "section") {
+                AboutSection(
+                    title = stringResource(R.string.about_requirements),
+                    modifier = Modifier.readableContentWidth(),
+                ) {
+                    AboutBody(
+                        text = listOf(
+                            R.string.about_requirement_android,
+                            R.string.about_requirement_shizuku,
+                            R.string.about_usage_note,
+                        ).joinToString("\n\n") { context.getString(it) },
+                    )
+                }
+            }
+
+            item(key = "regional_display_statement", contentType = "section") {
                 AboutSection(
                     title = stringResource(R.string.about_regional_display_statement),
                     modifier = Modifier.readableContentWidth(),
@@ -184,12 +203,11 @@ fun AboutScreen(
                 }
             }
 
-            // Informational block → project credits.
-            item(key = "divider_projects") {
-                AboutSectionDivider()
+            item(key = "project_boundary", contentType = "divider") {
+                AppInfoSectionDivider(Modifier.readableContentWidth())
             }
 
-            item(key = "this_project") {
+            item(key = "this_project", contentType = "section") {
                 AboutSection(
                     title = stringResource(R.string.about_this_project),
                     modifier = Modifier.readableContentWidth(),
@@ -203,11 +221,7 @@ fun AboutScreen(
                 }
             }
 
-            item(key = "credits_and_references") {
-                // Round-8 034: cited and reference projects merge into one
-                // section; all four URLs are distinct and stay, in the order
-                // Liquid Glass, miuix, original project, MultiLocale. The
-                // credits paragraph appears exactly once.
+            item(key = "credits_and_references", contentType = "section") {
                 AboutSection(
                     title = stringResource(R.string.about_credits_and_references),
                     modifier = Modifier.readableContentWidth(),
@@ -232,6 +246,7 @@ fun AboutScreen(
                         summary = stringResource(R.string.credit_multilocale_summary),
                         onClick = { uriHandler.openUri(MULTILOCALE_URL) },
                     )
+                    AboutBody(stringResource(R.string.about_credits))
                 }
             }
         }
@@ -239,11 +254,17 @@ fun AboutScreen(
 }
 
 @Composable
-private fun AboutSectionDivider() = AppInfoSectionDivider(Modifier.readableContentWidth())
-
-@Composable
-private fun AboutSection(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    AppInfoSection(title, modifier, content)
+private fun AboutSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    AppInfoSection(
+        title = title,
+        modifier = modifier,
+        content = content,
+    )
+}
 
 @Composable
 private fun AboutBody(text: String) {
@@ -288,7 +309,8 @@ private fun RepositoryListItem(
     AppSettingsRow(
         title = title,
         summary = summary,
-        summaryMaxLines = 2,
+        titleMaxLines = Int.MAX_VALUE,
+        summaryMaxLines = Int.MAX_VALUE,
         onClick = onClick,
         trailing = {
             // No miuix open-externally glyph; the project vector is drawn by the

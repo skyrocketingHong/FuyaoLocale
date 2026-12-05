@@ -2,6 +2,8 @@ package ing.fuyaoskyrocket.applocale.ui.languagepicker
 
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
@@ -30,6 +32,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppMotion
+import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
+import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalUserPreferences
 
 /**
  * A language group is a child destination; search cancellation is not. The
@@ -50,12 +54,15 @@ fun LanguageGroupTransition(
     val transitionState = remember { SeekableTransitionState(groupId) }
     val transition = rememberTransition(transitionState, label = "Language group")
     var seeking by remember { mutableStateOf(false) }
+    val motion = LocalAppMotionEnabled.current && LocalUserPreferences.current.predictiveBackAnimations
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
 
     // Runs for a toolbar/selection return as well as forward navigation. On a
     // cancelled gesture the unchanged model animates back from the seek fraction.
-    LaunchedEffect(groupId, seeking) {
-        if (!seeking) transitionState.animateTo(groupId)
+    LaunchedEffect(groupId, seeking, motion) {
+        if (!seeking) {
+            if (motion) transitionState.animateTo(groupId) else transitionState.snapTo(groupId)
+        }
     }
     val imeVisible = WindowInsets.isImeVisible
     val latestGroupId by rememberUpdatedState(groupId)
@@ -67,7 +74,7 @@ fun LanguageGroupTransition(
         try {
             seeking = true
             events.collect { event ->
-                transitionState.seekTo(event.progress.coerceIn(0f, 1f), targetState = null)
+                if (motion) transitionState.seekTo(event.progress.coerceIn(0f, 1f), targetState = null)
             }
             if (latestGroupId == startGroupId) latestOnBack()
         } finally {
@@ -78,12 +85,16 @@ fun LanguageGroupTransition(
     transition.AnimatedContent(
         modifier = modifier,
         transitionSpec = {
+            if (!motion) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
             val forward = targetState != null
             val sign = if (forward) direction else -direction
             (slideInHorizontally(tween(280, easing = AppMotion.StateEasing)) { sign * it / 5 } +
                 fadeIn(tween(220))) togetherWith
                 (slideOutHorizontally(tween(280, easing = AppMotion.StateEasing)) { -sign * it / 5 } +
                     fadeOut(tween(180)))
+            }
         },
     ) { visibleGroup ->
         // Every state must agree: comparing only isRunning would leave the

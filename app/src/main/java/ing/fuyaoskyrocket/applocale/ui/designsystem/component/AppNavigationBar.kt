@@ -1,6 +1,7 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -192,6 +193,8 @@ fun AppNavigationBar(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onTabDoubleTap: (AppNavigationDestination) -> Unit = {},
+    pagerState: PagerState? = null,
+    settledDestination: AppNavigationDestination = currentDestination,
 ) {
     if (AppUiTheme.policy.navigation != ing.fuyaoskyrocket.applocale.ui.designsystem.AppNavigationPresentation.AdaptiveBottomOrRail) return
     val items = appNavigationItems(
@@ -220,7 +223,7 @@ fun AppNavigationBar(
         // Liquid Glass preference on: the ported miuix example tab bar refracts the
         // page content captured by LiquidGlassScaffold, under either interface style.
         val glassItems = items.map { item ->
-            val selected = currentDestination == item.destination
+            val selected = settledDestination == item.destination
             MiuixNavigationItem(
                 label = stringResource(item.labelRes),
                 icon = item.icon(selected),
@@ -228,8 +231,8 @@ fun AppNavigationBar(
         }
         LiquidGlassNavigationBar(
             items = glassItems,
-            selectedIndex = items.indexOfFirst { it.destination == currentDestination }
-                .coerceAtLeast(0),
+            selectedIndex = items.indexOfFirst { it.destination == settledDestination }.coerceAtLeast(0),
+            pagerState = pagerState,
             onItemClick = { index -> items.getOrNull(index)?.onClick?.invoke() },
             backdrop = glassBackdrop,
             modifier = modifier,
@@ -247,7 +250,7 @@ fun AppNavigationBar(
             },
             currentTabAction = GlassTabAction(
                 label = scrollToTopActionLabel,
-                onAction = { latestOnTabDoubleTap(currentDestination) },
+                onAction = { latestOnTabDoubleTap(settledDestination) },
             ),
         )
         return

@@ -14,17 +14,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.ui.languagepicker.rememberLanguagePickerListStates
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,8 +44,10 @@ fun AppInfoScreen(
     viewModel: AppInfoViewModel = hiltViewModel(),
     backEnabled: Boolean = true,
     interceptNavigationBack: Boolean = false,
+    initialIdentity: AppInfoUiState? = null,
 ) {
-    val appInfoState by viewModel.uiState.collectPageUiState()
+    val loadedState by viewModel.uiState.collectPageUiState()
+    val appInfoState = if (loadedState.packageName == appId) loadedState else initialIdentity ?: AppInfoUiState()
     val pickerState by viewModel.pickerState.collectPageUiState()
     val ctx = LocalContext.current
     val displayLocaleTag = LocalConfiguration.current.locales[0].toLanguageTag()
@@ -61,7 +57,7 @@ fun AppInfoScreen(
         viewModel.initFromPackage(appId)
     }
 
-    // Snackbar events (pin/unpin messages)
+    // One collector handles picker feedback and language-write failures.
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -71,6 +67,8 @@ fun AppInfoScreen(
                     ctx.getString(R.string.pinned_ok, event.displayName)
                 is LocalePickerEvent.Unpinned ->
                     ctx.getString(R.string.unpinned, event.displayName)
+                LocalePickerEvent.ChangeFailed ->
+                    ctx.getString(R.string.configuration_edit_apply_failed)
             }
             snackbarHostState.showSnackbar(msg)
         }
@@ -82,34 +80,6 @@ fun AppInfoScreen(
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val listStates = rememberLanguagePickerListStates(pickerState, contentKey = appId)
-    val activeListState = listStates.forState(pickerState)
-    var topBarHeight by remember { mutableIntStateOf(0) }
-    // Raw distance of the identity header's bottom edge below the list top:
-    // null while the bar is unmeasured or the list is empty (loading keeps the
-    // page title), negative infinity once the header left the window entirely.
-    val headerBottom by remember(activeListState) {
-        derivedStateOf {
-            val info = activeListState.layoutInfo
-            val header = info.visibleItemsInfo.firstOrNull { it.key == "header" }
-            when {
-                topBarHeight <= 0 || info.totalItemsCount == 0 -> null
-                header == null -> Float.NEGATIVE_INFINITY
-                else -> (header.offset + header.size - info.viewportStartOffset).toFloat()
-            }
-        }
-    }
-    // 4dp hysteresis (in px) so the compact identity doesn't flicker when the
-    // header bottom hovers right at the bar edge. The latch resets per app.
-    val hysteresisPx = with(LocalDensity.current) { 4.dp.toPx() }
-    var collapsed by remember(appId) { mutableStateOf(false) }
-    LaunchedEffect(headerBottom, topBarHeight, hysteresisPx) {
-        val bottom = headerBottom ?: return@LaunchedEffect
-        collapsed = if (collapsed) {
-            bottom <= topBarHeight + hysteresisPx
-        } else {
-            bottom <= topBarHeight
-        }
-    }
     val closeSearch = {
         searchExpanded = false
         viewModel.onPickerAction(LocalePickerAction.QueryChanged(""))
@@ -123,6 +93,14 @@ fun AppInfoScreen(
             else -> navigateBack()
         }
     }
+    val openApp: () -> Unit = {
+        viewModel.getOpenIntent()
+            ?.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+            ?.let { ctx.startActivity(it) }
+    }
+    val openSettings: () -> Unit = {
+        ctx.startActivity(viewModel.getSettingsIntent().apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
+    }
     // Group back is owned by the seekable child transition below. Search/IME
     // close independently; phone route back stays with the outer NavHost.
     val imeVisible = WindowInsets.isImeVisible
@@ -135,32 +113,23 @@ fun AppInfoScreen(
         topBar = {
             AppDetailTopBar(
                 state = appInfoState,
-                iconLoader = viewModel.appIconLoader,
-                // Loading or unmeasured states never show a stale app name.
-                collapsed = collapsed && !appInfoState.isLoading,
+                showNavigationBar = (appInfoState.isLoading && initialIdentity == null) || pickerState.isInGroup,
                 searchExpanded = searchExpanded,
                 query = pickerState.query,
                 onBack = handleTopBarBack,
                 onOpenSearch = { searchExpanded = true },
                 onCloseSearch = closeSearch,
                 onQueryChange = { viewModel.onPickerAction(LocalePickerAction.QueryChanged(it)) },
-                onOpen = {
-                    viewModel.getOpenIntent()
-                        ?.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-                        ?.let { ctx.startActivity(it) }
-                },
+                onOpen = openApp,
                 onForceStop = { viewModel.forceStop() },
-                onSettings = {
-                    ctx.startActivity(viewModel.getSettingsIntent().apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-                },
-                modifier = Modifier.onSizeChanged { topBarHeight = it.height },
+                onSettings = openSettings,
             )
         },
         snackbarHost = { AppSnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = AppUiTheme.palette.background,
     ) { innerPadding ->
-        if (appInfoState.isLoading) {
+        if (appInfoState.isLoading && initialIdentity == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -180,6 +149,12 @@ fun AppInfoScreen(
             backEnabled = backEnabled && !searchActive,
             onPickerAction = viewModel::onPickerAction,
             onResetLocale = { viewModel.onResetLocale() },
+            searchActive = searchActive,
+            onBack = handleTopBarBack,
+            onOpenSearch = { searchExpanded = true },
+            onOpen = openApp,
+            onForceStop = { viewModel.forceStop() },
+            onSettings = openSettings,
             onSelectLocale = { option ->
                 // Business write first, then the search presentation collapses
                 // (query, focus, IME), and only then the return-to-directory move.

@@ -25,6 +25,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import rikka.shizuku.Shizuku
 import ing.fuyaoskyrocket.applocale.model.OperationMode
 import ing.fuyaoskyrocket.applocale.service.PrivilegedServiceClient
+import ing.fuyaoskyrocket.applocale.service.LocaleGuardController
 import ing.fuyaoskyrocket.applocale.service.UserService
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAppearanceHost
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAppearanceTransitionViewModel
@@ -38,7 +39,7 @@ object ShizukuArgs {
         Shizuku.UserServiceArgs(
             ComponentName(BuildConfig.APPLICATION_ID, UserService::class.java.name),
         )
-            .daemon(false)
+            .daemon(true)
             .processNameSuffix("service")
             .debuggable(BuildConfig.DEBUG)
             .version(BuildConfig.VERSION_CODE)
@@ -50,6 +51,9 @@ class MainActivity : ComponentActivity(), Shizuku.OnRequestPermissionResultListe
     @Inject
     lateinit var serviceClient: PrivilegedServiceClient
 
+    @Inject
+    lateinit var localeGuardController: LocaleGuardController
+
     private val appearanceViewModel: AppAppearanceTransitionViewModel by viewModels()
 
     init {
@@ -57,14 +61,18 @@ class MainActivity : ComponentActivity(), Shizuku.OnRequestPermissionResultListe
         Shell.setDefaultBuilder(Shell.Builder.create().setTimeout(10))
     }
 
-    private companion object {
-        const val SHIZUKU_PERMISSION_REQUEST_CODE = 1
-        const val SHIZUKU_PACKAGE_NAME = "moe.shizuku.privileged.api"
-        const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
-        const val TAG = "FuyaoLocaleShizuku"
+    companion object {
+        const val EXTRA_TARGET_PACKAGE = "ing.fuyaoskyrocket.applocale.extra.TARGET_PACKAGE"
+        const val ACTION_OPEN_APP_LANGUAGE = "ing.fuyaoskyrocket.applocale.action.OPEN_APP_LANGUAGE"
+        private const val PENDING_TARGET_PACKAGE = "pending_target_package"
+        private const val SHIZUKU_PERMISSION_REQUEST_CODE = 1
+        private const val SHIZUKU_PACKAGE_NAME = "moe.shizuku.privileged.api"
+        private const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
+        private const val TAG = "FuyaoLocaleShizuku"
     }
 
     private var hasGrantedShizukuPermission by mutableStateOf(false)
+    private var pendingTargetPackage by mutableStateOf<String?>(null)
 
     private fun bindShizuku() {
         Shizuku.bindUserService(ShizukuArgs.userServiceArgs, serviceClient.connection)
@@ -157,6 +165,11 @@ class MainActivity : ComponentActivity(), Shizuku.OnRequestPermissionResultListe
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingTargetPackage = if (savedInstanceState != null) {
+            savedInstanceState.getString(PENDING_TARGET_PACKAGE)
+        } else {
+            requestedPackage(intent)
+        }
         enableEdgeToEdge()
         Shizuku.addRequestPermissionResultListener(requestPermissionResultListener)
         refreshShizukuPermissionState()
@@ -175,6 +188,8 @@ class MainActivity : ComponentActivity(), Shizuku.OnRequestPermissionResultListe
                             hasGrantedShizukuPermission = hasGrantedShizukuPermission,
                             onRequestShizukuPermission = { requestShizukuPermission() },
                             onOpenShizuku = ::openShizuku,
+                            pendingAppPackage = pendingTargetPackage,
+                            onAppPackageConsumed = { pendingTargetPackage = null },
                         )
                     }
                 }
@@ -193,14 +208,31 @@ class MainActivity : ComponentActivity(), Shizuku.OnRequestPermissionResultListe
                 val intent = Intent(
                     application,
                     ing.fuyaoskyrocket.applocale.service.RootUserService::class.java,
-                )
+                ).addCategory(RootService.CATEGORY_DAEMON_MODE)
                 RootService.bind(intent, serviceClient.connection)
             }
         })
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestedPackage(intent)?.let { pendingTargetPackage = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(PENDING_TARGET_PACKAGE, pendingTargetPackage)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun requestedPackage(intent: Intent?): String? =
+        intent?.takeIf { it.action == ACTION_OPEN_APP_LANGUAGE }
+            ?.getStringExtra(EXTRA_TARGET_PACKAGE)
+            ?.takeIf { it.isNotBlank() && it != packageName }
+
     override fun onResume() {
         super.onResume()
+        localeGuardController.resumeIfEnabled()
         refreshShizukuPermissionState()
         if (
             Shizuku.pingBinder() &&
@@ -217,7 +249,7 @@ class MainActivity : ComponentActivity(), Shizuku.OnRequestPermissionResultListe
         RootReceivedListener.destroy()
         // The client is application-scoped. Keep its Binder connection across rotations and
         // app-language recreation so the new Activity does not flash a permission/loading state.
-        if (!isChangingConfigurations && isFinishing && serviceClient.isConnected) {
+        if (!isChangingConfigurations && isFinishing && serviceClient.isConnected && !localeGuardController.isEnabled) {
             when (serviceClient.operationMode) {
                 OperationMode.ROOT -> RootService.unbind(serviceClient.connection)
                 OperationMode.SHIZUKU -> Shizuku.unbindUserService(

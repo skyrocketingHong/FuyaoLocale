@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.data.system.AppIconLoader
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
@@ -30,7 +29,7 @@ fun AppIcon(
     modifier: Modifier = Modifier,
     placeholderSize: androidx.compose.ui.unit.Dp = 32.dp,
 ) {
-    var icon by remember(packageName) { mutableStateOf<ImageBitmap?>(null) }
+    var icon by remember(packageName, iconLoader) { mutableStateOf(iconLoader.cachedIcon(packageName)) }
     LaunchedEffect(packageName) {
         icon = iconLoader.loadIcon(packageName)
     }

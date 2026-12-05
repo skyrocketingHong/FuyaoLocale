@@ -1,10 +1,15 @@
 package ing.fuyaoskyrocket.applocale.ui.screen.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.data.preferences.AppUserPreferences
 import ing.fuyaoskyrocket.applocale.data.preferences.BooleanPreference
@@ -16,10 +21,51 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppearanceRequester
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalUserPreferences
 import ing.fuyaoskyrocket.applocale.ui.designsystem.isEffectRenderingSupported
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPreferenceCategory
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppBooleanPreference
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppFormSection
 
 @Composable
-internal fun SettingsSection() {
+internal fun SettingsSection(category: SettingsCategory) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.sectionGap)) {
+        when (category) {
+            SettingsCategory.Languages -> PreferenceGroup {
+                AppLanguagePreference(Modifier.fillMaxWidth())
+                UserPreference(BooleanPreference.ShowRegionFlags, R.string.settings_region_flags, R.string.settings_region_flags_summary)
+            }
+            SettingsCategory.LanguageGuard -> PreferenceGroup { LocaleGuardPreference(showHeading = false) }
+            SettingsCategory.AppList -> PreferenceGroup {
+                UserPreference(BooleanPreference.ShowSystemApps, R.string.settings_system_apps, R.string.settings_system_apps_summary)
+                UserPreference(BooleanPreference.ShowPackageNames, R.string.settings_package_names, R.string.settings_package_names_summary)
+                UserPreference(BooleanPreference.ShowAppTypes, R.string.settings_app_types, R.string.settings_app_types_summary)
+            }
+            SettingsCategory.Appearance -> AppearancePreferences()
+            SettingsCategory.Motion -> {
+                PreferenceGroup {
+                    UserPreference(BooleanPreference.AnimationsEnabled, R.string.settings_animations, R.string.settings_animations_summary)
+                }
+                val enabled = LocalUserPreferences.current.animationsEnabled
+                PreferenceGroup {
+                    UserPreference(BooleanPreference.ThemeRevealAnimation, R.string.settings_theme_reveal, R.string.settings_theme_reveal_summary, enabled)
+                    UserPreference(BooleanPreference.ParticleEffects, R.string.settings_particles, R.string.settings_particles_summary, enabled)
+                    UserPreference(BooleanPreference.PredictiveBackAnimations, R.string.settings_predictive_back, R.string.settings_predictive_back_summary, enabled)
+                }
+            }
+            SettingsCategory.Navigation -> PreferenceGroup {
+                UserPreference(BooleanPreference.SwipeBetweenPages, R.string.settings_swipe_pages, R.string.settings_swipe_pages_summary)
+                UserPreference(BooleanPreference.DoubleTapToTop, R.string.settings_double_tap, R.string.settings_double_tap_summary)
+                UserPreference(BooleanPreference.RememberLastPage, R.string.settings_remember_page, R.string.settings_remember_page_summary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreferenceGroup(content: @Composable ColumnScope.() -> Unit) {
+    AppFormSection(contentPadding = PaddingValues(0.dp), verticalSpacing = 0.dp, content = content)
+}
+
+@Composable
+private fun AppearancePreferences() {
     val context = LocalContext.current
     val requester = LocalAppearanceRequester.current
     val themeSupportsEffects = AppUiTheme.policy.supportsBackdropEffects
@@ -30,59 +76,30 @@ internal fun SettingsSection() {
         !deviceSupportsEffects -> stringResource(R.string.visual_effect_unavailable)
         else -> null
     }
-    AppPreferenceCategory(stringResource(R.string.settings_appearance))
-    AppLanguagePreference(Modifier.fillMaxWidth())
-    AppThemePreference(Modifier.fillMaxWidth())
-    AppColorModePreference(Modifier.fillMaxWidth())
-    UserPreference(BooleanPreference.SystemFontForRetro, R.string.settings_system_font, R.string.settings_system_font_summary)
-    EffectPreference(
-        title = stringResource(R.string.more_blur),
-        summary = unavailableSummary ?: stringResource(R.string.more_blur_summary),
-        checked = AppThemePreferences.moreBlur,
-        enabled = effectsEnabled,
-        onChange = { value ->
-            requester?.requestMoreBlur(value) ?: AppThemePreferences.setMoreBlur(context, value)
-        },
-    )
-    EffectPreference(
-        title = stringResource(R.string.theme_liquid_glass_navigation_bar),
-        summary = unavailableSummary ?: stringResource(R.string.theme_liquid_glass_navigation_bar_summary),
-        checked = AppThemePreferences.liquidGlassNavigationBar,
-        enabled = effectsEnabled,
-        onChange = { value ->
-            requester?.requestGlass(value) ?: AppThemePreferences.setLiquidGlassNavigationBar(context, value)
-        },
-    )
-    AppPreferenceCategory(stringResource(R.string.settings_app_list))
-    UserPreference(BooleanPreference.ShowSystemApps, R.string.settings_system_apps, R.string.settings_system_apps_summary)
-    UserPreference(BooleanPreference.ShowPackageNames, R.string.settings_package_names, R.string.settings_package_names_summary)
-    UserPreference(BooleanPreference.ShowAppTypes, R.string.settings_app_types, R.string.settings_app_types_summary)
-    AppPreferenceCategory(stringResource(R.string.settings_language_display))
-    UserPreference(BooleanPreference.ShowRegionFlags, R.string.settings_region_flags, R.string.settings_region_flags_summary)
-    AppPreferenceCategory(stringResource(R.string.settings_navigation))
-    UserPreference(BooleanPreference.SwipeBetweenPages, R.string.settings_swipe_pages, R.string.settings_swipe_pages_summary)
-    UserPreference(BooleanPreference.DoubleTapToTop, R.string.settings_double_tap, R.string.settings_double_tap_summary)
-    UserPreference(BooleanPreference.RememberLastPage, R.string.settings_remember_page, R.string.settings_remember_page_summary)
+    PreferenceGroup {
+        AppThemePreference(Modifier.fillMaxWidth())
+        AppColorModePreference(Modifier.fillMaxWidth())
+        UserPreference(BooleanPreference.SystemFontForRetro, R.string.settings_system_font, R.string.settings_system_font_summary)
+    }
+    PreferenceGroup {
+        AppBooleanPreference(
+            title = stringResource(R.string.more_blur),
+            summary = unavailableSummary ?: stringResource(R.string.more_blur_summary),
+            checked = AppThemePreferences.moreBlur, enabled = effectsEnabled,
+            onChange = { requester?.requestMoreBlur(it) ?: AppThemePreferences.setMoreBlur(context, it) },
+        )
+        AppBooleanPreference(
+            title = stringResource(R.string.theme_liquid_glass_navigation_bar),
+            summary = unavailableSummary ?: stringResource(R.string.theme_liquid_glass_navigation_bar_summary),
+            checked = AppThemePreferences.liquidGlassNavigationBar, enabled = effectsEnabled,
+            onChange = { requester?.requestGlass(it) ?: AppThemePreferences.setLiquidGlassNavigationBar(context, it) },
+        )
+    }
 }
 
 @Composable
-private fun UserPreference(setting: BooleanPreference, title: Int, summary: Int) {
-    EffectPreference(
-        title = stringResource(title),
-        summary = stringResource(summary),
-        checked = LocalUserPreferences.current.value(setting),
-        enabled = true,
-        onChange = { AppUserPreferences.set(setting, it) },
-    )
-}
-
-@Composable
-private fun EffectPreference(
-    title: String,
-    summary: String,
-    checked: Boolean,
-    enabled: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppBooleanPreference(title, summary, checked, enabled, onChange)
+private fun UserPreference(setting: BooleanPreference, title: Int, summary: Int, enabled: Boolean = true) {
+    AppBooleanPreference(stringResource(title), stringResource(summary), LocalUserPreferences.current.value(setting), enabled) {
+        AppUserPreferences.set(setting, it)
+    }
 }

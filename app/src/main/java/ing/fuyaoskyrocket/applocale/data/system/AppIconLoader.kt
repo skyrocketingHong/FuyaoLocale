@@ -54,6 +54,8 @@ class AppIconLoader @Inject constructor(
         }
     }
 
+    fun cachedIcon(packageName: String): ImageBitmap? = cache.get(packageName)
+
     /** Evict a specific entry (e.g. after package uninstall). */
     fun evict(packageName: String) {
         cache.remove(packageName)

@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -37,11 +40,8 @@ import ing.fuyaoskyrocket.applocale.model.OperationMode
 import ing.fuyaoskyrocket.applocale.ui.components.AppFilterBar
 import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
 import ing.fuyaoskyrocket.applocale.ui.components.AppResultsList
-import ing.fuyaoskyrocket.applocale.ui.components.ShizukuConnectingState
-import ing.fuyaoskyrocket.applocale.ui.components.ShizukuRequiredWarning
 import ing.fuyaoskyrocket.applocale.ui.components.SystemDialogWarn
 import ing.fuyaoskyrocket.applocale.ui.components.rememberSystemLocaleTag
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
@@ -50,12 +50,18 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalGlassNavigationBarVisib
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelPageActive
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppCircularProgressIndicator
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppHomeTopAppBar
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppHomePageActions
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPullToRefresh
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSelectionScaffold
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSelectionState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppButton
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppFormSection
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTextButton
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.HomeSearchPart
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.homeSearchEndpoint
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.LocalHomeSearchTransition
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackbarHostState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 import ing.fuyaoskyrocket.applocale.ui.languagepicker.BatchLanguageSheet
@@ -67,7 +73,7 @@ import ing.fuyaoskyrocket.applocale.ui.screen.tabScrollToTopKeyAction
 @Composable
 fun MainScreen(
     viewModel: MainViewModel = hiltViewModel(),
-    navigateToAppScreen: (String) -> Unit,
+    navigateToAppScreen: (ing.fuyaoskyrocket.applocale.model.AppModel) -> Unit,
     navigateToSystemLanguages: () -> Unit,
     navigateToConfigurations: () -> Unit,
     navigateToAbout: () -> Unit,
@@ -79,12 +85,25 @@ fun MainScreen(
     listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
 ) {
     val uiState by viewModel.uiState.collectPageUiState()
+    val searchTransition = LocalHomeSearchTransition.current
+    LaunchedEffect(uiState.isSelectionMode, searchTransition) {
+        if (uiState.isSelectionMode) searchTransition?.finish()
+    }
+    val openSearch = {
+        searchTransition?.start(open = true)
+        viewModel.openSearch()
+    }
+    val closeSearch = {
+        searchTransition?.start(open = false)
+        viewModel.closeSearch()
+    }
     val pageActive = LocalTopLevelPageActive.current
     val ctx = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val snackbarHostState = rememberAppSnackbarHostState()
     val lazyListState = listState
+    val placeholderListState = rememberLazyListState()
     val systemLocaleTag = rememberSystemLocaleTag()
 
     // Round-8 035: a tab double tap only scrolls the current filtered list back
@@ -114,7 +133,7 @@ fun MainScreen(
     ) {
         when {
             uiState.isSelectionMode -> viewModel.clearSelection()
-            else -> viewModel.closeSearch()
+            else -> closeSearch()
         }
     }
 
@@ -179,27 +198,32 @@ fun MainScreen(
             onApply = openBatchFlow,
         ) else null,
         topBar = {
-        AppHomeTopAppBar(
-            title = stringResource(R.string.app_name),
-            searchExpanded = uiState.isSearchExpanded,
-            query = uiState.query,
-            showSystemApps = uiState.showSystemApps,
-            onOpenSearch = viewModel::openSearch,
-            onCloseSearch = viewModel::closeSearch,
-            onQueryChange = viewModel::onQueryChange,
-            onRefresh = viewModel::refreshApps,
-            onToggleSystemApps = viewModel::toggleShowSystemApps,
-        )
+            AppHomeTopAppBar(
+                searchExpanded = uiState.isSearchExpanded,
+                query = uiState.query,
+                onCloseSearch = closeSearch,
+                onQueryChange = viewModel::onQueryChange,
+            )
         },
         snackbarHostState = snackbarHostState,
         containerColor = AppUiTheme.palette.background,
     ) { innerPadding ->
-        // The scaffold padding is consumed exactly once (round-5 018-A): the
-        // scrollable list turns it into contentPadding so it starts below the
-        // real bar but scrolls behind it; fixed states use plain padding. No
-        // estimated top-bar heights anywhere.
         val listBottomPadding = listBottomReserve(innerPadding.calculateBottomPadding())
-        Column(
+        val serviceAvailable = uiState.operationMode != OperationMode.NONE
+        val showDirectory = serviceAvailable && !uiState.isLoading
+        val stateContent: (@Composable () -> Unit)? = when {
+            uiState.isLoading -> ({ MainLoadingState() })
+            !serviceAvailable -> ({
+                MainConnectionState(
+                    connecting = hasGrantedShizukuPermission,
+                    onRequestPermission = onRequestShizukuPermission,
+                    onOpenShizuku = onOpenShizuku,
+                )
+            })
+            uiState.visibleApps.isEmpty() -> ({ EmptyState(onClearFilters = viewModel::clearFilters) })
+            else -> null
+        }
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .consumeWindowInsets(innerPadding)
@@ -213,108 +237,79 @@ fun MainScreen(
                         Modifier
                     },
                 ),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            // Content
-            when {
-                uiState.isLoading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AppCircularProgressIndicator()
-                    }
-                }
-
-                uiState.operationMode == OperationMode.NONE && !uiState.isLoading -> {
-                    Box(modifier = Modifier.padding(innerPadding)) {
-                        if (hasGrantedShizukuPermission) {
-                            ShizukuConnectingState(onOpenShizuku = onOpenShizuku)
+            AppPullToRefresh(
+                isRefreshing = uiState.isRefreshingLocales,
+                onRefresh = { if (serviceAvailable) viewModel.refreshApps() },
+                modifier = Modifier.fillMaxHeight().readableContentWidth(),
+            ) {
+                AppResultsList(
+                    apps = if (showDirectory) uiState.visibleApps else emptyList(),
+                    animateResults = showDirectory,
+                    systemLocaleTag = systemLocaleTag,
+                    iconLoader = viewModel.appIconLoader,
+                    selectedPackages = uiState.selectedPackages,
+                    isSelectionMode = uiState.isSelectionMode,
+                    onAppClick = { app ->
+                        if (uiState.isSelectionMode) {
+                            viewModel.toggleSelection(app.packageName)
                         } else {
-                            ShizukuRequiredWarning(
-                                onRequestPermission = onRequestShizukuPermission,
-                                onOpenShizuku = onOpenShizuku,
-                            )
+                            navigateToAppScreen(app)
                         }
-                    }
-                }
-
-                uiState.visibleApps.isEmpty() && !uiState.isLoading -> {
-                    AppPullToRefresh(
-                        isRefreshing = uiState.isRefreshingLocales,
-                        onRefresh = viewModel::refreshApps,
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        EmptyState(
-                            onClearFilters = viewModel::clearFilters,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding),
-                        )
-                    }
-                }
-
-                else -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        AppPullToRefresh(
-                            isRefreshing = uiState.isRefreshingLocales,
-                            onRefresh = viewModel::refreshApps,
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .readableContentWidth(),
-                        ) {
-                            AppResultsList(
-                                apps = uiState.visibleApps,
-                                systemLocaleTag = systemLocaleTag,
-                                iconLoader = viewModel.appIconLoader,
-                                selectedPackages = uiState.selectedPackages,
-                                isSelectionMode = uiState.isSelectionMode,
-                                onAppClick = { app ->
-                                    if (uiState.isSelectionMode) {
-                                        viewModel.toggleSelection(app.packageName)
-                                    } else {
-                                        navigateToAppScreen(app.packageName)
-                                    }
-                                },
-                                onAppLongClick = { app ->
-                                    // Entering selection drops the search focus and IME
-                                    // in the user event itself; the query and filtered
-                                    // results stay untouched. Toggling items while
-                                    // already selecting does not re-run the hide.
-                                    if (!uiState.isSelectionMode) {
-                                        keyboardController?.hide()
-                                        focusManager.clearFocus()
-                                    }
-                                    viewModel.toggleSelection(app.packageName)
-                                },
-                                query = uiState.query,
-                                state = lazyListState,
-                                // The chips row is the list's first item so the whole
-                                // directory scrolls under the top chrome (more blur).
-                                header = {
-                                    AppFilterBar(
-                                        modifiedOnly = uiState.modifiedOnly,
-                                        modifiedCount = uiState.modifiedCount,
-                                        sortOption = uiState.sortOption,
-                                        sortAscending = uiState.sortAscending,
-                                        onToggleModifiedOnly = { viewModel.toggleModifiedOnly() },
-                                        onCycleSortOption = viewModel::cycleSortOption,
-                                        onSetSort = viewModel::setSort,
-                                        horizontalPadding = horizontalPagePadding,
-                                    )
-                                },
-                                contentPadding = PaddingValues(
-                                    top = listTopReserve(innerPadding.calculateTopPadding()),
-                                    bottom = listBottomPadding,
-                                ),
-                            )
+                    },
+                    onAppLongClick = { app ->
+                        if (!uiState.isSelectionMode) {
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
                         }
-                    }
-                }
+                        viewModel.toggleSelection(app.packageName)
+                    },
+                    query = uiState.query,
+                    state = if (showDirectory) lazyListState else placeholderListState,
+                    header = {
+                        Column {
+                            if (!uiState.isSelectionMode && !uiState.isSearchActive) {
+                                ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageIntro(
+                                    title = stringResource(R.string.navigation_home),
+                                    description = stringResource(R.string.about_feature_per_app_summary),
+                                    symbol = ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol.Menu,
+                                    modifier = Modifier
+                                        .padding(horizontal = horizontalPagePadding)
+                                        .padding(bottom = AppUiTheme.spacing.sectionGap),
+                                    actionsInSeparateColumn = true,
+                                    titleModifier = Modifier.homeSearchEndpoint(HomeSearchPart.Heading),
+                                ) {
+                                    androidx.compose.foundation.layout.Row {
+                                        AppHomePageActions(
+                                            showSystemApps = uiState.showSystemApps,
+                                            onOpenSearch = openSearch,
+                                            onRefresh = viewModel::refreshApps,
+                                            onToggleSystemApps = viewModel::toggleShowSystemApps,
+                                        )
+                                    }
+                                }
+                            }
+                            if (showDirectory) {
+                                AppFilterBar(
+                                    modifiedOnly = uiState.modifiedOnly,
+                                    modifiedCount = uiState.modifiedCount,
+                                    sortOption = uiState.sortOption,
+                                    sortAscending = uiState.sortAscending,
+                                    onToggleModifiedOnly = viewModel::toggleModifiedOnly,
+                                    onCycleSortOption = viewModel::cycleSortOption,
+                                    onSetSort = viewModel::setSort,
+                                    horizontalPadding = horizontalPagePadding,
+                                )
+                            }
+                        }
+                    },
+                    emptyContent = stateContent,
+                    contentPadding = PaddingValues(
+                        top = listTopReserve(innerPadding.calculateTopPadding()),
+                        bottom = listBottomPadding,
+                    ),
+                )
             }
         }
     }
@@ -364,7 +359,7 @@ private fun EmptyState(
 ) {
     val palette = AppUiTheme.palette
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxWidth().padding(vertical = AppSpacing.xl),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -397,6 +392,50 @@ private fun EmptyState(
                 text = stringResource(R.string.clear_filters),
                 onClick = onClearFilters,
             )
+        }
+    }
+}
+
+@Composable
+private fun MainLoadingState() {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+    ) {
+        AppCircularProgressIndicator()
+        AppText(stringResource(R.string.loading), style = AppUiTheme.textStyles.body,
+            color = AppUiTheme.palette.muted)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MainConnectionState(
+    connecting: Boolean,
+    onRequestPermission: () -> Unit,
+    onOpenShizuku: () -> Unit,
+) {
+    AppFormSection {
+        if (connecting) AppCircularProgressIndicator()
+        AppText(
+            text = stringResource(if (connecting) R.string.connecting_to_shizuku else R.string.permissions_required),
+            style = AppUiTheme.textStyles.itemTitle,
+        )
+        AppText(
+            text = stringResource(if (connecting) R.string.connecting_to_shizuku_description else R.string.shizuku_required),
+            style = AppUiTheme.textStyles.body,
+            color = AppUiTheme.palette.muted,
+        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            if (!connecting) {
+                AppButton(stringResource(R.string.request_shizuku_permission), onClick = onRequestPermission)
+            }
+            AppTextButton(stringResource(R.string.open_shizuku), onClick = onOpenShizuku)
         }
     }
 }

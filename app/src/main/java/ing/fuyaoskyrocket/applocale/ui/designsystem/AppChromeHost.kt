@@ -102,8 +102,8 @@ class GlassNavigationBarVisibility(initialPresent: Boolean = false) {
 val LocalGlassNavigationBarVisibility =
     staticCompositionLocalOf<GlassNavigationBarVisibility?> { null }
 
-private fun <T> barVisibilitySpec(): TweenSpec<T> =
-    tween(durationMillis = AppMotion.BarVisibilityMillis, easing = AppMotion.StateEasing)
+private fun <T> barVisibilitySpec(motionEnabled: Boolean): TweenSpec<T> =
+    tween(durationMillis = if (motionEnabled) AppMotion.BarVisibilityMillis else 0, easing = AppMotion.StateEasing)
 
 /**
  * The compact window's fixed chrome structure. The Navigation tree exists
@@ -138,6 +138,7 @@ fun AppChromeHost(
         return
     }
     val appearance = AppAppearanceState.fromPreferences()
+    val motionEnabled = LocalAppMotionEnabled.current
     val effectsSupported = AppUiTheme.policy.supportsBackdropEffects && isEffectRenderingSupported()
     val glassDock = appearance.liquidGlassNavigationBar && effectsSupported
 
@@ -178,7 +179,7 @@ fun AppChromeHost(
     // off→on→off sequence converges instead of restarting.
     val blurProgress by animateFloatAsState(
         targetValue = if (moreBlurActive) 1f else 0f,
-        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (motionEnabled) 240 else 0, easing = FastOutSlowInEasing),
         label = "blurProgress",
     )
     // Recording is wanted by any effect — including an in-flight glass exit or
@@ -244,9 +245,9 @@ fun AppChromeHost(
                     visibleState = visibility.presence,
                     modifier = Modifier.align(Alignment.BottomCenter),
                     enter = slideInVertically(
-                        animationSpec = barVisibilitySpec(),
+                        animationSpec = barVisibilitySpec(motionEnabled),
                     ) { it } + fadeIn(
-                        animationSpec = barVisibilitySpec(),
+                        animationSpec = barVisibilitySpec(motionEnabled),
                     ),
                     // Round-7 030: the dock LEAVES downward — the full bar height
                     // toward the screen's bottom edge, accelerating and fading —
@@ -255,13 +256,13 @@ fun AppChromeHost(
                     // above until this exit settles.
                     exit = slideOutVertically(
                         animationSpec = tween(
-                            durationMillis = AppMotion.DockExitMillis,
+                            durationMillis = if (motionEnabled) AppMotion.DockExitMillis else 0,
                             easing = AppMotion.DockExitEasing,
                         ),
                         targetOffsetY = { fullHeight -> fullHeight },
                     ) + fadeOut(
                         animationSpec = tween(
-                            durationMillis = AppMotion.DockExitMillis,
+                            durationMillis = if (motionEnabled) AppMotion.DockExitMillis else 0,
                             easing = AppMotion.DockExitEasing,
                         ),
                     ),

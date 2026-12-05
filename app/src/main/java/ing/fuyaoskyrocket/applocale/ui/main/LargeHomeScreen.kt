@@ -5,18 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.*
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import ing.fuyaoskyrocket.applocale.ui.screen.pageHiltViewModel as hiltViewModel
 import ing.fuyaoskyrocket.applocale.ui.screen.collectPageUiState
 import ing.fuyaoskyrocket.applocale.R
@@ -25,11 +21,11 @@ import androidx.compose.runtime.key
 import ing.fuyaoskyrocket.applocale.ui.appinfo.AppInfoViewModel
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIcon
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageIntro
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppListDetailLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
 
 /**
  * Canonical list-detail layout for expanded window widths.
@@ -58,7 +54,7 @@ fun LargeHomeScreen(
     AppListDetailLayout(contextual = mainUiState.isSelectionMode, list = {
             MainScreen(
                 viewModel = mainViewModel,
-                navigateToAppScreen = onSelectApp,
+                navigateToAppScreen = { onSelectApp(it.packageName) },
                 listState = mainListState,
                 tabScrollCoordinator = tabScrollCoordinator,
                 navigateToSystemLanguages = navigateToSystemLanguages,
@@ -74,7 +70,7 @@ fun LargeHomeScreen(
             if (appId == null) {
                 AppScaffold(
                     topLevelNavigation = true,
-                    topBar = { AppTopAppBar(title = stringResource(R.string.app_language)) },
+                    topBar = { AppPageHeaderInset() },
                     containerColor = AppUiTheme.palette.background,
                 ) { innerPadding ->
                     Box(Modifier.fillMaxSize().padding(innerPadding)) { EmptyDetailPane() }
@@ -95,36 +91,16 @@ fun LargeHomeScreen(
 
 @Composable
 private fun EmptyDetailPane() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
+    Column(
+        modifier = Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = AppUiTheme.spacing.contentInset,
+                vertical = AppUiTheme.spacing.bodyVerticalPadding),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // No miuix glyph for the touch-to-select metaphor; the project vector
-            // is drawn by the backend icon control (asset exception, see 012 record).
-            AppIcon(
-                imageVector = Icons.Outlined.TouchApp,
-                contentDescription = null,
-                tint = AppUiTheme.palette.muted,
-                modifier = Modifier.padding(bottom = AppSpacing.lg),
-            )
-            AppText(
-                text = stringResource(R.string.select_an_app),
-                style = AppUiTheme.textStyles.itemTitle,
-                textAlign = TextAlign.Center,
-            )
-            AppText(
-                text = stringResource(R.string.select_an_app_description),
-                style = AppUiTheme.textStyles.body,
-                color = AppUiTheme.palette.muted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(
-                    horizontal = AppSpacing.xl,
-                    vertical = AppSpacing.sm,
-                ),
-            )
-        }
+        AppPageIntro(
+            title = stringResource(R.string.select_an_app),
+            description = stringResource(R.string.select_an_app_description),
+            symbol = AppSymbol.Info,
+        )
     }
 }

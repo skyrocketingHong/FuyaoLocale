@@ -8,6 +8,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,92 +49,96 @@ class AppInfoViewModel @Inject constructor(
     val events = _events.receiveAsFlow()
 
     private var packageName: String = ""
-    private var displayLocaleTag: String = ""
+    private var requestedDisplayLocaleTag = ""
+    private var detailRead: Job? = null
 
     fun initFromPackage(pkg: String) {
-        val currentDisplayLocaleTag = localeRepository.currentDisplayLocaleTag()
-        if (pkg == packageName && !_uiState.value.isLoading) {
-            if (currentDisplayLocaleTag != displayLocaleTag) {
-                refreshLocaleDisplayNames(currentDisplayLocaleTag)
+        val displayTag = localeRepository.currentDisplayLocaleTag()
+        val samePackage = packageName == pkg
+        if (samePackage && requestedDisplayLocaleTag == displayTag && detailRead?.isActive == true) return
+
+        // A new read supersedes both a full load and a relocalization. Writes to
+        // the system run independently and still notify their original package.
+        detailRead?.cancel()
+        requestedDisplayLocaleTag = displayTag
+        val loaded = _uiState.value
+        if (samePackage && loaded.packageName == pkg && !loaded.isLoading) {
+            if (_pickerState.value.displayLocaleTag != displayTag) {
+                detailRead = viewModelScope.launch {
+                    val groups = localeRepository.getAllLocaleGroups()
+                    ensureActive()
+                    _pickerState.update { current ->
+                        current.copy(
+                            localeGroups = groups,
+                            displayLocaleTag = displayTag,
+                            systemLocales = localeRepository.localizeLocaleTags(
+                                current.systemLocales.map(LocaleOption::languageTag),
+                            ),
+                            pinnedLocales = localeRepository.getPinnedLocales(),
+                        )
+                    }
+                }
             }
             return
         }
-        packageName = pkg
-        viewModelScope.launch {
-            // App identity
+
+        if (!samePackage) {
+            packageName = pkg
+            _uiState.value = AppInfoUiState()
+            _pickerState.update {
+                it.copy(query = "", selectedGroupId = null, selectedLanguageTag = null, isLoading = true)
+            }
+        }
+        detailRead = viewModelScope.launch {
             val info = appRepository.getApplicationInfo(pkg)
             val label = packageDataSource.getLabel(info)
-
-            // Locale data
             val groups = localeRepository.getAllLocaleGroups()
             val systemOptions = localeRepository.getSystemLocaleOptions()
-            val pinned = localeRepository.getPinnedLocales()
-            val currentTag = localeRepository.getAppLocaleTag(pkg)
-            displayLocaleTag = currentDisplayLocaleTag
-
-            _uiState.update {
-                AppInfoUiState(
-                    packageName = pkg,
-                    label = label,
-                    currentLocaleTag = currentTag.takeIf { tag -> tag.isNotBlank() },
-                    isSystemApp = (info.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
-                    isLoading = false,
-                )
-            }
+            val currentTag = localeRepository.getAppLocaleTag(pkg).takeIf(String::isNotBlank)
+            ensureActive()
             _pickerState.update {
                 it.copy(
                     localeGroups = groups,
                     systemLocales = systemOptions,
-                    pinnedLocales = pinned,
-                    selectedLanguageTag = currentTag.takeIf { tag -> tag.isNotBlank() },
-                    displayLocaleTag = currentDisplayLocaleTag,
+                    pinnedLocales = localeRepository.getPinnedLocales(),
+                    selectedLanguageTag = currentTag,
+                    displayLocaleTag = displayTag,
                     isLoading = false,
                 )
             }
-        }
-    }
-
-    private fun refreshLocaleDisplayNames(currentDisplayLocaleTag: String) {
-        displayLocaleTag = currentDisplayLocaleTag
-        viewModelScope.launch {
-            val groups = localeRepository.getAllLocaleGroups()
-            _pickerState.update { current ->
-                current.copy(
-                    localeGroups = groups,
-                    displayLocaleTag = currentDisplayLocaleTag,
-                    systemLocales = localeRepository.localizeLocaleTags(
-                        current.systemLocales.map(LocaleOption::languageTag),
-                    ),
-                    pinnedLocales = localeRepository.getPinnedLocales(),
-                )
-            }
+            _uiState.value = AppInfoUiState(
+                packageName = pkg,
+                label = label,
+                currentLocaleTag = currentTag,
+                isSystemApp = (info.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+                isLoading = false,
+            )
         }
     }
 
     // ----------------------------------------------------- Locale selection
 
-    fun onSelectLocale(option: LocaleOption) {
-        viewModelScope.launch {
-            localeRepository.setAppLocale(packageName, option.languageTag)
-            refreshCurrentLocale()
-            localeChangeNotifier.publish(listOf(packageName))
-        }
-    }
+    fun onSelectLocale(option: LocaleOption) = changeAppLocale(option.languageTag)
 
-    fun onResetLocale() {
-        viewModelScope.launch {
-            localeRepository.setAppLocale(packageName, null)
-            _uiState.update { it.copy(currentLocaleTag = null) }
-            _pickerState.update { it.copy(selectedLanguageTag = null) }
-            localeChangeNotifier.publish(listOf(packageName))
-        }
-    }
+    fun onResetLocale() = changeAppLocale(null)
 
-    private suspend fun refreshCurrentLocale() {
-        val tag = localeRepository.getAppLocaleTag(packageName)
-        val cleanTag = tag.takeIf { it.isNotBlank() }
-        _uiState.update { it.copy(currentLocaleTag = cleanTag) }
-        _pickerState.update { it.copy(selectedLanguageTag = cleanTag) }
+    private fun changeAppLocale(localeTag: String?) {
+        val targetPackage = packageName
+        viewModelScope.launch {
+            try {
+                localeRepository.setAppLocale(targetPackage, localeTag)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _events.send(LocalePickerEvent.ChangeFailed)
+                return@launch
+            }
+            if (targetPackage == packageName) {
+                _uiState.update { it.copy(currentLocaleTag = localeTag) }
+                _pickerState.update { it.copy(selectedLanguageTag = localeTag) }
+            }
+            localeChangeNotifier.publish(listOf(targetPackage))
+        }
     }
 
     // -------------------------------------------------------- Picker actions

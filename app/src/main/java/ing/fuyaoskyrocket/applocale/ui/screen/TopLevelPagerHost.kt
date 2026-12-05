@@ -1,12 +1,8 @@
 package ing.fuyaoskyrocket.applocale.ui.screen
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -28,11 +24,13 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ing.fuyaoskyrocket.applocale.R
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppPaneChrome
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.HomeSearchTransitionHost
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppListDetailRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
 
 /** Whether this page, rather than an adjacent preview, owns input and foreground work. */
 val LocalTopLevelPageActive = staticCompositionLocalOf { true }
@@ -97,38 +95,41 @@ internal fun TopLevelPagerHost(
     swipeEnabled: Boolean,
     showNavigation: Boolean,
     useWideLayout: Boolean,
+    modifier: Modifier = Modifier,
     pageContent: @Composable (Int) -> Unit,
 ) {
     val chrome = remember { PagerChromeStore() }
     val stateLifecycleOwner = LocalLifecycleOwner.current
     val activePage = state.settledPage
     val activeSlots = chrome.get(activePage)
-    AppScaffold(
-        topLevelNavigation = showNavigation,
-        contextual = activeSlots?.contextual?.value == true,
-        containerColor = AppUiTheme.palette.background,
-        topBar = { PagerHeader(chrome, activePage, useWideLayout) },
-        bottomBar = { chrome.get(activePage)?.bottomBar?.value?.invoke() },
-        snackbarHost = {
-            PagerPaneRow(chrome, activePage, useWideLayout) { slots -> slots?.snackbar?.value?.invoke() }
-        },
-        floatingActionButton = { chrome.get(activePage)?.floatingActionButton?.value?.invoke() },
-    ) { padding ->
-        HorizontalPager(
-            state = state,
-            modifier = Modifier.fillMaxSize().clipToBounds(),
-            key = { topLevelRoutes[it] },
-            beyondViewportPageCount = 1,
-            userScrollEnabled = swipeEnabled,
-            overscrollEffect = ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppPageOverscrollEffect(),
-        ) { page ->
-            PagerPageLifecycle(active = page == activePage) {
-                CompositionLocalProvider(
-                    LocalPagerPageScaffold provides PagerPageScaffoldScope(page, chrome, padding),
-                    LocalTopLevelPageActive provides (page == activePage),
-                    LocalPagerStateLifecycleOwner provides stateLifecycleOwner,
-                ) {
-                    pageContent(page)
+    HomeSearchTransitionHost(active = activePage == 0 && !state.isScrollInProgress, modifier = modifier) {
+        AppScaffold(
+            topLevelNavigation = showNavigation,
+            contextual = activeSlots?.contextual?.value == true,
+            containerColor = AppUiTheme.palette.background,
+            topBar = { PagerHeader(chrome, activePage, useWideLayout) },
+            bottomBar = { chrome.get(activePage)?.bottomBar?.value?.invoke() },
+            snackbarHost = {
+                PagerPaneRow(chrome, activePage, useWideLayout) { slots -> slots?.snackbar?.value?.invoke() }
+            },
+            floatingActionButton = { chrome.get(activePage)?.floatingActionButton?.value?.invoke() },
+        ) { padding ->
+            HorizontalPager(
+                state = state,
+                modifier = Modifier.fillMaxSize().clipToBounds(),
+                key = { topLevelRoutes[it] },
+                beyondViewportPageCount = 1,
+                userScrollEnabled = swipeEnabled,
+                overscrollEffect = ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppPageOverscrollEffect(),
+            ) { page ->
+                PagerPageLifecycle(active = page == activePage) {
+                    CompositionLocalProvider(
+                        LocalPagerPageScaffold provides PagerPageScaffoldScope(page, chrome, padding),
+                        LocalTopLevelPageActive provides (page == activePage),
+                        LocalPagerStateLifecycleOwner provides stateLifecycleOwner,
+                    ) {
+                        pageContent(page)
+                    }
                 }
             }
         }
@@ -148,13 +149,10 @@ private fun PagerPaneRow(
     content: @Composable (PagerChromeSlots?) -> Unit,
 ) {
     if (page == 0 && useWideLayout) {
-        Row(
-            modifier = Modifier.padding(horizontal = AppUiTheme.spacing.paneOuterInset),
-            horizontalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.paneGap),
-        ) {
-            Box(Modifier.width(AppLayout.listPaneWidth)) { content(chrome.get(page, 0)) }
-            Box(Modifier.weight(1f)) { content(chrome.get(page, 1)) }
-        }
+        AppListDetailRow(
+            list = { content(chrome.get(page, 0)) },
+            detail = { content(chrome.get(page, 1)) },
+        )
     } else {
         content(chrome.get(page))
     }
@@ -163,13 +161,7 @@ private fun PagerPaneRow(
 @Composable
 private fun PagerHeaderSlot(slots: PagerChromeSlots?, page: Int) {
     if (slots != null) slots.topBar.value.invoke()
-    else AppTopAppBar(title = stringResource(when (page) {
-        0 -> R.string.app_name
-        1 -> R.string.system_languages
-        2 -> R.string.configurations
-        3 -> R.string.settings_category
-        else -> R.string.about
-    }))
+    else AppPageHeaderInset()
 }
 
 private class PagerLifecycleOwner : LifecycleOwner {

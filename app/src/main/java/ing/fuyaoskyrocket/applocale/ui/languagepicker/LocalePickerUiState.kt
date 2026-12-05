@@ -84,4 +84,5 @@ sealed interface LocalePickerAction {
 sealed interface LocalePickerEvent {
     data class Pinned(val displayName: String) : LocalePickerEvent
     data class Unpinned(val displayName: String) : LocalePickerEvent
+    data object ChangeFailed : LocalePickerEvent
 }

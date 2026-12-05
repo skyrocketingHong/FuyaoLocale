@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -55,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -80,7 +82,7 @@ private val SearchCapsuleHeight = 40.dp
  */
 private val CompactAppBarInsets: WindowInsets
     @Composable
-    get() = WindowInsets.statusBars.only(WindowInsetsSides.Top)
+    get() = WindowInsets.statusBars.union(WindowInsets.captionBar).only(WindowInsetsSides.Top)
         .union(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
 
 /**
@@ -163,6 +165,7 @@ fun AppTopAppBar(
                 Text(
                     text = title,
                     style = AppUiTheme.textStyles.pageTitle,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.graphicsLayer {
@@ -173,7 +176,10 @@ fun AppTopAppBar(
             modifier = modifier,
             navigationIcon = navigationIcon,
             actions = actions ?: {},
-            expandedHeight = if (AppUiTheme.style == ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle.MATERIAL3_EXPRESSIVE) 64.dp else CompactAppBarHeight,
+            expandedHeight = maxOf(
+                if (AppUiTheme.style == ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle.MATERIAL3_EXPRESSIVE) 64.dp else CompactAppBarHeight,
+                with(LocalDensity.current) { AppUiTheme.textStyles.pageTitle.lineHeight.toDp() } + 8.dp,
+            ),
             windowInsets = CompactAppBarInsets,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = chromeContainerColor(MaterialTheme.colorScheme.surface),
@@ -184,25 +190,14 @@ fun AppTopAppBar(
     }
 }
 
-/**
- * The home screen's three-state top bar. Normal state shows the page title with a
- * search entry and a two-item more menu; the search state swaps the same slot for a
- * close affordance and a full-width input (a blank expanded query or a restored
- * non-blank query both count as active). The selection state is owned by the home
- * screen's selection bar and never reaches this bar.
- */
+/** Search owns temporary chrome; the ordinary page title and actions live in its card. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppHomeTopAppBar(
-    title: String,
     searchExpanded: Boolean,
     query: String,
-    showSystemApps: Boolean,
-    onOpenSearch: () -> Unit,
     onCloseSearch: () -> Unit,
     onQueryChange: (String) -> Unit,
-    onRefresh: () -> Unit,
-    onToggleSystemApps: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AppSearchableTopAppBar(
@@ -211,13 +206,10 @@ fun AppHomeTopAppBar(
         onCloseSearch = onCloseSearch,
         onQueryChange = onQueryChange,
         modifier = modifier,
+        searchFieldModifier = Modifier.homeSearchEndpoint(HomeSearchPart.Field),
+        closeModifier = Modifier.homeSearchEndpoint(HomeSearchPart.Close),
     ) {
-        AppTopAppBar(
-            title = title,
-            actions = {
-                HomeToolbarActions(showSystemApps, onOpenSearch, onRefresh, onToggleSystemApps)
-            },
-        )
+        AppPageHeaderInset()
     }
 }
 
@@ -231,6 +223,8 @@ fun AppSearchableTopAppBar(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     searchLabel: String = stringResource(R.string.search),
+    searchFieldModifier: Modifier = Modifier,
+    closeModifier: Modifier = Modifier,
     normalBar: @Composable () -> Unit,
 ) {
     val searchActive = searchExpanded || query.isNotBlank()
@@ -260,9 +254,9 @@ fun AppSearchableTopAppBar(
     if (AppUiTheme.policy.controls == AppControlFamily.Material2) {
         if (searchActive) androidx.compose.material.TopAppBar(
             title = { ing.fuyaoskyrocket.applocale.ui.designsystem.material2.RoundedSearchField(
-                query, onQueryChange, searchLabel, Modifier.fillMaxWidth().focusRequester(focusRequester)) },
+                query, onQueryChange, searchLabel, Modifier.fillMaxWidth().then(searchFieldModifier).focusRequester(focusRequester)) },
             windowInsets = CompactAppBarInsets, modifier = modifier,
-            navigationIcon = { AppToolbarIconButton(AppSymbol.Back, stringResource(R.string.close_search), onCloseSearch) },
+            navigationIcon = { AppToolbarIconButton(AppSymbol.Back, stringResource(R.string.close_search), onCloseSearch, closeModifier) },
             backgroundColor = AppUiTheme.palette.surface, contentColor = AppUiTheme.palette.foreground,
             elevation = AppUiTheme.elevation.toolbar,
         ) else normalBar()
@@ -270,8 +264,8 @@ fun AppSearchableTopAppBar(
     }
     if (AppUiTheme.policy.controls == AppControlFamily.Lollipop) {
         if (searchActive) LollipopToolbar(modifier,
-            navigation = { AppToolbarIconButton(AppSymbol.Back, stringResource(R.string.close_search), onCloseSearch) },
-            title = { LollipopSearchField(query, onQueryChange, searchLabel, Modifier.fillMaxWidth().focusRequester(focusRequester), submitSearch) },
+            navigation = { AppToolbarIconButton(AppSymbol.Back, stringResource(R.string.close_search), onCloseSearch, closeModifier) },
+            title = { LollipopSearchField(query, onQueryChange, searchLabel, Modifier.fillMaxWidth().then(searchFieldModifier).focusRequester(focusRequester), submitSearch) },
             actions = { if (query.isNotEmpty()) AppToolbarIconButton(AppSymbol.Close, stringResource(R.string.clear_search), { onQueryChange("") }) })
         else normalBar()
         return
@@ -280,10 +274,10 @@ fun AppSearchableTopAppBar(
         if (searchActive) {
             androidx.compose.foundation.layout.Column(modifier.fillMaxWidth()) {
                 EclairTitleBar(searchLabel, navigation = {
-                    EclairButton(stringResource(R.string.close_search), onCloseSearch)
+                    EclairButton(stringResource(R.string.close_search), onCloseSearch, closeModifier)
                 })
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    EclairSearchField(query, onQueryChange, searchLabel, Modifier.weight(1f).focusRequester(focusRequester))
+                    EclairSearchField(query, onQueryChange, searchLabel, Modifier.weight(1f).then(searchFieldModifier).focusRequester(focusRequester))
                     if (query.isNotEmpty()) EclairButton(stringResource(R.string.clear_search), { onQueryChange("") })
                 }
             }
@@ -301,6 +295,7 @@ fun AppSearchableTopAppBar(
                         symbol = AppSymbol.Back,
                         contentDescription = stringResource(R.string.close_search),
                         onClick = onCloseSearch,
+                        modifier = closeModifier,
                     )
                 },
                 title = {
@@ -309,7 +304,8 @@ fun AppSearchableTopAppBar(
                         onValueChange = onQueryChange,
                         hint = searchLabel,
                         fieldDescription = searchFieldName,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().then(searchFieldModifier).focusRequester(focusRequester),
+                        onSearch = submitSearch,
                     )
                 },
                 actions = {
@@ -342,6 +338,7 @@ fun AppSearchableTopAppBar(
                     symbol = AppSymbol.Close,
                     contentDescription = stringResource(R.string.close_search),
                     onClick = onCloseSearch,
+                    modifier = closeModifier,
                 )
                 top.yukonga.miuix.kmp.basic.SearchBar(
                     inputField = {
@@ -355,7 +352,7 @@ fun AppSearchableTopAppBar(
                             // The native label disappears behind typed text; the
                             // explicit description keeps the field named after
                             // input, matching the Material branch.
-                            modifier = Modifier
+                            modifier = searchFieldModifier
                                 .focusRequester(focusRequester)
                                 .semantics { contentDescription = searchFieldName },
                         )
@@ -394,6 +391,7 @@ fun AppSearchableTopAppBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = SearchCapsuleHeight)
+                            .then(searchFieldModifier)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(start = 12.dp)
@@ -448,7 +446,7 @@ fun AppSearchableTopAppBar(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onCloseSearch) {
+                    IconButton(onClick = onCloseSearch, modifier = closeModifier) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             contentDescription = stringResource(R.string.close_search),
@@ -480,12 +478,11 @@ fun AppSearchableTopAppBar(
 }
 
 /**
- * The normal state's right side: the search entry and the more menu with the two
- * existing actions. Menu rows close the menu first, then run the action. The
- * glyphs resolve through [AppSymbolVector] so each style draws its native set.
+ * Page-card actions preserve the native search, refresh and system-app controls.
+ * Menu rows close before running their action.
  */
 @Composable
-private fun HomeToolbarActions(
+fun AppHomePageActions(
     showSystemApps: Boolean,
     onOpenSearch: () -> Unit,
     onRefresh: () -> Unit,
@@ -495,6 +492,7 @@ private fun HomeToolbarActions(
         symbol = AppSymbol.Search,
         contentDescription = stringResource(R.string.search),
         onClick = onOpenSearch,
+        modifier = Modifier.homeSearchEndpoint(HomeSearchPart.Button),
     )
     if (AppUiTheme.policy.controls == AppControlFamily.Holo
     ) {

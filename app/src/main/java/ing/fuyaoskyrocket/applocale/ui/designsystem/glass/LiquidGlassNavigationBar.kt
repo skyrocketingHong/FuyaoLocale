@@ -18,15 +18,16 @@ package ing.fuyaoskyrocket.applocale.ui.designsystem.glass
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -41,17 +42,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
+import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -62,10 +63,13 @@ import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -73,6 +77,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -113,6 +118,13 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sin
 
+private val GlassDockInset = 4.dp
+
+internal fun glassTabOffset(page: Float, availableWidth: Float, tabCount: Int): Float {
+    if (tabCount <= 1 || availableWidth <= 0f) return 0f
+    val measuredTabWidth = (availableWidth / tabCount).roundToInt()
+    return (availableWidth - measuredTabWidth) * (page / (tabCount - 1))
+}
 private val LocalIosTabScale = staticCompositionLocalOf { { 1f } }
 
 private val iosIndicatorSpecular: Highlight = Highlight(
@@ -180,6 +192,7 @@ private fun rememberGravityRotatedHighlight(
     base: Highlight,
     extraDegrees: Float,
 ): State<Highlight> {
+    if (!LocalAppMotionEnabled.current) return rememberUpdatedState(base)
     val gravityAngle = rememberQuantizedGravityAngle()
     return remember(gravityAngle, base, extraDegrees) {
         derivedStateOf {
@@ -259,6 +272,7 @@ fun LiquidGlassNavigationBar(
     colors: GlassNavigationColors? = null,
     onItemTap: (Int) -> Unit = {},
     currentTabAction: GlassTabAction? = null,
+    pagerState: PagerState? = null,
 ) {
     val resolvedColors = colors ?: GlassNavigationColors(
         container = containerColor,
@@ -267,7 +281,8 @@ fun LiquidGlassNavigationBar(
         activeContent = accentColor,
     )
     val isBlurActive = backdrop != null
-    val isDark = isSystemInDarkTheme()
+    val isDark = AppUiTheme.palette.background.luminance() < .5f
+    val motionEnabled = LocalAppMotionEnabled.current
     val pillShape = remember { CircleShape }
     val containerColorWithAlpha = if (isBlurActive) {
         resolvedColors.container.copy(alpha = 0.4f)
@@ -279,6 +294,7 @@ fun LiquidGlassNavigationBar(
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
+    val horizontalInsetPx = with(density) { GlassDockInset.roundToPx() }
     val tabsCount = items.size
 
     var tabWidthPx by remember { mutableFloatStateOf(0f) }
@@ -286,9 +302,9 @@ fun LiquidGlassNavigationBar(
 
     val offsetAnimation = remember { Animatable(0f) }
     val rubberBandPx = with(density) { 4.dp.toPx() }
-    val panelOffset by remember(rubberBandPx) {
+    val panelOffset by remember(rubberBandPx, motionEnabled) {
         derivedStateOf {
-            if (totalWidthPx == 0f) {
+            if (!motionEnabled || totalWidthPx == 0f) {
                 0f
             } else {
                 val fraction = (offsetAnimation.value / totalWidthPx).coerceIn(-1f, 1f)
@@ -297,7 +313,8 @@ fun LiquidGlassNavigationBar(
         }
     }
 
-    var currentIndex by remember { mutableIntStateOf(selectedIndex) }
+    val actualIndex by rememberUpdatedState(selectedIndex)
+    val touchSlop = LocalViewConfiguration.current.touchSlop
     val onItemClickUpdated by rememberUpdatedState(onItemClick)
     // Deferred reads (drag release, keys) must see the latest gate, not the value
     // captured when the gesture started.
@@ -305,102 +322,83 @@ fun LiquidGlassNavigationBar(
     val onItemTapUpdated by rememberUpdatedState(onItemTap)
 
     fun indexAt(positionX: Float): Int {
-        if (tabWidthPx == 0f) return currentIndex
-        val horizontalPaddingPx = with(density) { 4.dp.toPx() }
+        if (tabWidthPx == 0f) return actualIndex
         val logicalX = if (isLtr) positionX else totalWidthPx - positionX
-        return ((logicalX - horizontalPaddingPx) / tabWidthPx)
+        return ((logicalX - horizontalInsetPx) / tabWidthPx)
             .toInt()
             .coerceIn(0, tabsCount - 1)
     }
 
-    // Indirection for the drag-release lambda: [activateTab] is declared after
-    // dampedDrag (it settles the indicator through it), and Kotlin resolves local
-    // names textually, so the remembered gesture captures this box and invokes the
-    // implementation installed by the current composition.
-    var activateTabDelegate: (Int) -> Unit = {}
+    fun activateTab(index: Int) {
+        if (enabledUpdated && index in items.indices) onItemClickUpdated(index)
+    }
 
-    val dampedDrag = remember(animationScope, tabsCount, density, isLtr) {
+    val dampedDrag = remember(animationScope, pagerState, tabsCount, density, isLtr, motionEnabled, touchSlop) {
+        var startIndex = 0
+        var displacement = 0f
+        var dragging = false
+        var pointerPage = 0f
         DampedDragAnimation(
             animationScope = animationScope,
-            initialValue = selectedIndex.toFloat(),
-            valueRange = 0f..(tabsCount - 1).toFloat(),
-            visibilityThreshold = 0.001f,
+            pagePosition = {
+                if (motionEnabled && pagerState != null) pagerState.currentPage + pagerState.currentPageOffsetFraction
+                else actualIndex.toFloat()
+            },
+            pagerMovingTo = { target -> pagerState != null && pagerState.isScrollInProgress && pagerState.targetPage == target },
+            valueRange = 0f..items.lastIndex.toFloat(),
             initialScale = 1f,
             pressedScale = 78f / 56f,
-            canDrag = { position ->
-                position.x in 0f..totalWidthPx
-            },
+            motionEnabled = motionEnabled,
+            canDrag = { position -> position.x in 0f..totalWidthPx },
             onDragStarted = { position ->
-                updateValue(indexAt(position.x).toFloat())
+                startIndex = indexAt(position.x)
+                pointerPage = startIndex.toFloat()
+                displacement = 0f
+                dragging = false
             },
             onDragStopped = {
-                val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
-                activateTabDelegate(targetIndex)
-                updateValue(targetIndex.toFloat())
+                val target = if (dragging) pointerPage.roundToInt() else startIndex
+                activateTab(target)
+                if (dragging) finishPreview(target)
+                dragging = false
                 animationScope.launch {
-                    offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                    offsetAnimation.animateTo(0f, if (motionEnabled) spring(1f, 300f, 0.5f) else snap())
                 }
             },
             onDragCancelled = {
-                updateValue(currentIndex.toFloat())
+                if (dragging) finishPreview(null)
+                dragging = false
                 animationScope.launch {
-                    offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                    offsetAnimation.animateTo(0f, if (motionEnabled) spring(1f, 300f, 0.5f) else snap())
                 }
             },
-            // Touch taps ride the same gesture stream — at most one per gesture,
-            // never during a real drag (round-8 035). Taps do not navigate; the
-            // caller pairs them into double taps.
-            onTap = { position ->
-                onItemTapUpdated(indexAt(position.x))
-            },
+            onTap = { position -> onItemTapUpdated(indexAt(position.x)) },
             onDrag = { _, dragAmount ->
-                if (tabWidthPx > 0f && dragAmount.x != 0f) {
-                    updateValue(
-                        (targetValue + dragAmount.x / tabWidthPx * if (isLtr) 1f else -1f)
-                            .coerceIn(0f, (tabsCount - 1).toFloat()),
-                    )
-                    animationScope.launch {
-                        offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
-                    }
+                displacement += dragAmount.x
+                if (tabWidthPx > 0f && (dragging || abs(displacement) > touchSlop)) {
+                    val direction = if (isLtr) 1f else -1f
+                    pointerPage = (startIndex + direction * displacement / tabWidthPx).coerceIn(valueRange)
+                    if (dragging) movePreview(pointerPage) else startPreview(pointerPage)
+                    dragging = true
+                    val panelDrag = displacement
+                    animationScope.launch { offsetAnimation.snapTo(panelDrag) }
                 }
             },
         )
     }
 
-    LaunchedEffect(selectedIndex) {
-        if (currentIndex != selectedIndex) {
-            currentIndex = selectedIndex
-            dampedDrag.animateToValue(selectedIndex.toFloat())
-        }
-    }
-
-    /**
-     * The single navigation entry point: semantic tap, keyboard activation, and the
-     * drag release all route through here. Reads the latest [enabled] so a gesture
-     * that started while the bar was interactive cannot commit a route change after
-     * the gate closes. The drag-release lambda reaches it via [activateTabDelegate].
-     */
-    fun activateTab(index: Int) {
-        if (!enabledUpdated || index !in items.indices) return
-        if (currentIndex != index) {
-            currentIndex = index
-            onItemClickUpdated(index)
-        }
-        dampedDrag.animateToValue(index.toFloat())
-    }
-    activateTabDelegate = ::activateTab
+    fun indicatorOffset() = glassTabOffset(dampedDrag.value, totalWidthPx - 2 * horizontalInsetPx, tabsCount)
 
     // Keyed on dampedDrag: the position lambda captures it; a stale capture would freeze the press spot.
     val interactiveHighlight = remember(animationScope, isLtr, dampedDrag) {
         InteractiveHighlight(
             animationScope = animationScope,
             position = { layerSize, _ ->
+                val contentWidth = totalWidthPx - 2 * horizontalInsetPx
+                val layerInset = (layerSize.width - contentWidth) / 2f
+                val center = layerInset + indicatorOffset() + tabWidthPx.roundToInt() / 2f
                 Offset(
-                    x = if (isLtr) {
-                        (dampedDrag.value + 0.5f) * tabWidthPx + panelOffset
-                    } else {
-                        layerSize.width - (dampedDrag.value + 0.5f) * tabWidthPx + panelOffset
-                    },
+                    x = if (isLtr) center else layerSize.width - center,
                     y = layerSize.height / 2f,
                 )
             },
@@ -421,7 +419,7 @@ fun LiquidGlassNavigationBar(
             val interactionModifier = if (enabled) {
                 Modifier
                     .semantics(mergeDescendants = true) {
-                        selected = index == currentIndex
+                        selected = index == selectedIndex
                         role = Role.Tab
                         onClick {
                             activateTab(index)
@@ -429,7 +427,7 @@ fun LiquidGlassNavigationBar(
                         }
                         // The keyboard/screen-reader equivalent of the touch
                         // double tap lives on the active tab only (round-8 035).
-                        if (index == currentIndex && currentTabAction != null) {
+                        if (index == selectedIndex && currentTabAction != null) {
                             customActions = listOf(
                                 CustomAccessibilityAction(currentTabAction.label) {
                                     currentTabAction.onAction()
@@ -473,25 +471,32 @@ fun LiquidGlassNavigationBar(
                 .fillMaxWidth(),
             contentAlignment = Alignment.CenterStart,
         ) {
+            fun pressedDockScale(width: Float): Float =
+                if (backdrop == null) 1f else lerp(1f, 1f + with(density) { 16.dp.toPx() } / width.coerceAtLeast(1f), dampedDrag.pressProgress)
+
+            Spacer(
+                Modifier.matchParentSize().graphicsLayer {
+                    translationX = panelOffset
+                    val scale = pressedDockScale(size.width)
+                    scaleX = scale
+                    scaleY = scale
+                }.dropShadow(
+                    shape = pillShape,
+                    shadow = Shadow(radius = 10.dp, color = Color.Black, alpha = if (isDark) 0.2f else 0.1f),
+                ),
+            )
             CompositionLocalProvider(LocalContentColor provides resolvedColors.content) {
                 Row(
                     modifier = Modifier
                         .selectableGroup()
                         .onSizeChanged { coords ->
                             totalWidthPx = coords.width.toFloat()
-                            val contentWidthPx = totalWidthPx - with(density) { 8.dp.toPx() }
+                            val contentWidthPx = totalWidthPx - 2 * horizontalInsetPx
                             tabWidthPx = (contentWidthPx / tabsCount).coerceAtLeast(0f)
                         }
-                        .graphicsLayer { translationX = panelOffset }
-                        .dropShadow(
-                            shape = pillShape,
-                            shadow = Shadow(
-                                radius = 10.dp,
-                                color = Color.Black,
-                                // Lighter in light theme to avoid a visible gray fringe.
-                                alpha = if (isDark) 0.2f else 0.1f,
-                            ),
-                        )
+                        .drawWithContent {
+                            translate(left = panelOffset) { this@drawWithContent.drawContent() }
+                        }
                         .then(
                             if (backdrop != null) {
                                 Modifier.drawBackdrop(
@@ -512,8 +517,7 @@ fun LiquidGlassNavigationBar(
                                     },
                                     highlight = { baseHighlight.value.copy(alpha = 0.75f) },
                                     layerBlock = {
-                                        val width = size.width.coerceAtLeast(1f)
-                                        val s = lerp(1f, 1f + 16.dp.toPx() / width, dampedDrag.pressProgress)
+                                        val s = pressedDockScale(size.width)
                                         scaleX = s
                                         scaleY = s
                                     },
@@ -527,8 +531,9 @@ fun LiquidGlassNavigationBar(
                         .then(
                             if (enabled) {
                                 (
-                                    if (isBlurActive) {
-                                        interactiveHighlight.modifier.then(interactiveHighlight.gestureModifier)
+                                    if (isBlurActive && motionEnabled) {
+                                        Modifier.clip(pillShape).then(interactiveHighlight.modifier)
+                                            .then(interactiveHighlight.gestureModifier)
                                     } else {
                                         Modifier
                                     }
@@ -541,7 +546,7 @@ fun LiquidGlassNavigationBar(
                             },
                         )
                         .height(64.dp)
-                        .padding(4.dp),
+                        .padding(GlassDockInset),
                     verticalAlignment = Alignment.CenterVertically,
                     content = tabsContent,
                 )
@@ -554,6 +559,8 @@ fun LiquidGlassNavigationBar(
                 ) {
                     Row(
                         modifier = Modifier
+                            .matchParentSize()
+                            .padding(GlassDockInset)
                             .clearAndSetSemantics {}
                             .alpha(0f)
                             .layerBackdrop(tabsBackdrop)
@@ -571,9 +578,7 @@ fun LiquidGlassNavigationBar(
                                 },
                                 onDrawSurface = { drawRect(containerColorWithAlpha) },
                             )
-                            .then(interactiveHighlight.modifier)
-                            .height(56.dp)
-                            .padding(horizontal = 4.dp),
+                            .then(if (motionEnabled) Modifier.clip(pillShape).then(interactiveHighlight.modifier) else Modifier),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         // Sampling copy for the refraction layer: pure visuals only, no
@@ -588,84 +593,86 @@ fun LiquidGlassNavigationBar(
 
             if (tabWidthPx > 0f) {
                 val tabWidthDp = with(density) { tabWidthPx.toDp() }
-                if (combinedBackdrop != null) {
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .graphicsLayer {
-                                val singleTabWidth = tabWidthPx
-                                val progressOffset = dampedDrag.value * singleTabWidth
-                                translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
-                            }
-                            .drawBackdrop(
-                                backdrop = combinedBackdrop,
-                                shape = { pillShape },
-                                effects = {
-                                    val progress = dampedDrag.pressProgress
-                                    lens(
-                                        refractionHeight = 10.dp.toPx() * progress,
-                                        refractionAmount = 14.dp.toPx() * progress,
-                                        depthEffect = true,
-                                        chromaticAberration = 0.5f,
-                                    )
-                                },
-                                highlight = { pillHighlight.value.copy(alpha = dampedDrag.pressProgress) },
-                                layerBlock = {
-                                    scaleX = dampedDrag.scaleX
-                                    scaleY = dampedDrag.scaleY
-                                    val v = dampedDrag.velocity / 10f
-                                    scaleX /= 1f - (v * 0.75f).coerceIn(-0.2f, 0.2f)
-                                    scaleY *= 1f - (v * 0.25f).coerceIn(-0.2f, 0.2f)
-                                },
-                                onDrawSurface = {
-                                    val progress = dampedDrag.pressProgress
-                                    drawRect(
-                                        color = if (!isDark) Color.Black.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.1f),
-                                        alpha = 1f - progress,
-                                    )
-                                    drawRect(Color.Black.copy(alpha = 0.03f * progress))
-                                },
-                            )
-                            .innerShadow(shape = pillShape) {
-                                InnerShadow(
-                                    radius = 8.dp * dampedDrag.pressProgress,
-                                    color = Color.Black.copy(alpha = 0.15f),
-                                    alpha = dampedDrag.pressProgress,
-                                )
-                            }
-                            .height(56.dp)
-                            .width(tabWidthDp),
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .graphicsLayer {
-                                val progressOffset = dampedDrag.value * tabWidthPx
-                                translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
-                            }
-                            .clip(pillShape)
-                            .background(resolvedColors.indicator.copy(alpha = 0.15f), pillShape)
-                            .height(56.dp)
-                            .width(tabWidthDp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        CompositionLocalProvider(LocalContentColor provides resolvedColors.activeContent) {
-                            Row(
-                                modifier = Modifier
-                                    .clearAndSetSemantics {}
-                                    .wrapContentWidth(align = Alignment.Start, unbounded = true)
-                                    .requiredWidth(with(density) { (totalWidthPx - 8.dp.toPx()).toDp() })
-                                    .height(56.dp)
-                                    .graphicsLayer {
-                                        val progressOffset = dampedDrag.value * tabWidthPx
-                                        translationX = if (isLtr) -progressOffset else progressOffset
+                Box(Modifier.matchParentSize().padding(GlassDockInset), contentAlignment = Alignment.CenterStart) {
+                    if (combinedBackdrop != null) {
+                        Box(
+                            modifier = Modifier
+                                .graphicsLayer {
+                                    val progressOffset = indicatorOffset()
+                                    translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
+                                }
+                                .drawBackdrop(
+                                    backdrop = combinedBackdrop,
+                                    shape = { pillShape },
+                                    effects = {
+                                        val progress = dampedDrag.pressProgress
+                                        lens(
+                                            refractionHeight = 10.dp.toPx() * progress,
+                                            refractionAmount = 14.dp.toPx() * progress,
+                                            depthEffect = true,
+                                            chromaticAberration = 0.5f,
+                                        )
                                     },
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                // Sliding indicator copy: visuals only, like the sampling row.
-                                items.forEachIndexed { index, item ->
-                                    TabVisual(item = item, index = index, badge = badge)
+                                    highlight = { pillHighlight.value.copy(alpha = dampedDrag.pressProgress) },
+                                    layerBlock = {
+                                        scaleX = dampedDrag.scaleX
+                                        scaleY = dampedDrag.scaleY
+                                        val stretch = if (motionEnabled) glassIndicatorStretch(dampedDrag.value) else 0f
+                                        scaleX *= 1f + 0.18f * stretch
+                                        scaleY *= 1f - 0.15f * stretch
+                                    },
+                                    onDrawSurface = {
+                                        val progress = dampedDrag.pressProgress
+                                        drawRect(
+                                            color = if (!isDark) Color.Black.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.1f),
+                                            alpha = 1f - progress,
+                                        )
+                                        drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                                    },
+                                )
+                                .innerShadow(shape = pillShape) {
+                                    InnerShadow(
+                                        radius = 8.dp * dampedDrag.pressProgress,
+                                        color = Color.Black.copy(alpha = 0.15f),
+                                        alpha = dampedDrag.pressProgress,
+                                    )
+                                }
+                                .fillMaxHeight()
+                                .width(tabWidthDp),
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .graphicsLayer {
+                                    val progressOffset = indicatorOffset()
+                                    translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
+                                    val stretch = if (motionEnabled) glassIndicatorStretch(dampedDrag.value) else 0f
+                                    scaleX = 1f + 0.18f * stretch
+                                    scaleY = 1f - 0.15f * stretch
+                                }
+                                .clip(pillShape)
+                                .background(resolvedColors.indicator.copy(alpha = 0.15f), pillShape)
+                                .fillMaxHeight()
+                                .width(tabWidthDp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            CompositionLocalProvider(LocalContentColor provides resolvedColors.activeContent) {
+                                Row(
+                                    modifier = Modifier
+                                        .clearAndSetSemantics {}
+                                        .wrapContentWidth(align = Alignment.Start, unbounded = true)
+                                        .requiredWidth(with(density) { (totalWidthPx - 2 * horizontalInsetPx).toDp() })
+                                        .fillMaxHeight()
+                                        .graphicsLayer {
+                                            val progressOffset = indicatorOffset()
+                                            translationX = if (isLtr) -progressOffset else progressOffset
+                                        },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    // Sliding indicator copy: visuals only, like the sampling row.
+                                    items.forEachIndexed { index, item ->
+                                        TabVisual(item = item, index = index, badge = badge)
+                                    }
                                 }
                             }
                         }

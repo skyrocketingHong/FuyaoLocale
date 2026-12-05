@@ -1,12 +1,13 @@
 package ing.fuyaoskyrocket.applocale.ui.appinfo
 
-import androidx.compose.foundation.layout.Arrangement
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppCircularProgressIndicator
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -23,7 +24,7 @@ import ing.fuyaoskyrocket.applocale.ui.languagepicker.LocalePickerAction
 import ing.fuyaoskyrocket.applocale.ui.languagepicker.LocalePickerUiState
 import ing.fuyaoskyrocket.applocale.ui.languagepicker.languagePickerItems
 
-/** One scrollable identity / chips / directory flow. Search and app actions live in the toolbar. */
+/** Identity leads the directory; search and child groups give their space to choices. */
 @Composable
 fun AppDetailContent(
     appInfoState: AppInfoUiState,
@@ -33,6 +34,12 @@ fun AppDetailContent(
     onPickerAction: (LocalePickerAction) -> Unit,
     onResetLocale: () -> Unit,
     onSelectLocale: (LocaleOption) -> Unit,
+    searchActive: Boolean,
+    onBack: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpen: () -> Unit,
+    onForceStop: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     backEnabled: Boolean = true,
@@ -40,6 +47,10 @@ fun AppDetailContent(
     val systemLocaleTag = rememberSystemLocaleTag()
     val rowInset = AppUiTheme.spacing.rowOuterInset
     val contentInset = AppUiTheme.spacing.contentInset
+    val currentLocaleName = remember(appInfoState.currentLocaleTag, pickerState.localeGroups) {
+        pickerState.localeGroups.asSequence().flatMap { it.options.asSequence() }
+            .firstOrNull { it.languageTag == appInfoState.currentLocaleTag }?.localizedDisplayName
+    }
     LanguageGroupTransition(
         groupId = pickerState.selectedGroupId,
         onBack = { onPickerAction(LocalePickerAction.BackToGroups) },
@@ -52,29 +63,38 @@ fun AppDetailContent(
         LazyColumn(
             state = listStates.forState(visibleState),
             modifier = Modifier.fillMaxSize().consumeWindowInsets(contentPadding),
-            // Round-7 028: no host-level horizontal inset — items frame themselves
-            // (16dp foreground edge; the locale rows' selected backgrounds expand
-            // into their own 4dp outer margin) inside one 840dp box.
+            // Text and choice rows frame themselves using the same theme inset;
+            // the list consumes only its real top and bottom chrome.
             contentPadding = PaddingValues(
                 top = listTopReserve(contentPadding.calculateTopPadding()),
                 bottom = listBottomReserve(contentPadding.calculateBottomPadding()),
             ),
-            verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.sectionGap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            item(key = "header", contentType = "identity") {
-                AppIdentityHeader(
-                    packageName = appInfoState.packageName,
-                    label = appInfoState.label,
-                    currentLocaleTag = appInfoState.currentLocaleTag,
-                    systemLocaleTag = systemLocaleTag,
-                    iconLoader = iconLoader,
-                    modifier = Modifier
-                        .readableContentWidth()
-                        .padding(horizontal = contentInset),
-                )
+            if (!searchActive && !pickerState.isInGroup && !visibleState.isInGroup) {
+                item(key = "header", contentType = "identity") {
+                    AppIdentityHeader(
+                        packageName = appInfoState.packageName,
+                        label = appInfoState.label,
+                        currentLocaleTag = appInfoState.currentLocaleTag,
+                        systemLocaleTag = systemLocaleTag,
+                        iconLoader = iconLoader,
+                        currentLocaleName = currentLocaleName,
+                        onBack = { if (interactive) onBack() },
+                        actions = {
+                            AppDetailActions(appInfoState.packageName, interactive && !appInfoState.isLoading,
+                                onOpenSearch, onOpen, onForceStop, onSettings)
+                        },
+                        modifier = Modifier
+                            .readableContentWidth()
+                            .padding(horizontal = contentInset)
+                            .padding(bottom = AppUiTheme.spacing.sectionGap),
+                    )
+                }
             }
-            languagePickerItems(
+            if (appInfoState.isLoading) {
+                item(key = "loading") { AppCircularProgressIndicator() }
+            } else languagePickerItems(
                 state = visibleState,
                 // The transition's interactive permit is the single gate: sort,
                 // group open, pin, reset and select all route through it, so a
