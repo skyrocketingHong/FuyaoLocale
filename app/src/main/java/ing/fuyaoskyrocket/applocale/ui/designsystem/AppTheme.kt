@@ -36,7 +36,7 @@ fun AppTheme(
 ) {
     AppSystemBars(style = style, darkTheme = darkTheme)
 
-    AppThemeProvider(darkTheme, style, content)
+    AppThemeProvider(darkTheme, style, content = content)
 }
 
 /** Provider-only entry used inside the appearance transaction's stable content slot. */
@@ -44,10 +44,14 @@ fun AppTheme(
 internal fun AppThemeProvider(
     darkTheme: Boolean,
     style: AppThemeStyle,
+    systemMotionEnabled: Boolean = rememberSystemMotionEnabled(),
     content: @Composable () -> Unit,
 ) {
     val preferences by AppUserPreferences.state.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalUserPreferences provides preferences) {
+    CompositionLocalProvider(
+        LocalUserPreferences provides preferences,
+        LocalAppMotionEnabled provides (systemMotionEnabled && preferences.animationsEnabled),
+    ) {
     when (style) {
         AppThemeStyle.MATERIAL_LOLLIPOP -> ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.LollipopAppTheme(darkTheme, content)
         AppThemeStyle.HOLO_HONEYCOMB -> ing.fuyaoskyrocket.applocale.ui.designsystem.honeycomb.HoneycombAppTheme(darkTheme, content)

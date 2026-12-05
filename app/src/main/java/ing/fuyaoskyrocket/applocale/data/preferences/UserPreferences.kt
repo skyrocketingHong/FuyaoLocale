@@ -17,6 +17,10 @@ data class UserPreferences(
     val swipeBetweenPages: Boolean = true,
     val doubleTapToTop: Boolean = true,
     val rememberLastPage: Boolean = false,
+    val animationsEnabled: Boolean = true,
+    val particleEffects: Boolean = true,
+    val themeRevealAnimation: Boolean = true,
+    val predictiveBackAnimations: Boolean = true,
     val lastPage: String = "home",
 ) {
     fun value(setting: BooleanPreference): Boolean = when (setting) {
@@ -28,6 +32,10 @@ data class UserPreferences(
         BooleanPreference.SwipeBetweenPages -> swipeBetweenPages
         BooleanPreference.DoubleTapToTop -> doubleTapToTop
         BooleanPreference.RememberLastPage -> rememberLastPage
+        BooleanPreference.AnimationsEnabled -> animationsEnabled
+        BooleanPreference.ParticleEffects -> particleEffects
+        BooleanPreference.ThemeRevealAnimation -> themeRevealAnimation
+        BooleanPreference.PredictiveBackAnimations -> predictiveBackAnimations
     }
 
     fun with(setting: BooleanPreference, enabled: Boolean): UserPreferences = when (setting) {
@@ -39,6 +47,10 @@ data class UserPreferences(
         BooleanPreference.SwipeBetweenPages -> copy(swipeBetweenPages = enabled)
         BooleanPreference.DoubleTapToTop -> copy(doubleTapToTop = enabled)
         BooleanPreference.RememberLastPage -> copy(rememberLastPage = enabled)
+        BooleanPreference.AnimationsEnabled -> copy(animationsEnabled = enabled)
+        BooleanPreference.ParticleEffects -> copy(particleEffects = enabled)
+        BooleanPreference.ThemeRevealAnimation -> copy(themeRevealAnimation = enabled)
+        BooleanPreference.PredictiveBackAnimations -> copy(predictiveBackAnimations = enabled)
     }
 }
 
@@ -47,6 +59,9 @@ enum class BooleanPreference(val key: String) {
     ShowPackageNames("show_package_names"), ShowAppTypes("show_app_types"),
     ShowRegionFlags("show_region_flags"), SwipeBetweenPages("swipe_between_pages"),
     DoubleTapToTop("double_tap_to_top"), RememberLastPage("remember_last_page"),
+    AnimationsEnabled("animations_enabled"), ParticleEffects("particle_effects"),
+    ThemeRevealAnimation("theme_reveal_animation"),
+    PredictiveBackAnimations("predictive_back_animations"),
 }
 
 class UserPreferencesStore(private val preferences: SharedPreferences) {

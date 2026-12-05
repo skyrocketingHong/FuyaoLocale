@@ -39,12 +39,12 @@ object AppLayout {
     val homeListIconColumnWidth = 48.dp
     val homeListIconSize = 48.dp
     val homeListIconTextGap = 16.dp
-    val homeListRowHorizontalPadding = 16.dp
+    val homeListRowHorizontalPadding = 20.dp
     val homeListRowVerticalPadding = 12.dp
     val homeListRowMinHeight = 80.dp
 
     /** The single horizontal frame every primary container aligns to (round-5 018-B). */
-    val contentFrameMargin = 16.dp
+    val contentFrameMargin = 20.dp
 
     /**
      * The locale row's selected-background reach beyond the shared 16dp foreground

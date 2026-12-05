@@ -2,7 +2,6 @@ package ing.fuyaoskyrocket.applocale.ui.designsystem
 
 import android.app.LocaleManager
 import android.os.LocaleList
-import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -39,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ing.fuyaoskyrocket.applocale.data.preferences.AppUserPreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
@@ -71,20 +71,6 @@ private object AppearanceMotion {
     const val BackgroundMillis = 240
     const val FrameTimeoutMillis = 500L
     const val LocaleTimeoutMillis = 2500L
-}
-
-@Composable
-private fun snapAnimations(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-        }.getOrDefault(false)
-    }
 }
 
 /** The window background the protective layer shows under the current engines. */
@@ -135,7 +121,9 @@ fun AppAppearanceHost(
     val resolvedDarkTheme = uiState.applied.colorMode.isDark(darkTheme)
     AppSystemBars(style = uiState.applied.style, darkTheme = resolvedDarkTheme)
     val context = LocalContext.current
-    val snap = snapAnimations()
+    val preferences by AppUserPreferences.state.collectAsStateWithLifecycle()
+    val systemMotionEnabled = rememberSystemMotionEnabled()
+    val snap = !systemMotionEnabled || !preferences.animationsEnabled
 
     // Failure pings for the page hosting the appearance controls; buffered so a
     // failure landing right before the page subscribes is not silently doubled.
@@ -152,16 +140,31 @@ fun AppAppearanceHost(
     val alpha = remember {
         Animatable(if (uiState.phase == AppearancePhase.Idle) 1f else 0f)
     }
+    var revealGeneration by remember { mutableStateOf(-1L) }
 
+    AppThemeReveal(enabled = !snap && preferences.themeRevealAnimation) { reveal ->
     // Phase driver. Snap mode (duration scale 0) goes straight to each target
     // and still walks the same state machine so preferences commit exactly once.
-    LaunchedEffect(uiState.phase, uiState.generation) {
+    LaunchedEffect(uiState.phase, uiState.generation, snap) {
         val generation = uiState.generation
         when (uiState.phase) {
-            AppearancePhase.Idle -> alpha.snapTo(1f)
+            AppearancePhase.Idle -> {
+                reveal.discard()
+                revealGeneration = -1L
+                alpha.snapTo(1f)
+            }
             AppearancePhase.FadingOut -> {
-                if (snap) {
-                    alpha.snapTo(0f)
+                reveal.discard()
+                // ThemeReveal's snapshot and clipping are ported from FuyaoPhotos;
+                // language changes keep the existing configuration handoff.
+                val wantsReveal = !snap && preferences.themeRevealAnimation && !uiState.hasPendingLocale
+                revealGeneration = if (wantsReveal) generation else -1L
+                val captured = wantsReveal && reveal.capture(generation)
+                revealGeneration = if (captured) generation else -1L
+                if (captured) {
+                    alpha.snapTo(1f)
+                } else if (snap) {
+                    alpha.snapTo(1f)
                 } else {
                     alpha.animateTo(
                         0f,
@@ -172,10 +175,13 @@ fun AppAppearanceHost(
             }
 
             AppearancePhase.Applying, AppearancePhase.AwaitingFrame ->
-                alpha.snapTo(0f)
+                alpha.snapTo(if (snap || revealGeneration == generation) 1f else 0f)
 
             AppearancePhase.FadingIn -> {
-                if (snap) {
+                if (revealGeneration == generation) {
+                    alpha.snapTo(1f)
+                    if (snap) reveal.discard(generation) else reveal.reveal(generation)
+                } else if (snap) {
                     alpha.snapTo(1f)
                 } else {
                     alpha.animateTo(
@@ -309,7 +315,7 @@ fun AppAppearanceHost(
     val targetBackground = protectiveBackground(appliedStyle, resolvedDarkTheme)
     val background by animateColorAsState(
         targetValue = targetBackground,
-        animationSpec = tween(AppearanceMotion.BackgroundMillis, easing = FastOutSlowInEasing),
+        animationSpec = tween(if (snap) 0 else AppearanceMotion.BackgroundMillis, easing = FastOutSlowInEasing),
         label = "appearanceBackground",
     )
     val contentAlpha = alpha.value
@@ -346,7 +352,8 @@ fun AppAppearanceHost(
                 // Below half alpha the content stops taking input of any kind:
                 // invisible content must not be clickable, reachable through the
                 // accessibility tree, or keyboard-activatable.
-                val gateInput = contentAlpha < 0.5f
+                val gateInput = contentAlpha < 0.5f ||
+                    ((snap || revealGeneration == uiState.generation) && uiState.phase != AppearancePhase.Idle)
                 val focusManager = LocalFocusManager.current
                 // One-shot per gate transition (not per recomposition): entering
                 // clears the current input/button focus and parks keyboard focus
@@ -392,8 +399,14 @@ fun AppAppearanceHost(
                     }
                 }
             }
-            AppThemeProvider(darkTheme = resolvedDarkTheme, style = appliedStyle, content = gated)
+            AppThemeProvider(
+                darkTheme = resolvedDarkTheme,
+                style = appliedStyle,
+                systemMotionEnabled = systemMotionEnabled,
+                content = gated,
+            )
         }
+    }
     }
 }
 

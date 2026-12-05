@@ -143,7 +143,8 @@ internal fun makeThemeSpec(
     return AppThemeSpec(
         variant, palette, typography, themeShapes(variant),
         AppSpacingTokens(metrics, metrics.listPreferredItemPaddingHorizontal,
-            if (continuous) 0.dp else 12.dp, if (continuous) 8.dp else 16.dp, 8.dp, if (continuous) 0.dp else 8.dp,
+            if (continuous) 0.dp else 20.dp, if (continuous) 8.dp else 20.dp,
+            if (continuous) 8.dp else 20.dp, if (continuous) 0.dp else 8.dp,
             if (continuous) 0.dp else AppLayout.localeRowOuterMargin,
             if (continuous) 0.dp else 8.dp, if (continuous) 0.dp else AppLayout.contentFrameMargin,
             if (continuous) 1.dp else AppSpacing.paneGap),

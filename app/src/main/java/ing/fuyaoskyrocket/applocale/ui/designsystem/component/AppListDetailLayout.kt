@@ -23,7 +23,7 @@ import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelNavigation
 fun AppListDetailLayout(contextual: Boolean, list: @Composable () -> Unit, detail: @Composable () -> Unit) {
     val continuous = AppUiTheme.policy.continuousLists
     val density = LocalDensity.current
-    val titleHeight = if (continuous) AppUiTheme.spacing.toolbarHeight else 0.dp
+    val titleHeight = 0.dp
     val tabHeight = if (continuous) AppUiTheme.spacing.tabHeight else 0.dp
     val chrome = remember(density, titleHeight, tabHeight) {
         AppPaneChromeState(with(density) { titleHeight.roundToPx() }, with(density) { tabHeight.roundToPx() })
@@ -35,16 +35,16 @@ fun AppListDetailLayout(contextual: Boolean, list: @Composable () -> Unit, detai
     val background = if (backgroundResource == null) Modifier.background(AppUiTheme.palette.background)
         else Modifier.legacyBackground(rememberLegacyDrawable(backgroundResource))
     Box(Modifier.fillMaxSize().then(background)) {
-        Row(Modifier.fillMaxSize().padding(start = AppUiTheme.spacing.paneOuterInset, end = AppUiTheme.spacing.paneOuterInset,
-            bottom = if (continuous) 0.dp else AppSpacing.screenExpanded), horizontalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.paneGap)) {
-            AppPanel(Modifier.width(AppLayout.listPaneWidth).fillMaxHeight(), cornerRadius = AppUiTheme.shapes.section.radius,
-                color = AppUiTheme.palette.secondarySurface) {
+        AppListDetailRow(
+            modifier = Modifier.fillMaxSize(),
+            list = {
                 CompositionLocalProvider(LocalAppPaneChrome provides if (provideChrome) AppPaneChrome(chrome, 0, tabsVisible) else null, content = list)
-            }
-            AppPanel(Modifier.weight(1f).fillMaxHeight(), cornerRadius = AppUiTheme.shapes.section.radius, color = AppUiTheme.palette.surface) {
+            },
+            separator = { Box(Modifier.fillMaxSize().background(AppUiTheme.palette.divider)) },
+            detail = {
                 CompositionLocalProvider(LocalAppPaneChrome provides if (provideChrome) AppPaneChrome(chrome, 1, tabsVisible) else null, content = detail)
-            }
-        }
+            },
+        )
         if (tabsVisible) {
             val statusTop = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().roundToPx() }
             Box(Modifier.fillMaxWidth().offset { IntOffset(0, statusTop + chrome.maxTitleHeightPx) }
@@ -59,6 +59,21 @@ fun AppListDetailLayout(contextual: Boolean, list: @Composable () -> Unit, detai
                 }
             }
         }
+    }
+}
+
+/** Fixed chrome and scrolling bodies share the same pane origins. */
+@Composable
+fun AppListDetailRow(
+    modifier: Modifier = Modifier,
+    list: @Composable () -> Unit,
+    separator: @Composable () -> Unit = {},
+    detail: @Composable () -> Unit,
+) {
+    Row(modifier.fillMaxWidth()) {
+        Box(Modifier.width(AppLayout.listPaneWidth)) { list() }
+        Box(Modifier.width(1.dp)) { separator() }
+        Box(Modifier.weight(1f)) { detail() }
     }
 }
 

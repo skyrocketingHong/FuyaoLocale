@@ -121,7 +121,7 @@ data class AppUiMetrics(
             listPreferredItemHeightSmall = 56.dp,
             listPreferredItemHeight = 64.dp,
             listPreferredItemHeightLarge = 72.dp,
-            listPreferredItemPaddingHorizontal = 16.dp,
+            listPreferredItemPaddingHorizontal = 20.dp,
             dialogListPreferredItemPaddingHorizontal = 16.dp,
         )
     }
