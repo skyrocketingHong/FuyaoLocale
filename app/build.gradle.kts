@@ -10,15 +10,15 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val appMarketingVersion = "27.2"
-val appBuildTrain = "1C"
-// The 27.1 submission (bda7e69) closed at cumulative build 36.
-// Keep the lifetime counter intact; 1C counts reservations after that baseline.
-val appBuildSequenceOffset = 36
+val appMarketingVersion = "27.3"
+val appBuildTrain = "1D"
+// The last committed release closed at cumulative build 137 (27.2 / 1C101).
+// Keep the lifetime counter intact; 1D counts every later build reservation.
+val appBuildSequenceOffset = 137
 val androidVersionBase = appMarketingVersion.replace(".", "").toInt()
 
 // versionCode concatenates the marketing base with the build sequence
-// zero-padded to three digits (27.2, sequence 2 -> 272002; sequence 10 -> 272010).
+// zero-padded to three digits (27.3, sequence 2 -> 273002; sequence 10 -> 273010).
 // Declared inline at each use site: a top-level fun in this script would force
 // ReserveBuildNumber to compile as a non-static inner class and break task creation.
 

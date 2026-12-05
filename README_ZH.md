@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 13 或更高版本">
-  <img src="https://img.shields.io/badge/version-27.2-4F6B00" alt="版本 27.2">
+  <img src="https://img.shields.io/badge/version-27.3-4F6B00" alt="版本 27.3">
   <img src="https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&amp;logoColor=white" alt="Kotlin 2.4.10">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" alt="AGPL-3.0-only 许可证"></a>
 </p>
@@ -58,7 +58,7 @@ Fuyao Locale 是基于 [VegaBobo/Language-Selector](https://github.com/VegaBobo/
 - 默认将目标应用当前实际使用的语言置顶，其余语言按当前 Fuyao Locale 界面语言中的名称排序；使用“系统默认”的应用以设备当前系统 Locale 作为实际语言。
 - 语言组支持按推荐顺序、界面语言名称、语言自称、语言标签和变体数量排序；语言变体及搜索结果支持按推荐顺序、界面语言名称、语言自称、语言标签和标签层级排序，两级列表均可切换升序或降序。
 - 可选通过系统 Emoji 渲染器展示地区旗帜；关闭后显示地区或文字代码，没有对应旗帜时保留语言/书写系统标识。
-- 支持搜索语言目录、置顶常用语言，并通过快捷设置磁贴循环切换置顶语言。
+- 支持搜索语言目录、置顶常用语言。点击快捷设置磁贴可直接打开当前应用的语言设置。
 - 语言目录、搜索结果和语言变体子列表分别保存独立的滚动位置；切换排序方式时只将当前列表返回起始位置。
 
 可用语言目录跟随设备 Android 运行时数据。未来系统更新加入或调整 Locale 后，Fuyao Locale 无需更新内置语言数据库即可读取对应变化。
@@ -66,7 +66,8 @@ Fuyao Locale 是基于 [VegaBobo/Language-Selector](https://github.com/VegaBobo/
 ### 配置保存
 
 - 将当前所有使用非默认 Locale 的应用保存为可复用配置。
-- 应用前对比配置与设备现状，区分需要修改、应用缺失以及仅存在于当前设备的额外修改。
+- 打开配置时默认展示“有差异”，也可切换为全部条目；区分需要修改、应用缺失以及仅存在于当前设备的额外修改。
+- 在草稿中修改语言或移除条目，然后另存为新配置，保留原配置。未保存修改离开前需选择保存或放弃；编辑草稿不会修改实际应用语言。
 - 支持应用、刷新或删除已保存配置。
 - 通过 Android 标准系统文件选择器导入和导出应用原生 JSON 配置格式。
 - 长按已保存配置，通过标准 `CreateDocument` 流程导出文件。
@@ -77,7 +78,9 @@ Fuyao Locale 是基于 [VegaBobo/Language-Selector](https://github.com/VegaBobo/
 - 八个一级主题家族：经典 Android（Android 2.0–2.3）、Honeycomb（Android 3.0–3.2）、Holo（Android 4.0–4.4）、Material Design（Android 5.0–8.1）、Material Design 2 Rounded（Android 9–11）、Material You / Material Design 3（Android 12–15）、Material Design 3 Expressive（Android 16+）及 miuix 扩展风格（本应用运行于 Android 13+）。经典 Android 默认 Gingerbread，并保留 Eclair、Froyo；Holo 保留 ICS 蓝色与 KitKat 灰白变体，共 11 个稳定变体。
 - Material 使用固定主色、纸面阴影和初代涟漪；Material Rounded 使用原生 Material 2、中性表面和固定蓝色强调；Material You 使用壁纸配色与常规 Material 3；Expressive 使用弹性动效、强调排版、形变按钮、动态加载指示和紧凑导航栏。详见[Material 系列说明](docs/android-themes/MATERIAL_GENERATIONS.md)。
 - 明亮、深色、跟随系统三种显示模式独立于主题。主题家族与细节变体分开选择，按 Android 版本排序并显示完整名称；保留旧选择，记住各家族上次使用的变体。复古主题使用固定年代的框架资源；默认使用系统字体兼容中文与字重，也可切回年代原版字体。
-- 设置页按外观、应用列表、语言显示和浏览操作分组，提供系统应用、包名、应用类型、地区旗帜、横滑切页、双击回顶与记住上次页面等持久化选项；复古主题保留已保存的现代效果偏好，同时禁用对应效果。
+- 圆形主题展开、配置删除粒子和预测性返回过渡复用 FuyaoPhotos 的动效组件，可在设置中分别控制，并遵循系统动画设置。玻璃底栏继续使用现有 miuix 上游移植实现。
+- 设置首页集中展示语言、语言守护、应用列表、外观、动态效果和浏览操作六个分类。手机进入独立选项页，宽屏并排展示分类与内容；设置继续即时保存，复古主题保留已保存的现代效果偏好并禁用不支持的效果。
+- 页面介绍区、设置表单和宽屏分类导航复用 FuyaoPhotos Android 布局。现代主题统一采用 20dp 内容边界，历史主题保留原生尺寸；详情顶栏随大字号增高，应用名称和包名支持完整换行。
 - 应用、系统语言、配置、设置、关于五个一级页面：现代主题在紧凑屏幕使用底部导航，宽屏使用 Navigation Rail；复古主题使用各年代的顶部标签栏。
 - 五个主页面通过HorizontalPager随手势横向移动正文，标题栏、标签栏和底部或侧边导航保持固定。各页的搜索、筛选、滚动和草稿独立保留；详情页继续使用返回导航。标签单击立即切页，双击回顶，关闭双击后仍保留键盘与无障碍入口。
 - KitKat采用白色选中指示与灰阶强调，经典2.x采用原始橙黄焦点样式；Froyo另行保留2.2的下拉状态和进度资源。
@@ -93,7 +96,7 @@ Fuyao Locale 是基于 [VegaBobo/Language-Selector](https://github.com/VegaBobo/
 ## 使用条件
 
 - Android 13（API 33）或更高版本。
-- 已安装并启动 [Shizuku](https://shizuku.rikka.app/)，且已向 Fuyao Locale 授权。当前面向用户提供的特权访问方式为 Shizuku。
+- 已运行并向 Fuyao Locale 授权的 [Shizuku](https://shizuku.rikka.app/)，或在已 Root 的设备上通过设置连接并授权 Root 服务。
 - 目标应用实际支持所选语言。
 
 修改系统应用，或为目标应用选择其不支持的语言，可能产生不可预期的结果。Fuyao Locale 保留系统应用操作能力，但批量选择中包含系统应用时会先显示确认提示。
@@ -101,27 +104,30 @@ Fuyao Locale 是基于 [VegaBobo/Language-Selector](https://github.com/VegaBobo/
 ## 使用方式
 
 1. 安装并启动 Shizuku。
-2. 打开 Fuyao Locale，主动点击请求 Shizuku 权限。
+2. 打开 Fuyao Locale，主动请求 Shizuku 权限。已 Root 的设备也可通过“设置 → 语言守护 → 连接 Root 服务”授权连接。
 3. 通过搜索、筛选或排序找到目标应用。
 4. 点击单个应用后搜索或排序语言目录并选择 Locale；也可以在首页长按应用，为多个应用批量设置同一种语言。
 5. 打开“配置”，保存当前已修改应用、导入 JSON 配置、查看差异或一键应用已保存配置。
-6. 在语言选择器中置顶常用语言，需要时通过快捷设置磁贴循环切换。
+6. 添加快捷设置磁贴，点击后直接进入当前前台应用的语言设置页。
+7. 在“设置 → 语言守护”中开启保持应用语言。Shizuku 或 Root 独立服务每 30 秒核对在 Fuyao Locale 中成功设置的语言，不显示 Fuyao Locale 常驻通知。更新或其他入口造成的语言变化会被恢复；如需在其他地方修改，请先关闭守护。设备或特权服务重启后需重新连接。
 
 权限窗口只会由用户主动操作触发。横竖屏切换和 Fuyao Locale 自身界面语言切换会复用进程缓存和特权连接，不会重新请求权限或重新扫描全部应用。
 
 ## 配置文件格式
 
-导入和导出使用同一种可移植 JSON 数组格式。`localeTag` 为 BCP 47 语言标签，`createdAt` 为毫秒级 Unix 时间戳；导入时，相同配置 ID 会替换本地旧版本。
+导入和导出使用可移植 JSON 数组格式，每份文件上限为 1 MiB。导出使用第 2 版格式，仍可读取第 1 版。`localeTag` 为 BCP 47 语言标签，`createdAt` 为毫秒级 Unix 时间戳；导入时，相同配置 ID 会替换本地旧版本。导出内容在打开文件选择器前暂存，后续编辑不会改变已选快照。
 
 ~~~json
 [
   {
+    "schemaVersion": 2,
     "id": "example-configuration-id",
     "createdAt": 1786608000000,
     "entries": [
       {
         "packageName": "com.example.app",
         "label": "Example App",
+        "mode": "locale",
         "localeTag": "zh-CN"
       }
     ]
@@ -129,7 +135,7 @@ Fuyao Locale 是基于 [VegaBobo/Language-Selector](https://github.com/VegaBobo/
 ]
 ~~~
 
-每个导入配置必须包含非空 `id`、大于零的 `createdAt` 和至少一个有效应用项目。同一配置内重复的包名会按包名去重。
+每个导入配置必须包含非空 `id`、大于零的 `createdAt` 和至少一个有效应用条目。重复 ID、重复包名、未知版本或含义矛盾的模式会使整份导入失败。显式跟随系统使用 `"mode": "systemDefault"` 和空 `localeTag`；不存在的条目表示不纳入配置。
 
 ## 构建与安装
 
@@ -145,10 +151,10 @@ Release APK 输出到 `app/build/outputs/apk/release/`，四种构建类型统�
 FuyaoLocale-<包名>-<营销版本>(<BuildNumber>)-<架构>-<构建类型>.apk
 ~~~
 
-版本部分合并显示营销版本与构建标识，例如 `27.2(1C82)`。Android versionName 和 versionCode 仍保留在 APK 及构建元数据中，不再重复写入文件名。每种构建类型生成五个 APK：包含全部四种架构的 `universal`，以及独立的 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` 分包。字段统一使用连字符分隔，架构名称保留正式拼写，包括 `x86_64` 中的下划线。构建类型为 `release`、`debug`、`releaseUnsigned` 或 `debugUnsigned`，包名自动包含该变体的后缀；同时构建四种类型时共生成 20 个 APK。
+版本部分合并显示营销版本与构建标识，例如 `27.3(1D2)`。Android versionName 和 versionCode 仍保留在 APK 及构建元数据中，不再重复写入文件名。每种构建类型生成五个 APK：包含全部四种架构的 `universal`，以及独立的 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` 分包。字段统一使用连字符分隔，架构名称保留正式拼写，包括 `x86_64` 中的下划线。构建类型为 `release`、`debug`、`releaseUnsigned` 或 `debugUnsigned`，包名自动包含该变体的后缀；同时构建四种类型时共生成 20 个 APK。
 
 
-27.2 使用 `1C` 构建系列，序号统计27.1提交后的构建调用次数。该提交时累计计数为36，因此累计第118次构建对应 `1C82`，Android versionCode 为 `272082`。根目录已忽略的 `.build-counter` 继续保存累计次数，不因迁移而清零；同次调用的所有变体共用序号，失败构建仍消耗已分配编号。
+27.3 使用 `1D` 构建系列，以此前已提交版本的累计构建 137（27.2 / 1C101）为基线，统计之后的编译预约次数。因此累计第 139 次构建对应 `1D2`，Android versionCode 为 `273002`。根目录已忽略的 `.build-counter` 继续保存累计次数，不因迁移而清零；同次调用的所有变体共用序号，失败构建仍消耗已分配编号。
 
 从构建元数据获取当前 universal Release APK，再安装到已连接设备：
 

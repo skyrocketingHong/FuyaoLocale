@@ -4,6 +4,22 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.3 (Unreleased)
+
+### Added
+
+- Optional notification-free language guard through Shizuku or Root, preserving successfully selected app languages across later changes. The privileged daemon checks every 30 seconds and requires reconnection after it stops.
+- FuyaoPhotos-derived circular theme reveal, configuration deletion particles and separate motion preferences, including predictive-back transitions.
+- Editable configuration drafts with language changes, entry removal, save-as-new and unsaved-change prompts before leaving.
+
+### Improved
+
+- Organized Settings into six categories with dedicated option pages and a two-pane layout on wide windows; aligned page introductions, forms and modern spacing with FuyaoPhotos Android.
+- Configuration details open in the differences view by default and retain the same draft when a wide window narrows.
+- Quick Settings opens the foreground app's language page directly.
+- Configuration file transfer uses IntentX's bounded document reader and staged export snapshot. LibChecker's package observer triggers earlier language checks while the app process is running.
+- Glass navigation follows the animation setting and actual application color mode; animation settings refresh when the system preference changes.
+
 ## 27.2 (2026-09-09)
 
 ### Added
