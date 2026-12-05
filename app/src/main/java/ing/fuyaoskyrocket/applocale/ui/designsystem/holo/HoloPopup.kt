@@ -1,27 +1,55 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.holo
 
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.LegacyDialogSurface
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -32,10 +60,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import kotlin.math.max
-import kotlin.math.min
+import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
+import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.LegacyDialogSurface
+import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.LegacyFrameFace
+import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.DetailEasing
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-/** One entry of the Holo anchored menu. */
 internal data class HoloMenuItem(
     val text: String,
     val selected: Boolean = false,
@@ -43,107 +74,170 @@ internal data class HoloMenuItem(
     val onClick: () -> Unit,
 )
 
-/**
- * Positions the menu below its anchor, clamped to the screen edges: the era
- * ListPopupWindow rule (dropDownVerticalOffset 0), never a negative magic
- * offset for one device.
- */
-private object BelowAnchorPositionProvider : PopupPositionProvider {
+private class BelowAnchorPositionProvider : PopupPositionProvider {
+    var pivot by mutableStateOf(TransformOrigin(0f, 0f))
+        private set
+
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
-        val x = anchorBounds.left.coerceIn(0, max(0, windowSize.width - popupContentSize.width))
-        val y = if (anchorBounds.bottom + popupContentSize.height <= windowSize.height) {
-            anchorBounds.bottom
-        } else {
-            max(0, anchorBounds.top - popupContentSize.height)
-        }
-        return IntOffset(x, y)
+        val placement = holoMenuPlacement(anchorBounds, windowSize, popupContentSize, layoutDirection)
+        pivot = placement.pivot
+        return placement.offset
     }
 }
 
-/**
- * The Holo anchored menu: menu_dropdown_panel_holo_dark 9-patch panel, list
- * rows on the item background selector (48dp minimum height), single-choice
- * rows carrying the era radio indicator; Back and outside taps close the
- * popup without running any action; disabled items never activate.
- */
 @Composable
-internal fun HoloMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    items: List<HoloMenuItem>,
-) {
-    if (!expanded) return
-    // The focusable popup owns keyboard focus while open; the system back
-    // gesture still routes here through the activity's dispatcher.
-    BackHandler(enabled = true, onBack = onDismiss)
-    Popup(
-        onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true),
-        popupPositionProvider = BelowAnchorPositionProvider,
-    ) {
-        val panel = rememberHoloDrawable(HoloAsset.MenuPanel)
-        val textColors = LocalHoloTextColors.current
-        val maxHeight = (LocalConfiguration.current.screenHeightDp.dp - 48.dp).coerceAtLeast(48.dp)
-        LegacyDialogSurface(frame = panel, color = holoDialogSurfaceColor(),
-            modifier = Modifier
+internal fun HoloMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<HoloMenuItem>) {
+    val progress = remember { Animatable(0f) }
+    if (!expanded && progress.value == 0f) return
+    val spatial = LocalAppMotionEnabled.current
+    val config = LocalConfiguration.current
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val panelMillis = when {
+        !spatial || keyboard -> 150
+        config.screenWidthDp >= 600 -> 235
+        else -> 350
+    }
+    val timing = remember(panelMillis, items.size, spatial) { HoloMenuTiming(panelMillis, items.size, spatial) }
+    LaunchedEffect(expanded, timing) {
+        val target = if (expanded) 1f else 0f
+        progress.animateTo(target, tween((timing.totalMillis * abs(target - progress.value)).roundToInt(), easing = LinearEasing))
+    }
+
+    val position = remember { BelowAnchorPositionProvider() }
+    var handled by remember(expanded) { mutableStateOf(false) }
+    val dismiss = {
+        if (expanded && !handled) {
+            handled = true
+            onDismiss()
+        }
+    }
+    BackHandler(enabled = expanded, onBack = dismiss)
+    // Release input to the anchor/window immediately. A new dialog opened by a menu
+    // action owns focus even if this window is still painting its closing frames.
+    val properties = if (expanded) PopupProperties(focusable = true) else PopupProperties(
+        flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+        dismissOnBackPress = false, dismissOnClickOutside = false, excludeFromSystemGesture = false,
+    )
+    Popup(popupPositionProvider = position, onDismissRequest = dismiss, properties = properties) {
+        val staticSemantics = if (expanded) Modifier else Modifier.clearAndSetSemantics { }
+        LegacyDialogSurface(
+            frame = rememberHoloDrawable(HoloAsset.MenuPanel),
+            color = holoDialogSurfaceColor(),
+            face = LegacyFrameFace.ArtworkEdges,
+            modifier = staticSemantics
                 .width(IntrinsicSize.Max)
                 .widthIn(min = 196.dp, max = 320.dp)
-                .heightIn(max = maxHeight)
+                .heightIn(max = (config.screenHeightDp.dp - 48.dp).coerceAtLeast(48.dp))
+                .graphicsLayer { alpha = if (spatial) 1f else progress.value }
+                .drawWithContent {
+                    if (spatial) {
+                        val amount = DetailEasing.transform(timing.panel(progress.value))
+                        val pivot = Offset(size.width * position.pivot.pivotFractionX, size.height * position.pivot.pivotFractionY)
+                        scale(amount, amount, pivot) { this@drawWithContent.drawContent() }
+                    } else drawContent()
+                },
         ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-        ) {
-            items.forEach { item ->
-                val selector = rememberHoloDrawable(HoloAsset.ItemBackground)
+            HoloMenuRows(items, expanded, keyboard, timing, { progress.value }) { item ->
+                if (expanded && !handled) {
+                    handled = true
+                    item.onClick()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HoloMenuRows(
+    items: List<HoloMenuItem>,
+    expanded: Boolean,
+    keyboard: Boolean,
+    timing: HoloMenuTiming,
+    progress: () -> Float,
+    activate: (HoloMenuItem) -> Unit,
+) {
+    val rowBounds = remember(items.size) { mutableStateMapOf<Int, IntRange>() }
+    val scroll = rememberScrollState()
+    var pointerViewportY by remember(expanded) { mutableStateOf<Float?>(null) }
+    val highlighted = pointerViewportY?.let { viewportY ->
+        val y = viewportY + scroll.value
+        items.indices.firstOrNull { index -> items[index].enabled && rowBounds[index]?.contains(y.toInt()) == true }
+    }
+    val first = items.indexOfFirst { it.enabled }
+    val firstFocus = remember { FocusRequester() }
+    // The underlying window retains its focused trigger. Android restores that
+    // window on dismissal, without a late request targeting a recycled list row.
+    LaunchedEffect(expanded, first, keyboard) {
+        if (expanded && first >= 0 && keyboard) firstFocus.requestFocus()
+    }
+    Box(Modifier.verticalScroll(scroll).padding(vertical = 8.dp)
+        .onPreviewKeyEvent { pointerViewportY = null; false }
+        .pointerInput(expanded) {
+            if (!expanded) return@pointerInput
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    pointerViewportY = if (event.type == PointerEventType.Exit) null else {
+                        val pointer = event.changes.firstOrNull { it.pressed || it.type == PointerType.Mouse }
+                        pointer?.let { it.position.y - scroll.value }
+                    }
+                }
+            }
+        },
+    ) {
+        val bounds = highlighted?.let(rowBounds::get)
+        if (bounds != null) {
+            val top = if (timing.spatial) animateFloatAsState(bounds.first.toFloat(), tween(110), label = "Holo menu highlight").value
+                else bounds.first.toFloat()
+            val height = with(LocalDensity.current) { (bounds.last - bounds.first + 1).toDp() }
+            Box(Modifier.fillMaxWidth().height(height).graphicsLayer {
+                translationY = top
+                alpha = timing.row(progress(), checkNotNull(highlighted))
+            }.holoBackground(rememberHoloDrawable(HoloAsset.ItemBackground), HoloControlState(pressed = true)))
+        }
+        Column {
+            items.forEachIndexed { index, item ->
                 val interaction = remember { MutableInteractionSource() }
-                val controlState = holoControlState(interaction, enabled = item.enabled)
+                val control = holoControlState(interaction, enabled = item.enabled)
+                val state = if (highlighted != null) control.copy(pressed = false, focused = false) else control
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .holoBackground(selector, controlState)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .onPlaced { coordinates ->
+                            val top = coordinates.positionInParent().y.roundToInt()
+                            rowBounds[index] = top until top + coordinates.size.height
+                        }
+                        .graphicsLayer { alpha = timing.row(progress(), index) }
+                        .holoBackground(rememberHoloDrawable(HoloAsset.ItemBackground), state)
+                        .then(if (index == first) Modifier.focusRequester(firstFocus) else Modifier)
                         .selectable(
-                            selected = item.selected,
-                            interactionSource = interaction,
-                            indication = null,
-                            enabled = item.enabled,
-                            role = Role.Button,
-                            onClick = item.onClick,
+                            selected = item.selected, interactionSource = interaction, indication = null,
+                            enabled = item.enabled, role = Role.Button, onClick = { activate(item) },
                         )
                         .padding(start = 12.dp, end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val colors = LocalHoloTextColors.current
                     HoloText(
                         text = item.text,
                         style = androidx.compose.ui.text.TextStyle(
-                            fontFamily = LocalHoloFontFamily.current,
-                            fontSize = LocalHoloMetrics.current.menuTextSize,
+                            fontFamily = LocalHoloFontFamily.current, fontSize = LocalHoloMetrics.current.menuTextSize,
                         ),
-                        color = if (item.enabled) {
-                            textColors.primary
-                        } else {
-                            textColors.primaryDisabled
-                        },
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        color = if (item.enabled) colors.primary else colors.primaryDisabled,
+                        modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                        if (item.selected) {
-                            val radio = rememberHoloDrawable(HoloAsset.RadioButton)
-                            Box(Modifier.size(32.dp).holoDrawable(
-                                radio, HoloControlState(enabled = item.enabled, checked = true),
-                                boundsMode = HoloDrawableBounds.Intrinsic,
-                            ))
-                        }
+                    Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                        if (item.selected) Box(Modifier.size(32.dp).holoDrawable(
+                            rememberHoloDrawable(HoloAsset.RadioButton), HoloControlState(enabled = item.enabled, checked = true),
+                            boundsMode = HoloDrawableBounds.Intrinsic,
+                        ))
                     }
                 }
             }
-        }
         }
     }
 }

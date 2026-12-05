@@ -60,7 +60,7 @@ internal fun EclairTitleBar(
                         properties = PopupProperties(focusable = true)) {
                         LegacyDialogSurface(rememberClassicDrawable(R.drawable.eclair_menu_background), classicMenuFace,
                             Modifier.widthIn(min = 196.dp, max = minOf(360.dp, configuration.screenWidthDp.dp - 24.dp))
-                                .heightIn(max = configuration.screenHeightDp.dp * .7f)) {
+                                .heightIn(max = configuration.screenHeightDp.dp * .7f), face = LegacyFrameFace.ArtworkEdges) {
                             CompositionLocalProvider(LocalEclairMenuContent provides true,
                                 LocalEclairMenuDismiss provides { menuOpen = false }) {
                                 FlowRow(Modifier.fillMaxWidth().padding(4.dp), content = actions)

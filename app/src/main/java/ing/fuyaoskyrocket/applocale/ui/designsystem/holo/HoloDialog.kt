@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.LegacyFrameFace
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +74,7 @@ internal fun HoloAlertScaffold(
     LegacyDialogSurface(
         frame = frame,
         color = holoDialogSurfaceColor(),
+        face = LegacyFrameFace.RoundOutline,
         modifier = modifier
             .width(maxDialogWidth)
             .heightIn(max = configuration.screenHeightDp.dp * .85f),

@@ -42,7 +42,8 @@ internal fun EclairAlertContent(
                 BasicText(message, style = eclairTextStyle(18).copy(color = Color.White))
             }
         }
-        LegacyDialogSurface(rememberClassicDrawable(R.drawable.eclair_popup_bottom_medium), classicDialogButtonFace) {
+        LegacyDialogSurface(rememberClassicDrawable(R.drawable.eclair_popup_bottom_medium), classicDialogButtonFace,
+            face = LegacyFrameFace.ArtworkEdges) {
             Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 2.dp, vertical = 4.dp)) {
                 EclairButton(confirmText, onConfirm, Modifier.weight(1f))
                 if (dismissText != null) EclairButton(dismissText, onDismiss, Modifier.weight(1f))
@@ -53,7 +54,8 @@ internal fun EclairAlertContent(
 
 @Composable
 private fun EclairDialogTitle(title: String) {
-    LegacyDialogSurface(rememberClassicDrawable(R.drawable.eclair_popup_top_dark), classicDialogDarkFace) {
+    LegacyDialogSurface(rememberClassicDrawable(R.drawable.eclair_popup_top_dark), classicDialogDarkFace,
+        face = LegacyFrameFace.ArtworkEdges) {
         Box(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 10.dp, vertical = 8.dp),
             contentAlignment = Alignment.CenterStart) {
             BasicText(title, style = eclairTextStyle(22, true).copy(color = Color.White))
@@ -69,7 +71,8 @@ internal fun EclairChoiceContent(title: String?, content: @Composable () -> Unit
         .heightIn(max = configuration.screenHeightDp.dp * .85f)) {
         if (title != null) EclairDialogTitle(title)
         LegacyDialogSurface(rememberClassicDrawable(if (title == null) R.drawable.eclair_popup_full_bright
-            else R.drawable.eclair_popup_bottom_bright), Color.White, Modifier.weight(1f, fill = false)) {
+            else R.drawable.eclair_popup_bottom_bright), Color.White, Modifier.weight(1f, fill = false),
+            face = if (title == null) LegacyFrameFace.ContentRect else LegacyFrameFace.ArtworkEdges) {
             EclairAppTheme(darkTheme = false, dialog = true, content = content)
         }
     }

@@ -62,7 +62,7 @@ internal fun EclairMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<Ap
     ) {
         LegacyDialogSurface(rememberClassicDrawable(R.drawable.eclair_menu_background), classicMenuFace,
             Modifier.widthIn(min = 220.dp, max = minOf(360.dp, configuration.screenWidthDp.dp - 16.dp))
-                .heightIn(max = configuration.screenHeightDp.dp * .7f)) {
+                .heightIn(max = configuration.screenHeightDp.dp * .7f), face = LegacyFrameFace.ArtworkEdges) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp)) {
             items.forEach { item ->
                 key(item.text) {

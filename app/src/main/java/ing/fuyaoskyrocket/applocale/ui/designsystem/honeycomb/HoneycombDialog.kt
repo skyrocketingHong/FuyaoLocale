@@ -25,7 +25,7 @@ internal fun HoneycombAlertContent(
     val colors = LocalHoloTextColors.current
     LegacyDialogSurface(rememberHoloDrawable(HoloAsset.DialogFrame), holoDialogSurfaceColor(),
         Modifier.width(minOf(configuration.screenWidthDp.dp - 16.dp, 560.dp))
-            .heightIn(max = configuration.screenHeightDp.dp * 0.85f)) {
+            .heightIn(max = configuration.screenHeightDp.dp * 0.85f), face = LegacyFrameFace.RoundOutline) {
         HoneycombDialogTitle(title)
         Box(Modifier.fillMaxWidth().weight(1f, false).verticalScroll(rememberScrollState())
             .padding(horizontal = 32.dp, vertical = 32.dp)) {
@@ -59,7 +59,7 @@ internal fun HoneycombChoiceContent(title: String?, content: @Composable () -> U
     val theme = LocalAppUiTheme.current
     LegacyDialogSurface(rememberHoloDrawable(HoloAsset.DialogFrame), holoDialogSurfaceColor(),
         Modifier.width(minOf(configuration.screenWidthDp.dp - 16.dp, 560.dp))
-            .heightIn(max = configuration.screenHeightDp.dp * .85f)) {
+            .heightIn(max = configuration.screenHeightDp.dp * .85f), face = LegacyFrameFace.RoundOutline) {
         if (title != null) HoneycombDialogTitle(title)
         Box(Modifier.weight(1f, fill = false).heightIn(max = configuration.screenHeightDp.dp * 0.70f).padding(bottom = 8.dp)) {
             CompositionLocalProvider(

@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.LegacyFrameFace
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -254,6 +255,7 @@ private fun HoloChoiceDialogContent(
     ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.LegacyDialogSurface(
         frame = frame,
         color = ing.fuyaoskyrocket.applocale.ui.designsystem.holo.holoDialogSurfaceColor(),
+        face = LegacyFrameFace.RoundOutline,
         modifier = Modifier
             .width(maxDialogWidth)
             .heightIn(max = configuration.screenHeightDp.dp * .85f),
