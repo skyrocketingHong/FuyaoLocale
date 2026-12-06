@@ -25,7 +25,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,7 +36,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,13 +46,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -266,7 +265,7 @@ fun AppSearchableTopAppBar(
         if (searchActive) LollipopToolbar(modifier,
             navigation = { AppToolbarIconButton(AppSymbol.Back, stringResource(R.string.close_search), onCloseSearch, closeModifier) },
             title = { LollipopSearchField(query, onQueryChange, searchLabel, Modifier.fillMaxWidth().then(searchFieldModifier).focusRequester(focusRequester), submitSearch) },
-            actions = { if (query.isNotEmpty()) AppToolbarIconButton(AppSymbol.Close, stringResource(R.string.clear_search), { onQueryChange("") }) })
+            actions = { SearchToolbarClearAction(query, onQueryChange) })
         else normalBar()
         return
     }
@@ -278,7 +277,13 @@ fun AppSearchableTopAppBar(
                 })
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     EclairSearchField(query, onQueryChange, searchLabel, Modifier.weight(1f).then(searchFieldModifier).focusRequester(focusRequester))
-                    if (query.isNotEmpty()) EclairButton(stringResource(R.string.clear_search), { onQueryChange("") })
+                    val hasQuery = query.isNotEmpty()
+                    EclairButton(
+                        text = stringResource(R.string.clear_search),
+                        onClick = { onQueryChange("") },
+                        modifier = Modifier.searchClearSlot(hasQuery),
+                        enabled = hasQuery,
+                    )
                 }
             }
         } else normalBar()
@@ -308,15 +313,7 @@ fun AppSearchableTopAppBar(
                         onSearch = submitSearch,
                     )
                 },
-                actions = {
-                    if (query.isNotEmpty()) {
-                        AppToolbarIconButton(
-                            symbol = AppSymbol.Close,
-                            contentDescription = stringResource(R.string.clear_search),
-                            onClick = { onQueryChange("") },
-                        )
-                    }
-                },
+                actions = { SearchToolbarClearAction(query, onQueryChange) },
             )
         } else {
             normalBar()
@@ -349,6 +346,7 @@ fun AppSearchableTopAppBar(
                             expanded = false,
                             onExpandedChange = {},
                             label = searchLabel,
+                            trailingIcon = { MiuixSearchClearAction(query, onQueryChange) },
                             // The native label disappears behind typed text; the
                             // explicit description keeps the field named after
                             // input, matching the Material branch.
@@ -362,13 +360,7 @@ fun AppSearchableTopAppBar(
                     insideMargin = DpSize(0.dp, 0.dp),
                     modifier = Modifier.weight(1f),
                 ) {}
-                if (query.isNotEmpty()) {
-                    AppToolbarIconButton(
-                        symbol = AppSymbol.Close,
-                        contentDescription = stringResource(R.string.clear_search),
-                        onClick = { onQueryChange("") },
-                    )
-                }
+                SearchToolbarClearAction(query, onQueryChange)
             }
         } else {
             normalBar()
@@ -376,12 +368,18 @@ fun AppSearchableTopAppBar(
     } else {
         if (searchActive) {
             // The capsule grows with the text at large font scales; the bar follows
-            // as max(base height, measured capsule + 4dp) so standard scales stay 48dp.
-            var capsuleHeightPx by remember { mutableIntStateOf(0) }
-            val density = LocalDensity.current
+            // its single-line text metrics so the first layout has the right height.
+            val searchTextStyle = MaterialTheme.typography.bodyLarge
+            val lineHeightPx = rememberTextMeasurer().measure(
+                text = AnnotatedString(searchLabel),
+                style = searchTextStyle,
+                maxLines = 1,
+                softWrap = false,
+            ).size.height
+            val capsuleHeight = maxOf(SearchCapsuleHeight, with(LocalDensity.current) { lineHeightPx.toDp() })
             val searchBarHeight = maxOf(
                 if (AppUiTheme.style == ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle.MATERIAL3_EXPRESSIVE) 64.dp else CompactAppBarHeight,
-                with(density) { capsuleHeightPx.toDp() } + 4.dp,
+                capsuleHeight + 4.dp,
             )
             androidx.compose.material3.TopAppBar(
                 title = {
@@ -390,12 +388,11 @@ fun AppSearchableTopAppBar(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = SearchCapsuleHeight)
+                            .heightIn(min = capsuleHeight)
                             .then(searchFieldModifier)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .padding(start = 12.dp)
-                            .onSizeChanged { capsuleHeightPx = it.height },
+                            .padding(start = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -413,7 +410,7 @@ fun AppSearchableTopAppBar(
                             if (query.isEmpty()) {
                                 Text(
                                     text = searchLabel,
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    style = searchTextStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -433,7 +430,7 @@ fun AppSearchableTopAppBar(
                                         contentDescription = searchFieldName
                                     },
                                 singleLine = true,
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                textStyle = searchTextStyle.copy(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 ),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -453,16 +450,7 @@ fun AppSearchableTopAppBar(
                         )
                     }
                 },
-                actions = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.clear_search),
-                            )
-                        }
-                    }
-                },
+                actions = { MaterialSearchClearAction(query, onQueryChange) },
                 modifier = modifier,
                 expandedHeight = searchBarHeight,
                 windowInsets = CompactAppBarInsets,
@@ -475,6 +463,18 @@ fun AppSearchableTopAppBar(
             normalBar()
         }
     }
+}
+
+@Composable
+private fun SearchToolbarClearAction(query: String, onQueryChange: (String) -> Unit) {
+    val hasQuery = query.isNotEmpty()
+    AppToolbarIconButton(
+        symbol = AppSymbol.Close,
+        contentDescription = stringResource(R.string.clear_search),
+        onClick = { onQueryChange("") },
+        modifier = Modifier.searchClearSlot(hasQuery),
+        enabled = hasQuery,
+    )
 }
 
 /**

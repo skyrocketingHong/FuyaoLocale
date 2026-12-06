@@ -29,6 +29,7 @@ import ing.fuyaoskyrocket.applocale.ui.components.LocaleBadge
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
+import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSectionRole
@@ -90,7 +91,7 @@ fun AppIdentityHeader(
                     color = AppUiTheme.palette.muted,
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().animateLayoutSize(),
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -2,9 +2,11 @@ package ing.fuyaoskyrocket.applocale.ui.screen.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.service.LocaleGuardStatus
+import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppBooleanPreference
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPreferenceCategory
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSettingsRow
@@ -41,6 +43,7 @@ internal fun LocaleGuardPreference(showHeading: Boolean = true, viewModel: Local
     }
     AppSettingsRow(
         title = statusText,
+        modifier = Modifier.animateLayoutSize(),
         summary = if (preferences.targets.isEmpty()) {
             stringResource(R.string.locale_guard_no_targets)
         } else {

@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -60,7 +64,7 @@ data class BottomDockMetrics(
  */
 val LocalBottomDockOwner = staticCompositionLocalOf<Boolean> { false }
 
-val LocalBottomDockMetrics = staticCompositionLocalOf {
+val LocalBottomDockMetrics = compositionLocalOf {
     BottomDockMetrics(occupiedHeight = 0.dp, listEndPadding = 0.dp, isPresent = false)
 }
 
@@ -146,8 +150,7 @@ fun AppChromeHost(
     // adapter below stays active through the dock's exit, so the bar keeps its
     // glass form (and its samples) until the leaving transition has settled.
     val visibility = remember {
-        GlassNavigationBarVisibility(isTopLevelDestination)
-            .apply { isRouteAllowed = isTopLevelDestination }
+        GlassNavigationBarVisibility().apply { isRouteAllowed = isTopLevelDestination }
     }
     SideEffect { visibility.isRouteAllowed = isTopLevelDestination }
     // Reading the derived target in composition keeps this scope subscribed to
@@ -166,6 +169,17 @@ fun AppChromeHost(
         visibility.isPresentationReady = true
         visibility.presence.targetState = targetPresent
     }
+    val dockTransition = rememberTransition(visibility.presence, label = "BottomDock")
+    val dockProgress by dockTransition.animateFloat(
+        transitionSpec = {
+            if (targetState) barVisibilitySpec(motionEnabled)
+            else tween(
+                durationMillis = if (motionEnabled) AppMotion.DockExitMillis else 0,
+                easing = AppMotion.DockExitEasing,
+            )
+        },
+        label = "BottomDockFootprint",
+    ) { present -> if (present) 1f else 0f }
 
     // The glass adapter local is non-null only while the glass dock actually
     // renders — top-level presence OR an exit still in flight; the standard
@@ -194,17 +208,19 @@ fun AppChromeHost(
     // future metrics changes stay truthful; the glass form keeps its symmetric
     // trailing breathing room on top of the measured height.
     val density = LocalDensity.current
-    var dockHeightDp by remember { mutableStateOf(0.dp) }
+    var dockHeightDp by remember(form.displayedGlass, density) { mutableStateOf(0.dp) }
     val navBarBottom = WindowInsets.navigationBars
         .only(WindowInsetsSides.Bottom)
         .asPaddingValues()
         .calculateBottomPadding()
     val glassBarBottomMargin = if (navBarBottom != 0.dp) 8.dp + navBarBottom else 36.dp
     val dockTrailingRoom = if (glassActive) glassBarBottomMargin else AppSpacing.lg
+    val minimumListEndPadding = navBarBottom + AppSpacing.lg
     val dockMetrics = if (visibility.isPresent && dockHeightDp > 0.dp) {
         BottomDockMetrics(
-            occupiedHeight = dockHeightDp,
-            listEndPadding = dockHeightDp + dockTrailingRoom,
+            occupiedHeight = dockHeightDp * dockProgress,
+            listEndPadding = minimumListEndPadding +
+                (dockHeightDp + dockTrailingRoom - minimumListEndPadding).coerceAtLeast(0.dp) * dockProgress,
             isPresent = true,
         )
     } else {
@@ -240,9 +256,9 @@ fun AppChromeHost(
             // positioning layer — so the published footprint is the real bar
             // height (already including its bottom inset/margin), not the
             // window height. The full-screen Box stays for overlay stacking.
-            Box(modifier = Modifier.fillMaxSize()) {
-                AnimatedVisibility(
-                    visibleState = visibility.presence,
+            Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
+                dockTransition.AnimatedVisibility(
+                    visible = { it },
                     modifier = Modifier.align(Alignment.BottomCenter),
                     enter = slideInVertically(
                         animationSpec = barVisibilitySpec(motionEnabled),

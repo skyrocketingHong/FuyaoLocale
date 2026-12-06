@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.LocalAppContentPadding
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.searchClearSlot
 
 /** A compact M2 search surface; custom inner padding avoids clipping the native 56dp text field. */
 @Composable
@@ -49,9 +50,14 @@ internal fun RoundedSearchField(query: String, onQueryChange: (String) -> Unit, 
                     }
                 },
             )
-            if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
+            val hasQuery = query.isNotEmpty()
+            IconButton(
+                onClick = { onQueryChange("") },
+                modifier = Modifier.searchClearSlot(hasQuery),
+                enabled = hasQuery,
+            ) {
                 Icon(Icons.Default.Close, stringResource(R.string.clear), Modifier.size(20.dp))
-            } else Spacer(Modifier.width(12.dp))
+            }
         }
     }
 }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,11 +23,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppComponentDefaults
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
+import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.LocalHoloListPadding
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.holoListDivider
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloText
@@ -119,6 +120,7 @@ fun AppLocaleChoiceRow(
             .fillMaxWidth()
             .clip(rowShape)
             .background(containerColor)
+            .animateLayoutSize()
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -143,15 +145,8 @@ fun AppLocaleChoiceRow(
                 } else {
                     null
                 },
-                endActions = if (selected || trailingAction != null) {
-                    {
-                        ChoiceTrailingSlots(
-                            selected = selected,
-                            trailingAction = trailingAction,
-                        )
-                    }
-                } else {
-                    null
+                endActions = {
+                    ChoiceTrailingSlots(selected, trailingAction, gap = 0.dp)
                 },
                 insideMargin = contentPadding,
             ) {
@@ -210,13 +205,7 @@ fun AppLocaleChoiceRow(
                         )
                     }
                 }
-                if (selected || trailingAction != null) {
-                    Spacer(Modifier.width(AppSpacing.md))
-                    ChoiceTrailingSlots(
-                        selected = selected,
-                        trailingAction = trailingAction,
-                    )
-                }
+                ChoiceTrailingSlots(selected, trailingAction, gap = AppSpacing.md)
             }
         }
     }
@@ -225,47 +214,45 @@ fun AppLocaleChoiceRow(
 /**
  * The right-side slots (round-5 019-A3, round-7 028). The terminal slot is a
  * unified 48dp flush with the row's end edge; the decorative check glyph is 24dp
- * centred inside it. States: unselected with an action → the action owns the
- * terminal slot (no empty check slot); selected without an action → check only;
- * selected with an action → its own 48dp slot directly beside the check (the
- * check stays the fixed terminal slot); neither → nothing. All slots are real
- * layout space — no offsets — so the unselected pin and the selected check share
- * the same centre x.
+ * centred inside it. A row without a pin keeps that space at both selection
+ * states so its title does not reflow. A row with a pin retains the same pin
+ * button as the check expands into the terminal slot, then reclaims the space
+ * when unchecked.
  */
 @Composable
-private fun RowScope.ChoiceTrailingSlots(
+private fun ChoiceTrailingSlots(
     selected: Boolean,
     trailingAction: (@Composable () -> Unit)?,
+    gap: Dp,
 ) {
-    if (selected && trailingAction != null) {
-        Box(
-            modifier = Modifier.size(AppLayout.appListSelectionSlotWidth),
-            contentAlignment = Alignment.Center,
-        ) {
-            trailingAction()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.width(gap))
+        if (trailingAction == null) {
+            ChoiceCheckSlot(selected)
+        } else {
+            Box(
+                modifier = Modifier.size(AppLayout.appListSelectionSlotWidth),
+                contentAlignment = Alignment.Center,
+            ) {
+                trailingAction()
+            }
+            AppSelectionSlot(selected) { ChoiceCheckSlot(visible = true) }
         }
     }
-    if (selected) {
-        Box(
-            modifier = Modifier.size(AppLayout.appListSelectionSlotWidth),
-            contentAlignment = Alignment.Center,
-        ) {
+}
+
+@Composable
+private fun ChoiceCheckSlot(visible: Boolean) {
+    Box(Modifier.size(AppLayout.appListSelectionSlotWidth), contentAlignment = Alignment.Center) {
+        if (visible) {
             AppIcon(
                 imageVector = AppSymbolVector(AppSymbol.Check),
                 contentDescription = null,
                 modifier = Modifier.size(ChoiceCheckGlyphSize),
             )
         }
-    } else if (trailingAction != null) {
-        Box(
-            modifier = Modifier.size(AppLayout.appListSelectionSlotWidth),
-            contentAlignment = Alignment.Center,
-        ) {
-            trailingAction()
-        }
     }
 }
-
 
 /**
  * The Holo single-choice row: a full-width list-selector row with the era

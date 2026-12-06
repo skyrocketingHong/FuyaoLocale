@@ -166,6 +166,7 @@
     <string name="configuration_exported">Configuration exported</string>
     <string name="configuration_export_failed">Couldn’t export the configuration.</string>
     <string name="configuration_operation_failed">Couldn’t complete the configuration operation.</string>
+    <string name="configuration_comparison_stale">Couldn’t refresh. Showing the previous comparison.</string>
     <string name="configuration_details">Configuration details</string>
     <string name="configuration_differences">Differences (%1$d)</string>
     <string name="configuration_difference_description">Review the entries that differ from the current device before applying this configuration.</string>

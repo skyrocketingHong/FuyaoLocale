@@ -146,6 +146,7 @@
     <string name="configuration_exported">配置已导出</string>
     <string name="configuration_export_failed">无法导出配置。</string>
     <string name="configuration_operation_failed">配置操作未能完成。</string>
+    <string name="configuration_comparison_stale">刷新失败，当前显示上一次的比较结果。</string>
     <string name="configuration_details">配置详情</string>
     <string name="configuration_differences">差异项（%1$d）</string>
     <string name="configuration_difference_description">应用前先查看与当前设备状态不同的项目。</string>

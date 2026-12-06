@@ -4,6 +4,8 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,12 +22,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
+import ing.fuyaoskyrocket.applocale.ui.designsystem.AppPickerPresentation
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalGlassBackdrop
+import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloDialog
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloText
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.LocalHoloMetrics
@@ -35,7 +40,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.rememberHoloDrawable
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloAsset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.font.FontWeight
@@ -236,6 +240,23 @@ private data class SheetSettlePhase(
     val wanted: Boolean,
 )
 
+/** Keeps the native sheet viewport fixed and lets centered dialogs wrap shorter lists. */
+@Composable
+internal fun AppPickerWindowContent(isLoading: Boolean, content: @Composable (Modifier) -> Unit) {
+    val nativeSheet = AppUiTheme.policy.picker == AppPickerPresentation.NativeBottomSheet
+    val viewport = if (nativeSheet) Modifier.fillMaxHeight(0.9f)
+        else Modifier.animateLayoutSize(Alignment.TopCenter)
+    Box(Modifier.fillMaxWidth().then(viewport), contentAlignment = Alignment.TopCenter) {
+        if (isLoading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                AppCircularProgressIndicator()
+            }
+        } else {
+            content(if (nativeSheet) Modifier.fillMaxHeight() else Modifier)
+        }
+    }
+}
+
 
 /**
  * The catalog dialog's shared frame: title (era dialog title style), the 2dp
@@ -299,30 +320,3 @@ private fun HoloChoiceDialogContent(
         }
     }
 }
-
-
-/**
- * The picker window's content height policy (round-9 043 §三.3): the modern
- * bottom sheets keep their 0.9-screen fraction; the Holo dialog owns the cap,
- * so its branch contributes only a defensive maximum and short catalogs wrap.
- */
-@Composable
-fun holoSheetHeightModifier(): Modifier =
-    if (AppUiTheme.policy.picker != ing.fuyaoskyrocket.applocale.ui.designsystem.AppPickerPresentation.NativeBottomSheet) {
-        Modifier
-    } else {
-        Modifier.fillMaxHeight(0.9f)
-    }
-
-/**
- * The catalog list inside the window: the modern sheet stretches its window,
- * the Holo dialog wraps short catalogs (the 0.75-screen cap lives in the
- * dialog frame), so the list only fills under the modern styles.
- */
-@Composable
-fun holoSheetListFillModifier(): Modifier =
-    if (AppUiTheme.policy.picker != ing.fuyaoskyrocket.applocale.ui.designsystem.AppPickerPresentation.NativeBottomSheet) {
-        Modifier
-    } else {
-        Modifier.fillMaxHeight()
-    }

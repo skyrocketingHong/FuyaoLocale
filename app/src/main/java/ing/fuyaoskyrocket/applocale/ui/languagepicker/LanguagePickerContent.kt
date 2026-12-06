@@ -42,6 +42,29 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolVector
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
 
+@Composable
+internal fun LanguagePickerWindowContent(
+    state: LocalePickerUiState,
+    visible: Boolean,
+    onAction: (LocalePickerAction) -> Unit,
+    onResetToSystemDefault: () -> Unit,
+    onSelectLocale: (LocaleOption) -> Unit,
+    showSystemDefault: Boolean = true,
+) {
+    AppPickerWindowContent(state.isLoading) { viewport ->
+        LanguagePickerContent(
+            state = state,
+            onAction = onAction,
+            onResetToSystemDefault = { if (visible) onResetToSystemDefault() },
+            onSelectLocale = { if (visible) onSelectLocale(it) },
+            modifier = viewport,
+            canPin = false,
+            showSystemDefault = showSystemDefault,
+            backEnabled = visible && state.query.isBlank(),
+        )
+    }
+}
+
 /**
  * The fixed candidate projection behind the detail search: the active group's
  * options when drilled in, otherwise the merged directory (groups + system +
@@ -568,7 +591,7 @@ internal fun LanguageSortFilterBar(
         options = labels.map { (label, option) ->
             val selected = currentOption == option
             AppFilterOption(option.name, label, selected, { onAction(cycleSortAction(option, useVariantOptions)) },
-                icon = if (!selected) null else if (currentAscending) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+                icon = if (selected && !currentAscending) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
                 state = if (!selected) none else if (currentAscending) ascending else descending)
         },
         menuItems = buildList {

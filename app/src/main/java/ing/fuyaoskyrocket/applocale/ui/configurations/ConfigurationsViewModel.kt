@@ -44,9 +44,10 @@ data class ConfigurationsUiState(
     val isSavingDraft: Boolean = false,
     val applyingConfigurationId: String? = null,
     val selectedConfigurationId: String? = null,
-    /** The selected configuration's full app projection; null while loading or after a failure. */
+    /** The last successful comparison for the selected configuration. */
     val detailRows: List<ConfigurationAppProjection>? = null,
     val isComparing: Boolean = false,
+    val comparisonFailed: Boolean = false,
     /** Round-8 038: the live edit command's target row while it runs. */
     val editingPackageName: String? = null,
     val editingPhase: ConfigurationEditPhase? = null,
@@ -102,6 +103,7 @@ class ConfigurationsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ConfigurationsUiState(
+        configurations = configurationsRepository.configurations.value,
         isExporting = savedStateHandle.get<String>(PENDING_EXPORT) != null,
     ))
     val uiState: StateFlow<ConfigurationsUiState> = _uiState.asStateFlow()
@@ -217,6 +219,8 @@ class ConfigurationsViewModel @Inject constructor(
                         detailRows = state.detailRows?.takeIf {
                             state.selectedConfigurationId == selectedId
                         },
+                        isComparing = selectedId != null && state.isComparing,
+                        comparisonFailed = selectedId != null && state.comparisonFailed,
                     )
                 }
             }
@@ -340,7 +344,7 @@ class ConfigurationsViewModel @Inject constructor(
     }
 
     fun editDraft(sourceConfigurationId: String, packageName: String, targetLocaleTag: String?) {
-        if (_uiState.value.isEditBusy) return
+        if (!canEditComparison(sourceConfigurationId)) return
         val draft = draftFor(sourceConfigurationId) ?: return
         val row = comparisonRows[sourceConfigurationId]?.firstOrNull { it.packageName == packageName } ?: return
         val label = draft.source.entries.firstOrNull { it.packageName == packageName }?.label
@@ -350,7 +354,7 @@ class ConfigurationsViewModel @Inject constructor(
     }
 
     fun removeDraftEntry(sourceConfigurationId: String, packageName: String) {
-        if (_uiState.value.isEditBusy) return
+        if (!canEditComparison(sourceConfigurationId)) return
         val draft = draftFor(sourceConfigurationId) ?: return
         drafts[sourceConfigurationId] = draft.remove(packageName)
         publishDraft(sourceConfigurationId)
@@ -405,6 +409,13 @@ class ConfigurationsViewModel @Inject constructor(
         return ConfigurationDraft(source).also { drafts[configurationId] = it }
     }
 
+    private fun canEditComparison(configurationId: String): Boolean {
+        val state = _uiState.value
+        return state.selectedConfigurationId == configurationId &&
+            state.detailRows != null && !state.isComparing && !state.comparisonFailed &&
+            !state.isEditBusy && state.applyingConfigurationId == null
+    }
+
     private fun publishDraft(configurationId: String) {
         if (_uiState.value.selectedConfigurationId != configurationId) return
         val draft = draftFor(configurationId)
@@ -438,6 +449,7 @@ class ConfigurationsViewModel @Inject constructor(
                 draftConfiguration = null,
                 isDraftDirty = false,
                 isComparing = false,
+                comparisonFailed = false,
             )
         }
     }
@@ -447,13 +459,15 @@ class ConfigurationsViewModel @Inject constructor(
         val draft = draftFor(configurationId) ?: return
         detailJob?.cancel()
         val generation = ++detailGeneration
-        _uiState.update {
-            it.copy(
+        _uiState.update { state ->
+            val refreshingSelection = state.selectedConfigurationId == configurationId
+            state.copy(
                 selectedConfigurationId = configurationId,
                 draftConfiguration = draft.configuration,
                 isDraftDirty = draft.isDirty,
-                detailRows = null,
+                detailRows = state.detailRows.takeIf { refreshingSelection },
                 isComparing = true,
+                comparisonFailed = refreshingSelection && state.comparisonFailed,
             )
         }
 
@@ -467,21 +481,18 @@ class ConfigurationsViewModel @Inject constructor(
                             state.copy(
                                 detailRows = draftFor(configurationId)?.project(rows) ?: rows,
                                 isComparing = false,
+                                comparisonFailed = false,
                             )
                         } else {
                             state
                         }
                     }
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (_: Exception) {
-                if (detailGeneration == generation) {
-                    _uiState.update { state ->
-                        if (state.selectedConfigurationId == configurationId) {
-                            state.copy(isComparing = false)
-                        } else {
-                            state
-                        }
-                    }
+                if (detailGeneration == generation && _uiState.value.selectedConfigurationId == configurationId) {
+                    _uiState.update { it.copy(isComparing = false, comparisonFailed = true) }
                     _events.send(ConfigurationsEvent.Failed)
                 }
             }

@@ -6,6 +6,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppComponentDefaults
+import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
+import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -58,7 +60,8 @@ fun AppListRow(
     val highlightedTitle = remember(title, query, highlight) { highlightedText(title, query, highlight) }
     val highlightedSubtitle = remember(subtitle, query, highlight) { subtitle?.let { highlightedText(it, query, highlight) } }
     val shape = AppComponentDefaults.rowShape
-    val frame = modifier.fillMaxWidth().heightIn(min = if (!continuous && spacious) 80.dp else metrics.listPreferredItemHeightLarge)
+    val frame = modifier.fillMaxWidth().animateLayoutSize()
+        .heightIn(min = if (!continuous && spacious) 80.dp else metrics.listPreferredItemHeightLarge)
     val painted = if (continuous) frame.appContinuousRow(state, interaction, activated = true)
         else frame.clip(shape).background(if (selected) palette.selected else Color.Transparent)
     val clickable = if (onClick == null) painted else if (continuous) painted.combinedClickable(
@@ -87,9 +90,12 @@ fun AppListRow(
             if (metaLabel != null) AppText(metaLabel, style = AppUiTheme.textStyles.metadata, color = secondary)
             detail?.invoke()
         }
-        if (selectionMode) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            AppCheckbox(checked = selected, onCheckedChange = null)
-        } else trailing?.invoke()
+        AppSelectionSlot(selectionMode) {
+            Box(Modifier.size(AppLayout.appListSelectionSlotWidth), contentAlignment = Alignment.Center) {
+                AppCheckbox(checked = selected, onCheckedChange = null)
+            }
+        }
+        if (!selectionMode) trailing?.invoke()
     }
 }
 

@@ -25,15 +25,16 @@ internal fun ExpressiveButton(
     modifier: Modifier,
     enabled: Boolean,
     kind: ExpressiveButtonKind,
+    labelModifier: Modifier = Modifier,
 ) {
     val shapes = ButtonDefaults.shapesFor(48.dp)
     val padding = ButtonDefaults.contentPaddingFor(48.dp)
     val buttonModifier = modifier.heightIn(min = 48.dp)
     when (kind) {
-        ExpressiveButtonKind.Filled -> Button(onClick, shapes, buttonModifier, enabled, contentPadding = padding) { Text(text) }
-        ExpressiveButtonKind.Tonal -> FilledTonalButton(onClick, shapes, buttonModifier, enabled, contentPadding = padding) { Text(text) }
-        ExpressiveButtonKind.Outlined -> OutlinedButton(onClick, shapes, buttonModifier, enabled, contentPadding = padding) { Text(text) }
-        ExpressiveButtonKind.Text -> TextButton(onClick, shapes, buttonModifier, enabled, contentPadding = padding) { Text(text) }
+        ExpressiveButtonKind.Filled -> Button(onClick, shapes, buttonModifier, enabled, contentPadding = padding) { Text(text, labelModifier) }
+        ExpressiveButtonKind.Tonal -> FilledTonalButton(onClick, shapes, buttonModifier, enabled, contentPadding = padding) { Text(text, labelModifier) }
+        ExpressiveButtonKind.Outlined -> OutlinedButton(onClick, shapes, buttonModifier, enabled, contentPadding = padding) { Text(text, labelModifier) }
+        ExpressiveButtonKind.Text -> TextButton(onClick, shapes, buttonModifier, enabled, contentPadding = padding) { Text(text, labelModifier) }
     }
 }
 

@@ -6,8 +6,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -29,6 +27,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolVector
 fun AppFilterBar(
     modifiedOnly: Boolean,
     modifiedCount: Int,
+    appCount: Int,
     sortOption: AppListSortOption?,
     sortAscending: Boolean,
     onToggleModifiedOnly: () -> Unit,
@@ -41,17 +40,20 @@ fun AppFilterBar(
     val ascending = stringResource(R.string.sort_direction_ascending)
     val descending = stringResource(R.string.sort_direction_descending)
     val modifiedLabel = stringResource(R.string.modified_count, modifiedCount)
+    val modifiedLabelWidthSample = stringResource(R.string.modified_count, maxOf(appCount, modifiedCount))
     val sortLabels = AppListSortOption.entries.associateWith { stringResource(it.labelRes()) }
     val current = sortOption?.let { sortLabels.getValue(it) + " · " + if (sortAscending) ascending else descending } ?: none
     AppFilterControls(
         currentLabel = current,
         modifier = modifier,
         horizontalPadding = horizontalPadding,
-        options = listOf(AppFilterOption("modified", modifiedLabel, modifiedOnly, onToggleModifiedOnly,
-            icon = if (modifiedOnly) AppSymbolVector(AppSymbol.Check) else null)) + AppListSortOption.entries.map { option ->
+        options = listOf(
+            AppFilterOption("modified", modifiedLabel, modifiedOnly, onToggleModifiedOnly,
+                icon = AppSymbolVector(AppSymbol.Check), widthSample = modifiedLabelWidthSample),
+        ) + AppListSortOption.entries.map { option ->
             val selected = sortOption == option
             AppFilterOption(option.name, sortLabels.getValue(option), selected, { onCycleSortOption(option) },
-                icon = if (!selected) null else if (sortAscending) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+                icon = if (selected && !sortAscending) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
                 state = if (!selected) none else if (sortAscending) ascending else descending)
         },
         menuItems = if (onSetSort == null) emptyList() else buildList {

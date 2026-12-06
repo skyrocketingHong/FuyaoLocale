@@ -146,6 +146,7 @@
     <string name="configuration_exported">構成をエクスポートしました</string>
     <string name="configuration_export_failed">構成をエクスポートできませんでした。</string>
     <string name="configuration_operation_failed">構成の操作を完了できませんでした。</string>
+    <string name="configuration_comparison_stale">更新できませんでした。前回の比較結果を表示しています。</string>
     <string name="configuration_details">構成の詳細</string>
     <string name="configuration_differences">差分（%1$d）</string>
     <string name="configuration_difference_description">この構成を適用する前に、現在の端末と異なる項目を確認してください。</string>

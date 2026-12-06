@@ -146,6 +146,7 @@
     <string name="configuration_exported">Configuração exportada</string>
     <string name="configuration_export_failed">Não foi possível exportar a configuração.</string>
     <string name="configuration_operation_failed">Não foi possível concluir a operação da configuração.</string>
+    <string name="configuration_comparison_stale">Não foi possível atualizar. Exibindo a comparação anterior.</string>
     <string name="configuration_details">Detalhes da configuração</string>
     <string name="configuration_differences">Diferenças (%1$d)</string>
     <string name="configuration_difference_description">Revise os itens diferentes do dispositivo atual antes de aplicar esta configuração.</string>

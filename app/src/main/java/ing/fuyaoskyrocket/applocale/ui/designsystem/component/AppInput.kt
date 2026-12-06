@@ -3,7 +3,11 @@ package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 import ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -14,8 +18,26 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
+import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloSearchTextField
+import top.yukonga.miuix.kmp.basic.SearchBarDefaults as MiuixSearchBarDefaults
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** Keep measuring the native action while the query is empty, without placing it. */
+internal fun Modifier.searchClearSlot(hasQuery: Boolean): Modifier =
+    if (hasQuery) this else layout { measurable, constraints ->
+        val action = measurable.measure(constraints)
+        layout(action.width, action.height) {}
+    }.clearAndSetSemantics { hideFromAccessibility() }
 
 /**
  * Theme-aware compact search field. The Miuix style renders the native miuix
@@ -43,6 +65,7 @@ fun AppSearchField(
                     expanded = false,
                     onExpandedChange = {},
                     label = placeholder,
+                    trailingIcon = { MiuixSearchClearAction(query, onQueryChange) },
                 )
             },
             expanded = false,
@@ -74,19 +97,8 @@ fun AppSearchField(
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = null)
                     },
-                    trailingIcon = if (query.isNotEmpty()) {
-                        {
-                            androidx.compose.material3.IconButton(
-                                onClick = { onQueryChange("") },
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = null,
-                                )
-                            }
-                        }
-                    } else {
-                        null
+                    trailingIcon = {
+                        MaterialSearchClearAction(query, onQueryChange)
                     },
                 )
             },
@@ -97,6 +109,36 @@ fun AppSearchField(
             windowInsets = WindowInsets(0, 0, 0, 0),
             modifier = modifier,
         ) {}
+    }
+}
+
+@Composable
+internal fun MaterialSearchClearAction(query: String, onQueryChange: (String) -> Unit) {
+    val hasQuery = query.isNotEmpty()
+    androidx.compose.material3.IconButton(
+        onClick = { onQueryChange("") },
+        modifier = Modifier.searchClearSlot(hasQuery),
+        enabled = hasQuery,
+    ) {
+        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_search))
+    }
+}
+
+@Composable
+internal fun MiuixSearchClearAction(query: String, onQueryChange: (String) -> Unit) {
+    val hasQuery = query.isNotEmpty()
+    Box(
+        Modifier.searchClearSlot(hasQuery).padding(
+            start = MiuixSearchBarDefaults.TrailingIconStartPadding,
+            end = MiuixSearchBarDefaults.TrailingIconEndPadding,
+        ),
+    ) {
+        top.yukonga.miuix.kmp.basic.Icon(
+            imageVector = MiuixIcons.Basic.SearchCleanup,
+            contentDescription = stringResource(R.string.clear_search),
+            tint = MiuixTheme.colorScheme.onSurfaceContainerHighest,
+            modifier = Modifier.clip(CircleShape).clickable(enabled = hasQuery, role = Role.Button) { onQueryChange("") },
+        )
     }
 }
 

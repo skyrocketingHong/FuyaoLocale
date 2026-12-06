@@ -58,6 +58,7 @@ import ing.fuyaoskyrocket.applocale.ui.components.DissolvingRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
+import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listTopReserve
 import ing.fuyaoskyrocket.applocale.ui.screen.TabScrollCoordinator
@@ -129,6 +130,7 @@ fun ConfigurationsScreen(
                     configuration = configuration,
                     detailRows = state.detailRows,
                     isComparing = state.isComparing,
+                    comparisonFailed = state.comparisonFailed,
                     isApplying = selectedId != null && state.applyingConfigurationId == selectedId,
                     iconLoader = viewModel.appIconLoader,
                     onApply = { selectedId?.let(viewModel::apply) },
@@ -139,10 +141,9 @@ fun ConfigurationsScreen(
                     },
                     isDraftDirty = state.isDraftDirty,
                     isSavingDraft = state.isSavingDraft,
-                    onEditApp = if (state.isEditBusy) null else ({ editingPackage = it }),
+                    onEditApp = { editingPackage = it },
                     editingPackageName = state.editingPackageName,
                     editBusy = state.isEditBusy,
-                    showRefreshAction = true,
                     anchorPackage = detailAnchorPackage,
                     onAnchorConsumed = { detailAnchorPackage = null },
                     contentPadding = detailPadding,
@@ -353,17 +354,15 @@ private fun CompactConfigurationsContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item(key = "configuration_intro", contentType = "intro") {
-            ConfigurationPageIntro(Modifier.readableContentWidth().padding(horizontal = contentInset), pageActions)
-        }
-        if (pendingEdit != null) {
-            item(key = "pending_edit_banner") {
-                PendingEditBanner(
+            Column(Modifier.readableContentWidth().padding(horizontal = contentInset)) {
+                ConfigurationPageIntro(Modifier, pageActions)
+                PendingEditBannerSlot(
+                    visible = pendingEdit != null,
                     outcomeUnknown = pendingEditOutcomeUnknown,
                     onRetrySave = onRetryPendingSave,
                     onRecheck = onRecheckPendingEdit,
                     onDiscard = onDiscardPendingEdit,
-                    modifier = Modifier.readableContentWidth()
-                        .padding(horizontal = contentInset),
+                    bannerModifier = Modifier.padding(top = AppUiTheme.spacing.listGap),
                 )
             }
         }
@@ -418,20 +417,17 @@ private fun WideConfigurationsContent(
                     .width(AppLayout.listPaneWidth)
                     .fillMaxHeight(),
             ) {
-                if (uiState.pendingEdit != null) {
-                    PendingEditBanner(
-                        outcomeUnknown = uiState.pendingEditOutcomeUnknown,
-                        onRetrySave = onRetryPendingSave,
-                        onRecheck = onRecheckPendingEdit,
-                        onDiscard = onDiscardPendingEdit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = AppLayout.contentFrameMargin,
-                                vertical = AppSpacing.sm,
-                            ),
-                    )
-                }
+                PendingEditBannerSlot(
+                    visible = uiState.pendingEdit != null,
+                    outcomeUnknown = uiState.pendingEditOutcomeUnknown,
+                    onRetrySave = onRetryPendingSave,
+                    onRecheck = onRecheckPendingEdit,
+                    onDiscard = onDiscardPendingEdit,
+                    bannerModifier = Modifier.padding(
+                        horizontal = AppLayout.contentFrameMargin,
+                        vertical = AppSpacing.sm,
+                    ),
+                )
                 ConfigurationList(
                     configurations = uiState.configurations,
                     pageActions = pageActions,
@@ -571,16 +567,18 @@ private fun ConfigurationPageActions(
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
         AppButton(
-            text = stringResource(if (isSaving) R.string.configuration_saving else R.string.save_current_changes),
+            text = stringResource(R.string.save_current_changes),
             onClick = onSave,
             enabled = !isSaving && !isImporting,
             modifier = Modifier.heightIn(min = 48.dp),
+            busyLabel = if (isSaving) stringResource(R.string.configuration_saving) else null,
         )
         AppOutlinedButton(
-            text = stringResource(if (isImporting) R.string.configuration_importing else R.string.import_configuration),
+            text = stringResource(R.string.import_configuration),
             onClick = onImport,
             enabled = !isSaving && !isImporting,
             modifier = Modifier.heightIn(min = 48.dp),
+            busyLabel = if (isImporting) stringResource(R.string.configuration_importing) else null,
         )
     }
 }
@@ -641,6 +639,22 @@ private fun EmptyConfigurationsState(modifier: Modifier = Modifier) {
             style = AppUiTheme.textStyles.body,
             color = AppUiTheme.palette.muted,
         )
+    }
+}
+
+@Composable
+private fun PendingEditBannerSlot(
+    visible: Boolean,
+    outcomeUnknown: Boolean,
+    onRetrySave: () -> Unit,
+    onRecheck: () -> Unit,
+    onDiscard: () -> Unit,
+    bannerModifier: Modifier,
+) {
+    Box(Modifier.fillMaxWidth().animateLayoutSize()) {
+        if (visible) {
+            PendingEditBanner(outcomeUnknown, onRetrySave, onRecheck, onDiscard, bannerModifier)
+        }
     }
 }
 

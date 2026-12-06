@@ -39,11 +39,12 @@ internal fun ConfigurationAppRow(
     onRemove: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     isProcessing: Boolean = false,
+    actionsEnabled: Boolean = true,
 ) {
     AppListRow(
         title = row.label,
         subtitle = row.packageName.takeIf { LocalUserPreferences.current.showPackageNames },
-        onClick = onEdit,
+        onClick = onEdit.takeIf { actionsEnabled },
         modifier = modifier,
         leadingSize = 40.dp,
         leading = { iconModifier -> AppIcon(row.packageName, iconLoader, iconModifier) },
@@ -55,7 +56,7 @@ internal fun ConfigurationAppRow(
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onRemove != null) {
-                    AppIconButton(onClick = onRemove) {
+                    AppIconButton(onClick = onRemove, enabled = actionsEnabled) {
                         AppSymbolIcon(AppSymbol.Delete, stringResource(R.string.configuration_remove_entry))
                     }
                 } else {

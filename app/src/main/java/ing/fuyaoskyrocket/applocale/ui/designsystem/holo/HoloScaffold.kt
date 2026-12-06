@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
+import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAnimatedChromeHeight
 import ing.fuyaoskyrocket.applocale.ui.designsystem.rememberAppPaneChrome
 import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelNavigation
@@ -69,20 +71,24 @@ internal fun HoloScaffold(
             androidx.compose.foundation.layout.Spacer(
                 modifier = Modifier.fillMaxWidth().height(statusBarTop).background(Color.Black),
             )
-            KitKatChrome {
-            Box(Modifier.onSizeChanged { pane?.state?.reportTitle(pane.pane, it.height) }) { topBar() }
-            if (pane != null) {
-                androidx.compose.foundation.layout.Spacer(Modifier.height(with(density) {
-                    pane.state.contentGapPx(pane.pane, pane.navigationVisible).toDp()
-                }))
-            } else if (topLevelNavigation && !contextual && navigation != null) {
-                HoloTopTabs(
-                    currentDestination = navigation.currentDestination,
-                    onNavigate = navigation.navigate,
-                    onTabDoubleTap = navigation.onTabDoubleTap,
-                    destinations = navigation.destinations,
-                )
-            }
+            AppAnimatedChromeHeight(Modifier.zIndex(1f)) {
+                Column {
+                    KitKatChrome {
+                        Box(Modifier.onSizeChanged { pane?.state?.reportTitle(pane.pane, it.height) }) { topBar() }
+                        if (pane != null) {
+                            androidx.compose.foundation.layout.Spacer(Modifier.height(with(density) {
+                                pane.state.contentGapPx(pane.pane, pane.navigationVisible).toDp()
+                            }))
+                        } else if (topLevelNavigation && !contextual && navigation != null) {
+                            HoloTopTabs(
+                                currentDestination = navigation.currentDestination,
+                                onNavigate = navigation.navigate,
+                                onTabDoubleTap = navigation.onTabDoubleTap,
+                                destinations = navigation.destinations,
+                            )
+                        }
+                    }
+                }
             }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 content(PaddingValues(0.dp, 0.dp, 0.dp, 0.dp))

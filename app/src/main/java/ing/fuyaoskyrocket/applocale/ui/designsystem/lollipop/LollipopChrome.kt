@@ -21,7 +21,9 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAnimatedChromeHeight
 import ing.fuyaoskyrocket.applocale.ui.designsystem.rememberAppPaneChrome
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.*
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelNavigation
@@ -94,11 +96,15 @@ internal fun LollipopScaffold(modifier: Modifier = Modifier, topLevelNavigation:
     Box(modifier.fillMaxSize().background(containerColor)) {
         Column(Modifier.fillMaxSize().padding(horizontal)) {
             Spacer(Modifier.fillMaxWidth().height(top).background(colors.primaryDark))
-            Column(Modifier.shadow(if (pane == null) ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme.elevation.toolbar else 0.dp)) {
-                Box(Modifier.onSizeChanged { pane?.state?.reportTitle(pane.pane, it.height) }) { topBar() }
-                if (pane == null && topLevelNavigation && !contextual) LollipopTopTabs()
+            AppAnimatedChromeHeight(Modifier.zIndex(1f)) {
+                Column {
+                    Column(Modifier.shadow(if (pane == null) ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme.elevation.toolbar else 0.dp)) {
+                        Box(Modifier.onSizeChanged { pane?.state?.reportTitle(pane.pane, it.height) }) { topBar() }
+                        if (pane == null && topLevelNavigation && !contextual) LollipopTopTabs()
+                    }
+                    if (pane != null) Spacer(Modifier.height(with(density) { pane.state.contentGapPx(pane.pane, pane.navigationVisible).toDp() }))
+                }
             }
-            if (pane != null) Spacer(Modifier.height(with(density) { pane.state.contentGapPx(pane.pane, pane.navigationVisible).toDp() }))
             Box(Modifier.weight(1f).fillMaxWidth()) { content(PaddingValues(0.dp)) }
             Spacer(Modifier.fillMaxWidth().height(bottom).background(colors.primaryDark))
         }

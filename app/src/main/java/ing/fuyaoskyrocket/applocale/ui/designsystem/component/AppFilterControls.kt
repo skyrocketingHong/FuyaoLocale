@@ -20,6 +20,7 @@ data class AppFilterOption(
     val onClick: () -> Unit,
     val icon: ImageVector? = null,
     val state: String? = null,
+    val widthSample: String? = null,
 )
 
 @Composable
@@ -42,8 +43,14 @@ fun AppFilterControls(
         horizontalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.filterGap), verticalAlignment = Alignment.CenterVertically) {
         items(options.size, key = { options[it].key }) { index ->
             val item = options[index]
-            AppFilterChip(item.selected, item.onClick, item.label,
-                modifier = Modifier.semantics { item.state?.let { stateDescription = it } }, leadingIcon = item.icon)
+            AppFilterChip(
+                selected = item.selected,
+                onClick = item.onClick,
+                label = item.label,
+                modifier = Modifier.semantics { item.state?.let { stateDescription = it } },
+                leadingIcon = item.icon,
+                widthSample = item.widthSample,
+            )
         }
     }
 }

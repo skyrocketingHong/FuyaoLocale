@@ -26,6 +26,7 @@ internal val LocalEclairMenuDismiss = staticCompositionLocalOf<() -> Unit> { {} 
 @Composable
 internal fun EclairMenuCommand(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, symbol: ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol? = null,
+    labelModifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val dismissMenu = LocalEclairMenuDismiss.current
@@ -40,7 +41,7 @@ internal fun EclairMenuCommand(text: String, onClick: () -> Unit, modifier: Modi
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         if (symbol != null) EclairSymbolIcon(symbol, null)
-        BasicText(text, style = eclairTextStyle(14).copy(color = eclairColor(classicMenuTextResource, state)))
+        BasicText(text, modifier = labelModifier, style = eclairTextStyle(14).copy(color = eclairColor(classicMenuTextResource, state)))
     }
 }
 

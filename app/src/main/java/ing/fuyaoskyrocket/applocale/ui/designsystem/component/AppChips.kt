@@ -9,13 +9,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppMotion
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
@@ -35,12 +41,18 @@ fun AppFilterChip(
     label: String,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
+    widthSample: String? = null,
 ) {
     if (AppUiTheme.policy.controls == AppControlFamily.Material2) {
         androidx.compose.material.FilterChip(selected, onClick, modifier,
-            leadingIcon = leadingIcon?.let { icon -> { androidx.compose.material.Icon(icon, null, Modifier.size(18.dp)) } },
+            leadingIcon = leadingIcon?.let { icon ->
+                { androidx.compose.material.Icon(icon, null, Modifier.size(18.dp).drawFilterIndicator(selected)) }
+            },
             selectedIcon = null,
-        ) { androidx.compose.material.Text(label) }
+        ) {
+            val style = androidx.compose.material.LocalTextStyle.current.withTabularDigits(widthSample)
+            androidx.compose.material.Text(label, modifier = filterLabelWidth(widthSample, style), style = style)
+        }
         return
     }
     if (AppUiTheme.policy.controls == AppControlFamily.Lollipop) {
@@ -74,18 +86,23 @@ fun AppFilterChip(
             modifier = modifier,
             leadingIcon = leadingIcon,
             selected = selected,
+            showLeadingIcon = selected,
+            widthSample = widthSample,
         )
     } else {
         androidx.compose.material3.FilterChip(
             selected = selected,
             onClick = onClick,
-            label = { Text(label) },
+            label = {
+                val style = androidx.compose.material3.LocalTextStyle.current.withTabularDigits(widthSample)
+                Text(label, modifier = filterLabelWidth(widthSample, style), style = style)
+            },
             leadingIcon = if (leadingIcon != null) {
                 {
                     androidx.compose.material3.Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp).drawFilterIndicator(selected),
                     )
                 }
             } else {
@@ -155,6 +172,25 @@ fun AppAssistChip(
     }
 }
 
+private fun Modifier.drawFilterIndicator(visible: Boolean): Modifier = drawWithContent {
+    if (visible) drawContent()
+}
+
+private fun TextStyle.withTabularDigits(widthSample: String?): TextStyle =
+    if (widthSample == null) this else copy(fontFeatureSettings = "tnum")
+
+@Composable
+private fun filterLabelWidth(sample: String?, style: TextStyle): Modifier {
+    if (sample == null) return Modifier
+    val width = rememberTextMeasurer().measure(
+        text = AnnotatedString(sample),
+        style = style,
+        maxLines = 1,
+        softWrap = false,
+    ).size.width
+    return Modifier.widthIn(min = with(LocalDensity.current) { width.toDp() })
+}
+
 /** HyperOS-style chip: a small miuix button, primary colours while selected. */
 @Composable
 private fun MiuixChip(
@@ -163,6 +199,8 @@ private fun MiuixChip(
     modifier: Modifier,
     leadingIcon: ImageVector?,
     selected: Boolean,
+    showLeadingIcon: Boolean = true,
+    widthSample: String? = null,
 ) {
     // The raw miuix button swaps its colours on recomposition; only this branch
     // can be given explicit colours, so the selection crossfade lives here while
@@ -215,15 +253,17 @@ private fun MiuixChip(
             top.yukonga.miuix.kmp.basic.Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(16.dp).drawFilterIndicator(showLeadingIcon),
             )
             Spacer(modifier = Modifier.width(4.dp))
         }
+        val labelStyle = MiuixTheme.textStyles.body2.withTabularDigits(widthSample)
         top.yukonga.miuix.kmp.basic.Text(
             text = label,
             // miuix body2 is 14sp — the same chip label size the Material branch
             // renders through its own labelLarge.
-            style = MiuixTheme.textStyles.body2,
+            style = labelStyle,
+            modifier = filterLabelWidth(widthSample, labelStyle),
             maxLines = 1,
         )
     }

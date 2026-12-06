@@ -40,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -401,12 +402,20 @@ private fun SystemLanguagesList(
                         style = AppUiTheme.textStyles.itemTitle,
                         modifier = Modifier.semantics { heading() },
                     )
-                    AppText(
-                        text = stringResource(if (hasUnsavedChanges) R.string.system_languages_unsaved else R.string.system_languages_current_order),
-                        style = AppUiTheme.textStyles.metadata,
-                        color = if (hasUnsavedChanges) AppUiTheme.palette.accent else AppUiTheme.palette.muted,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                    Box(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                        AppText(
+                            text = stringResource(R.string.system_languages_current_order),
+                            style = AppUiTheme.textStyles.metadata,
+                            color = if (hasUnsavedChanges) Color.Transparent else AppUiTheme.palette.muted,
+                            modifier = if (hasUnsavedChanges) Modifier.clearAndSetSemantics {} else Modifier,
+                        )
+                        AppText(
+                            text = stringResource(R.string.system_languages_unsaved),
+                            style = AppUiTheme.textStyles.metadata,
+                            color = if (hasUnsavedChanges) AppUiTheme.palette.accent else Color.Transparent,
+                            modifier = if (hasUnsavedChanges) Modifier else Modifier.clearAndSetSemantics {},
+                        )
+                    }
                 }
             }
             // Non-touch moves resolve their neighbours from the latest draft so menu

@@ -4,14 +4,22 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle
@@ -152,40 +160,9 @@ fun AppButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    busyLabel: String? = null,
 ) {
-    when (AppUiTheme.policy.controls) {
-        AppControlFamily.Miuix -> top.yukonga.miuix.kmp.basic.Button(
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-            colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
-        ) {
-            top.yukonga.miuix.kmp.basic.Text(text = text)
-        }
-
-        AppControlFamily.Lollipop -> LollipopButton(text, onClick, modifier, enabled)
-
-        AppControlFamily.Eclair -> EclairButton(text, onClick, modifier, enabled)
-
-        AppControlFamily.Holo -> HoloButton(
-            text = text,
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-        )
-
-        AppControlFamily.Material2 -> androidx.compose.material.Button(onClick = onClick, modifier = modifier, enabled = enabled) { androidx.compose.material.Text(text) }
-
-        AppControlFamily.Material3 -> if (AppUiTheme.motion.feedback == ing.fuyaoskyrocket.applocale.ui.designsystem.TouchFeedback.ShapeMorph) {
-            ExpressiveButton(text, onClick, modifier, enabled, ExpressiveButtonKind.Filled)
-        } else androidx.compose.material3.Button(
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-        ) {
-            Text(text = text)
-        }
-    }
+    AppActionButton(text, onClick, modifier, enabled, busyLabel, outlined = false)
 }
 
 /** Filled tonal button; miuix maps it to the secondary filled colours, Holo to the standard button. */
@@ -241,47 +218,107 @@ fun AppOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    busyLabel: String? = null,
+) {
+    AppActionButton(text, onClick, modifier, enabled, busyLabel, outlined = true)
+}
+
+@Composable
+private fun AppActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    busyLabel: String?,
+    outlined: Boolean,
+) {
+    if (busyLabel == null) {
+        ThemeActionButton(text, onClick, modifier, enabled, outlined, labelModifier = Modifier)
+    } else {
+        Box(modifier, propagateMinConstraints = true) {
+            ThemeActionButton(
+                text = text,
+                onClick = onClick,
+                modifier = Modifier.semantics {
+                    stateDescription = busyLabel
+                    liveRegion = LiveRegionMode.Polite
+                },
+                enabled = false,
+                outlined = outlined,
+                // Keep the localized label's normal measurement and accessible name.
+                labelModifier = Modifier.drawWithContent {},
+            )
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                AppCircularProgressIndicator(
+                    Modifier.size(18.dp).clearAndSetSemantics {},
+                    strokeWidth = 2.dp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    outlined: Boolean,
+    labelModifier: Modifier,
 ) {
     when (AppUiTheme.policy.controls) {
-        AppControlFamily.Miuix -> top.yukonga.miuix.kmp.basic.Button(
-            onClick = onClick,
-            modifier = modifier.squircleBorder(
-                width = 1.dp,
-                color = MiuixTheme.colorScheme.dividerLine,
-                cornerRadius = top.yukonga.miuix.kmp.basic.ButtonDefaults.CornerRadius,
-            ),
-            enabled = enabled,
-            colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColors(
-                color = Color.Transparent,
-                disabledColor = Color.Transparent,
-                contentColor = MiuixTheme.colorScheme.onSurface,
-                disabledContentColor = MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-            ),
-        ) {
-            top.yukonga.miuix.kmp.basic.Text(text = text)
+        AppControlFamily.Miuix -> {
+            val colors = MiuixTheme.colorScheme
+            top.yukonga.miuix.kmp.basic.Button(
+                onClick = onClick,
+                modifier = if (outlined) modifier.squircleBorder(
+                    width = 1.dp,
+                    color = colors.dividerLine,
+                    cornerRadius = top.yukonga.miuix.kmp.basic.ButtonDefaults.CornerRadius,
+                ) else modifier,
+                enabled = enabled,
+                colors = if (outlined) top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColors(
+                    color = Color.Transparent,
+                    disabledColor = Color.Transparent,
+                    contentColor = colors.onSurface,
+                    disabledContentColor = colors.disabledOnSecondaryVariant,
+                ) else top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
+            ) {
+                top.yukonga.miuix.kmp.basic.Text(text, modifier = labelModifier)
+            }
         }
 
-        AppControlFamily.Lollipop -> LollipopButton(text, onClick, modifier, enabled)
+        AppControlFamily.Lollipop -> LollipopButton(text, onClick, modifier, enabled, labelModifier = labelModifier)
 
-        AppControlFamily.Eclair -> EclairButton(text, onClick, modifier, enabled)
+        AppControlFamily.Eclair -> EclairButton(text, onClick, modifier, enabled, labelModifier = labelModifier)
 
-        AppControlFamily.Holo -> HoloButton(
-            text = text,
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-        )
+        AppControlFamily.Holo -> HoloButton(text, onClick, modifier, enabled, labelModifier = labelModifier)
 
-        AppControlFamily.Material2 -> androidx.compose.material.OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled) { androidx.compose.material.Text(text) }
+        AppControlFamily.Material2 -> if (outlined) {
+            androidx.compose.material.OutlinedButton(onClick, modifier, enabled) {
+                androidx.compose.material.Text(text, modifier = labelModifier)
+            }
+        } else {
+            androidx.compose.material.Button(onClick, modifier, enabled) {
+                androidx.compose.material.Text(text, modifier = labelModifier)
+            }
+        }
 
         AppControlFamily.Material3 -> if (AppUiTheme.motion.feedback == ing.fuyaoskyrocket.applocale.ui.designsystem.TouchFeedback.ShapeMorph) {
-            ExpressiveButton(text, onClick, modifier, enabled, ExpressiveButtonKind.Outlined)
-        } else androidx.compose.material3.OutlinedButton(
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-        ) {
-            Text(text = text)
+            ExpressiveButton(
+                text, onClick, modifier, enabled,
+                if (outlined) ExpressiveButtonKind.Outlined else ExpressiveButtonKind.Filled,
+                labelModifier,
+            )
+        } else if (outlined) {
+            androidx.compose.material3.OutlinedButton(onClick, modifier, enabled) {
+                Text(text, modifier = labelModifier)
+            }
+        } else {
+            androidx.compose.material3.Button(onClick, modifier, enabled) {
+                Text(text, modifier = labelModifier)
+            }
         }
     }
 }

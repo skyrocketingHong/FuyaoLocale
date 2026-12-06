@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.collect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -34,6 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.ui.screen.pageHiltViewModel as hiltViewModel
 import ing.fuyaoskyrocket.applocale.ui.screen.collectPageUiState
@@ -45,6 +47,7 @@ import ing.fuyaoskyrocket.applocale.model.SavedLocaleConfiguration
 import ing.fuyaoskyrocket.applocale.ui.components.rememberSystemLocaleTag
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
+import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppCircularProgressIndicator
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownItem
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppFilledTonalButton
@@ -56,7 +59,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSnackbarHost
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTextButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackbarHostState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
@@ -127,7 +129,8 @@ fun ConfigurationDetailScreen(
             configuration = configuration,
             detailRows = uiState.detailRows
                 ?.takeIf { uiState.selectedConfigurationId == configurationId },
-            isComparing = uiState.isComparing,
+            isComparing = uiState.selectedConfigurationId != configurationId || uiState.isComparing,
+            comparisonFailed = uiState.selectedConfigurationId == configurationId && uiState.comparisonFailed,
             isApplying = uiState.applyingConfigurationId == configurationId,
             iconLoader = viewModel.appIconLoader,
             onApply = { viewModel.apply(configurationId) },
@@ -139,12 +142,11 @@ fun ConfigurationDetailScreen(
             isSavingDraft = uiState.isSavingDraft,
             // Editing opens the shared single-app chooser; rows stand down
             // while any command runs or a pending record is unresolved.
-            onEditApp = if (uiState.isEditBusy) null else ({ packageName ->
+            onEditApp = { packageName ->
                 editingPackage = packageName
-            }),
+            },
             editingPackageName = uiState.editingPackageName,
             editBusy = uiState.isEditBusy,
-            showRefreshAction = true,
             anchorPackage = anchorPackage,
             onAnchorConsumed = onAnchorConsumed,
             contentPadding = innerPadding,
@@ -193,6 +195,7 @@ internal fun SavedConfigurationDetailContent(
     configuration: SavedLocaleConfiguration?,
     detailRows: List<ConfigurationAppProjection>?,
     isComparing: Boolean,
+    comparisonFailed: Boolean,
     isApplying: Boolean,
     iconLoader: AppIconLoader,
     onApply: () -> Unit,
@@ -201,10 +204,9 @@ internal fun SavedConfigurationDetailContent(
     onRemoveEntry: (String) -> Unit,
     isDraftDirty: Boolean,
     isSavingDraft: Boolean,
-    onEditApp: ((packageName: String) -> Unit)?,
+    onEditApp: (packageName: String) -> Unit,
     editingPackageName: String?,
     editBusy: Boolean,
-    showRefreshAction: Boolean,
     anchorPackage: String?,
     onAnchorConsumed: () -> Unit,
     contentPadding: PaddingValues,
@@ -258,7 +260,7 @@ internal fun SavedConfigurationDetailContent(
         if (anchorApplied || anchorPackage == null || detailRows == null) return@LaunchedEffect
         val managed = detailRows.filter { it.isManaged }
         val headerItems = 1 + // summary
-            (if (managed.isNotEmpty() || isComparing) 1 else 0) // filter chips
+            (if (managed.isNotEmpty()) 1 else 0) // filter chips
         val index = headerItems + managed.indexOfFirst { it.packageName == anchorPackage }
         if (index >= headerItems) {
             listState.scrollToItem(index)
@@ -267,6 +269,7 @@ internal fun SavedConfigurationDetailContent(
         }
     }
 
+    val comparisonEditable = !isApplying && !editBusy && !isComparing && !comparisonFailed
     val managedRows = remember(detailRows) {
         detailRows.orEmpty().filter { it.isManaged }
     }
@@ -304,14 +307,16 @@ internal fun SavedConfigurationDetailContent(
                 configuration = configuration,
                 // A live edit or unresolved pending record stands the whole
                 // configuration's actions down, not just the edited row.
-                isApplying = isApplying || editBusy || isDraftDirty,
+                isApplying = isApplying,
+                editBusy = editBusy,
                 isDraftDirty = isDraftDirty,
-                isSavingDraft = isSavingDraft || editBusy,
+                isSavingDraft = isSavingDraft,
                 onSaveDraft = onSaveDraft,
                 isComparing = isComparing,
+                comparisonStale = comparisonFailed && detailRows != null,
+                refreshEnabled = !isComparing && !isApplying && !editBusy && (!isDraftDirty || comparisonFailed),
                 onApply = onApply,
                 onRefresh = onRefresh,
-                showRefreshAction = showRefreshAction,
                 onNavigateBack = onNavigateBack,
                 modifier = Modifier
                     .readableContentWidth()
@@ -319,7 +324,7 @@ internal fun SavedConfigurationDetailContent(
             )
         }
 
-        if (managedRows.isNotEmpty() || isComparing) {
+        if (managedRows.isNotEmpty() || (isComparing && detailRows == null)) {
             item(key = "filter_chips") {
                 ConfigurationFilterChipRow(
                     selected = detailFilter,
@@ -332,7 +337,7 @@ internal fun SavedConfigurationDetailContent(
         }
 
         when {
-            isComparing -> item(key = "loading") {
+            isComparing && detailRows == null -> item(key = "loading") {
                 Box(
                     modifier = Modifier
                         .readableContentWidth()
@@ -345,22 +350,14 @@ internal fun SavedConfigurationDetailContent(
             }
 
             detailRows == null -> item(key = "unavailable") {
-                Column(
+                AppText(
+                    text = stringResource(R.string.configuration_operation_failed),
+                    style = AppUiTheme.textStyles.body,
+                    color = AppUiTheme.palette.muted,
                     modifier = Modifier
                         .readableContentWidth()
                         .padding(horizontal = AppUiTheme.spacing.contentInset),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                ) {
-                    AppText(
-                        text = stringResource(R.string.configuration_operation_failed),
-                        style = AppUiTheme.textStyles.body,
-                        color = AppUiTheme.palette.muted,
-                    )
-                    AppTextButton(
-                        text = stringResource(R.string.refresh),
-                        onClick = onRefresh,
-                    )
-                }
+                )
             }
 
             visibleRows.isEmpty() -> item(key = "no_visible_rows") {
@@ -383,8 +380,9 @@ internal fun SavedConfigurationDetailContent(
                     row = row,
                     systemLocaleTag = systemLocaleTag,
                     iconLoader = iconLoader,
-                    onEdit = onEditApp?.let { edit -> { edit(row.packageName) } },
-                    onRemove = if (row.isManaged && !editBusy) ({ onRemoveEntry(row.packageName) }) else null,
+                    onEdit = { onEditApp(row.packageName) },
+                    onRemove = if (row.isManaged) ({ onRemoveEntry(row.packageName) }) else null,
+                    actionsEnabled = comparisonEditable,
                     isProcessing = editingPackageName == row.packageName,
                     modifier = Modifier
                         .readableContentWidth()
@@ -393,7 +391,7 @@ internal fun SavedConfigurationDetailContent(
             }
         }
 
-        if (!isComparing && detailRows != null) {
+        if (detailRows != null) {
             item(key = "others_header") {
                 OtherAppsHeader(
                     count = detailRows.count { !it.isManaged },
@@ -435,7 +433,8 @@ internal fun SavedConfigurationDetailContent(
                             row = row,
                             systemLocaleTag = systemLocaleTag,
                             iconLoader = iconLoader,
-                            onEdit = onEditApp?.let { edit -> { edit(row.packageName) } },
+                            onEdit = { onEditApp(row.packageName) },
+                            actionsEnabled = comparisonEditable,
                             isProcessing = editingPackageName == row.packageName,
                             modifier = Modifier
                                 .readableContentWidth()
@@ -448,18 +447,19 @@ internal fun SavedConfigurationDetailContent(
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ConfigurationSummaryHeader(
     configuration: SavedLocaleConfiguration,
     isApplying: Boolean,
+    editBusy: Boolean,
     isComparing: Boolean,
+    comparisonStale: Boolean,
+    refreshEnabled: Boolean,
     isDraftDirty: Boolean,
     isSavingDraft: Boolean,
     onSaveDraft: () -> Unit,
     onApply: () -> Unit,
     onRefresh: () -> Unit,
-    showRefreshAction: Boolean,
     onNavigateBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -479,46 +479,59 @@ private fun ConfigurationSummaryHeader(
             text = stringResource(R.string.configuration_app_count, configuration.appCount),
             style = AppUiTheme.textStyles.itemTitle,
         )
-        if (isDraftDirty) {
-            AppText(
-                text = stringResource(R.string.configuration_draft_scope),
-                style = AppUiTheme.textStyles.body,
-                color = AppUiTheme.palette.muted,
-            )
-            AppButton(
-                text = stringResource(R.string.configuration_save_as_new),
-                onClick = onSaveDraft,
-                enabled = !isSavingDraft && configuration.entries.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            )
-            if (configuration.entries.isEmpty()) {
-                AppText(stringResource(R.string.configuration_empty_draft), style = AppUiTheme.textStyles.body)
-            }
-        }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        Column(
+            modifier = Modifier.fillMaxWidth().animateLayoutSize(),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            if (!isDraftDirty) {
-                AppButton(
-                    text = stringResource(R.string.apply_configuration),
-                    onClick = onApply,
-                    enabled = !isApplying,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                )
-            }
-            if (showRefreshAction) {
-                AppIconButton(
-                    onClick = onRefresh,
-                    enabled = !isComparing && !isApplying,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    AppSymbolIcon(
-                        symbol = AppSymbol.Refresh,
-                        contentDescription = stringResource(R.string.refresh),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                Box(Modifier.weight(1f)) {
+                    AppButton(
+                        text = stringResource(
+                            if (isDraftDirty) R.string.configuration_save_as_new else R.string.apply_configuration,
+                        ),
+                        onClick = if (isDraftDirty) onSaveDraft else onApply,
+                        enabled = if (isDraftDirty) !isComparing && !editBusy && configuration.entries.isNotEmpty()
+                            else !isApplying && !editBusy && !isComparing,
+                        modifier = if (isDraftDirty) Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            else Modifier.heightIn(min = 48.dp),
+                        busyLabel = if (isDraftDirty && isSavingDraft) stringResource(R.string.configuration_saving) else null,
                     )
                 }
+                AppIconButton(
+                    onClick = onRefresh,
+                    enabled = refreshEnabled,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    if (isComparing) {
+                        AppCircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    } else {
+                        AppSymbolIcon(
+                            symbol = AppSymbol.Refresh,
+                            contentDescription = stringResource(R.string.refresh),
+                        )
+                    }
+                }
+            }
+            if (isDraftDirty) {
+                AppText(
+                    text = stringResource(R.string.configuration_draft_scope),
+                    style = AppUiTheme.textStyles.body,
+                    color = AppUiTheme.palette.muted,
+                )
+                if (configuration.entries.isEmpty()) {
+                    AppText(stringResource(R.string.configuration_empty_draft), style = AppUiTheme.textStyles.body)
+                }
+            }
+            if (comparisonStale) {
+                AppText(
+                    text = stringResource(R.string.configuration_comparison_stale),
+                    style = AppUiTheme.textStyles.body,
+                    color = AppUiTheme.palette.muted,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
         }
     }

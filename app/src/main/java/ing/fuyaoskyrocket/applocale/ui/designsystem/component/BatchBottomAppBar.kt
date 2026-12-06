@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -21,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
+import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppLinearProgressIndicator
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSurface
@@ -51,22 +53,29 @@ fun BatchBottomAppBar(
     interactive: Boolean = true,
     selectionActions: AppBatchSelectionActions? = null,
 ) {
-    if (AppUiTheme.policy.controls == AppControlFamily.Eclair) {
-        ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.EclairBatchPanel(
-            requireNotNull(selectionActions), hasSelection, isApplying, onClick, modifier, interactive,
-        )
-        return
+    val latestProgress by rememberUpdatedState(presentationProgress)
+    // Only the crossing invalidates input; drawing and layout read the full progress.
+    val presentationInteractive by remember {
+        derivedStateOf { latestProgress() >= 0.5f }
     }
+    val canInteract = interactive && presentationInteractive
     val presentationModifier = modifier.graphicsLayer {
         val progress = presentationProgress()
         alpha = progress
         translationY = PresentationSlideIn.toPx() * (1f - progress)
     }
+    if (AppUiTheme.policy.controls == AppControlFamily.Eclair) {
+        ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.EclairBatchPanel(
+            requireNotNull(selectionActions), hasSelection, isApplying, onClick, presentationModifier,
+            canInteract,
+        )
+        return
+    }
     if (AppUiTheme.policy.controls == AppControlFamily.Material2) {
         androidx.compose.material.Surface(modifier = presentationModifier,
             shape = androidx.compose.ui.graphics.RectangleShape,
             color = AppUiTheme.palette.surface, elevation = AppUiTheme.elevation.toolbar) {
-            BatchBarContent(hasSelection, isApplying, presentationProgress, interactive, onClick,
+            BatchBarContent(hasSelection, isApplying, canInteract, onClick,
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = AppSpacing.lg, vertical = AppSpacing.sm))
         }
     } else if (AppUiTheme.policy.controls == AppControlFamily.Miuix) {
@@ -74,8 +83,7 @@ fun BatchBottomAppBar(
             BatchBarContent(
                 hasSelection = hasSelection,
                 isApplying = isApplying,
-                presentationProgress = presentationProgress,
-                interactive = interactive,
+                interactive = canInteract,
                 onClick = onClick,
                 // Insets and paddings sit on the constant box rather than the
                 // button, so the container height is identical in every state.
@@ -90,8 +98,7 @@ fun BatchBottomAppBar(
             BatchBarContent(
                 hasSelection = hasSelection,
                 isApplying = isApplying,
-                presentationProgress = presentationProgress,
-                interactive = interactive,
+                interactive = canInteract,
                 onClick = onClick,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -118,21 +125,18 @@ private const val ApplyCrossFadeMillis = 120
 private fun BatchBarContent(
     hasSelection: Boolean,
     isApplying: Boolean,
-    presentationProgress: () -> Float,
     interactive: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val buttonWeight by animateFloatAsState(
-        targetValue = if (isApplying) 0f else 1f,
-        animationSpec = tween(ApplyCrossFadeMillis, easing = FastOutSlowInEasing),
-        label = "batchApplyCrossFade",
-    )
-    // Crossing-derived (not per-frame): flips once each way around half
-    // presentation, gating semantics and clicks for the half-hidden bar.
-    val presentationInteractive by remember {
-        derivedStateOf { presentationProgress() >= 0.5f }
-    }
+    val targetWeight = if (isApplying) 0f else 1f
+    val buttonWeight = if (LocalAppMotionEnabled.current) {
+        animateFloatAsState(
+            targetValue = targetWeight,
+            animationSpec = tween(ApplyCrossFadeMillis, easing = FastOutSlowInEasing),
+            label = "batchApplyCrossFade",
+        ).value
+    } else targetWeight
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
@@ -143,7 +147,7 @@ private fun BatchBarContent(
             // Inert but still measured while hidden, applying, or gated by the
             // dock hand-off: disabled semantics carry the state, no invisible
             // hit area and no keyboard activation.
-            enabled = hasSelection && interactive && !isApplying && presentationInteractive,
+            enabled = hasSelection && interactive && !isApplying,
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { alpha = buttonWeight },

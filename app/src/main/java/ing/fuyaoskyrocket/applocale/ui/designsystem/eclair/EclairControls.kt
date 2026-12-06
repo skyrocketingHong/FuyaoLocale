@@ -31,13 +31,19 @@ internal fun EclairDropdownButton(text: String, onClick: () -> Unit, modifier: M
 
 /** Original Widget.Button uses primary_text_light even in Theme (dark). */
 @Composable
-internal fun EclairButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+internal fun EclairButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    labelModifier: Modifier = Modifier,
+) {
     if (LocalEclairMenuContent.current) {
-        EclairMenuCommand(text, onClick, modifier, enabled)
+        EclairMenuCommand(text, onClick, modifier, enabled, labelModifier = labelModifier)
         return
     }
     EclairButtonFrame(onClick, modifier, enabled) { state ->
-        BasicText(text, style = eclairTextStyle(14).copy(
+        BasicText(text, modifier = labelModifier, style = eclairTextStyle(14).copy(
             color = eclairColor(R.color.eclair_primary_text_light, state), textAlign = TextAlign.Center,
         ))
     }

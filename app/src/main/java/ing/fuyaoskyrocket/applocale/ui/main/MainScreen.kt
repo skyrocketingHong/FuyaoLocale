@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterAltOff
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,11 +41,11 @@ import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
 import ing.fuyaoskyrocket.applocale.ui.components.AppResultsList
 import ing.fuyaoskyrocket.applocale.ui.components.SystemDialogWarn
 import ing.fuyaoskyrocket.applocale.ui.components.rememberSystemLocaleTag
+import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAnimatedChromeHeight
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listTopReserve
-import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalGlassNavigationBarVisibility
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelPageActive
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppCircularProgressIndicator
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppHomeTopAppBar
@@ -176,13 +175,6 @@ fun MainScreen(
         uiState.apps.filter { it.packageName in uiState.selectedPackages }
     }
     val hasSystemAppInSelection = selectedApps.any { it.isSystemApp }
-    // Selection mode hands the bottom edge to the batch bar; the floating glass tab
-    // bar must get out of the way while it is shown.
-    val glassNavigationBarVisibility = LocalGlassNavigationBarVisibility.current
-    DisposableEffect(glassNavigationBarVisibility, uiState.isSelectionMode, pageActive) {
-        glassNavigationBarVisibility?.isSuppressed = uiState.isSelectionMode && pageActive
-        onDispose { glassNavigationBarVisibility?.isSuppressed = false }
-    }
     val horizontalPagePadding = AppUiTheme.spacing.contentInset
     val openBatchFlow = {
         if (hasSystemAppInSelection) showSystemWarning = true else showBatchSheet = true
@@ -269,24 +261,26 @@ fun MainScreen(
                     state = if (showDirectory) lazyListState else placeholderListState,
                     header = {
                         Column {
-                            if (!uiState.isSelectionMode && !uiState.isSearchActive) {
-                                ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageIntro(
-                                    title = stringResource(R.string.navigation_home),
-                                    description = stringResource(R.string.about_feature_per_app_summary),
-                                    symbol = ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol.Menu,
-                                    modifier = Modifier
-                                        .padding(horizontal = horizontalPagePadding)
-                                        .padding(bottom = AppUiTheme.spacing.sectionGap),
-                                    actionsInSeparateColumn = true,
-                                    titleModifier = Modifier.homeSearchEndpoint(HomeSearchPart.Heading),
-                                ) {
-                                    androidx.compose.foundation.layout.Row {
-                                        AppHomePageActions(
-                                            showSystemApps = uiState.showSystemApps,
-                                            onOpenSearch = openSearch,
-                                            onRefresh = viewModel::refreshApps,
-                                            onToggleSystemApps = viewModel::toggleShowSystemApps,
-                                        )
+                            AppAnimatedChromeHeight {
+                                if (!uiState.isSelectionMode && !uiState.isSearchActive) {
+                                    ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageIntro(
+                                        title = stringResource(R.string.navigation_home),
+                                        description = stringResource(R.string.about_feature_per_app_summary),
+                                        symbol = ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol.Menu,
+                                        modifier = Modifier
+                                            .padding(horizontal = horizontalPagePadding)
+                                            .padding(bottom = AppUiTheme.spacing.sectionGap),
+                                        actionsInSeparateColumn = true,
+                                        titleModifier = Modifier.homeSearchEndpoint(HomeSearchPart.Heading),
+                                    ) {
+                                        androidx.compose.foundation.layout.Row {
+                                            AppHomePageActions(
+                                                showSystemApps = uiState.showSystemApps,
+                                                onOpenSearch = openSearch,
+                                                onRefresh = viewModel::refreshApps,
+                                                onToggleSystemApps = viewModel::toggleShowSystemApps,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -294,6 +288,7 @@ fun MainScreen(
                                 AppFilterBar(
                                     modifiedOnly = uiState.modifiedOnly,
                                     modifiedCount = uiState.modifiedCount,
+                                    appCount = uiState.apps.size,
                                     sortOption = uiState.sortOption,
                                     sortAscending = uiState.sortAscending,
                                     onToggleModifiedOnly = viewModel::toggleModifiedOnly,

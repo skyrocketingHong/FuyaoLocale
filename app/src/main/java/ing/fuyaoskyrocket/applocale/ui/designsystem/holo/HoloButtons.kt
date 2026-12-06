@@ -29,6 +29,7 @@ internal fun HoloButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    labelModifier: Modifier = Modifier,
 ) {
     val metrics = LocalHoloMetrics.current
     val textColors = LocalHoloTextColors.current
@@ -60,6 +61,7 @@ internal fun HoloButton(
     ) {
         HoloText(
             text = text,
+            modifier = labelModifier,
             style = androidx.compose.ui.text.TextStyle(
                 fontFamily = LocalHoloFontFamily.current,
                 fontSize = androidx.compose.ui.unit.TextUnit(

@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppPaneChrome
+import ing.fuyaoskyrocket.applocale.ui.designsystem.rememberAppChromeContentPadding
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.HomeSearchTransitionHost
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppListDetailRow
@@ -114,6 +115,7 @@ internal fun TopLevelPagerHost(
             },
             floatingActionButton = { chrome.get(activePage)?.floatingActionButton?.value?.invoke() },
         ) { padding ->
+            val contentPadding = rememberAppChromeContentPadding(padding)
             HorizontalPager(
                 state = state,
                 modifier = Modifier.fillMaxSize().clipToBounds(),
@@ -124,7 +126,7 @@ internal fun TopLevelPagerHost(
             ) { page ->
                 PagerPageLifecycle(active = page == activePage) {
                     CompositionLocalProvider(
-                        LocalPagerPageScaffold provides PagerPageScaffoldScope(page, chrome, padding),
+                        LocalPagerPageScaffold provides PagerPageScaffoldScope(page, chrome, contentPadding),
                         LocalTopLevelPageActive provides (page == activePage),
                         LocalPagerStateLifecycleOwner provides stateLifecycleOwner,
                     ) {
