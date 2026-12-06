@@ -2,8 +2,11 @@ package ing.fuyaoskyrocket.applocale.ui.languagepicker
 
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
@@ -18,29 +21,66 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppMotion
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalUserPreferences
+import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.DetailEasing
+import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.sharedTitleBounds
+
+private class GroupFocusRequest(val groupId: String)
+
+private class GroupTransitionLayer(
+    val layout: SharedTransitionScope,
+    val visibility: AnimatedVisibilityScope,
+    val spatialDuration: Int?,
+    val focusRequest: GroupFocusRequest?,
+)
+
+private val LocalGroupTransitionLayer = staticCompositionLocalOf<GroupTransitionLayer?> { null }
+
+@Composable
+internal fun Modifier.languageGroupTitle(groupId: String): Modifier {
+    val layer = LocalGroupTransitionLayer.current ?: return this
+    val duration = layer.spatialDuration ?: return this
+    return sharedTitleBounds(layer.layout, layer.visibility, groupId, duration)
+}
+
+@Composable
+internal fun Modifier.languageGroupFocus(groupId: String): Modifier {
+    val request = LocalGroupTransitionLayer.current?.focusRequest ?: return this
+    if (request.groupId != groupId) return this
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(request, focus) { focus.requestFocus() }
+    return focusRequester(focus)
+}
 
 /**
  * A language group is a child destination; search cancellation is not. The
- * [content] receives each layer's projected groupId plus whether that layer may
- * run business callbacks right now — during entry, exit, or a predictive seek
- * both layers stay non-interactive so clicks, pins and keyboard activation
- * cannot fire twice or hit the outgoing page.
+ * [content] receives the group's identity for that layer. The chosen layer
+ * handles input immediately, while an active predictive gesture owns input
+ * until it is committed or cancelled.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -54,14 +94,33 @@ fun LanguageGroupTransition(
     val transitionState = remember { SeekableTransitionState(groupId) }
     val transition = rememberTransition(transitionState, label = "Language group")
     var seeking by remember { mutableStateOf(false) }
-    val motion = LocalAppMotionEnabled.current && LocalUserPreferences.current.predictiveBackAnimations
+    var previousGroup by remember { mutableStateOf(groupId) }
+    var focusRequest by remember { mutableStateOf<GroupFocusRequest?>(null) }
+    val spatial = LocalAppMotionEnabled.current
+    val seekMotion = spatial && LocalUserPreferences.current.predictiveBackAnimations
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val duration = when {
+        keyboard -> 200
+        LocalConfiguration.current.screenWidthDp >= 600 -> 300
+        else -> 450
+    }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
 
     // Runs for a toolbar/selection return as well as forward navigation. On a
     // cancelled gesture the unchanged model animates back from the seek fraction.
-    LaunchedEffect(groupId, seeking, motion) {
+    LaunchedEffect(groupId, seeking, spatial) {
         if (!seeking) {
-            if (motion) transitionState.animateTo(groupId) else transitionState.snapTo(groupId)
+            if (previousGroup != groupId) {
+                focusRequest = if (keyboard) (groupId ?: previousGroup)?.let(::GroupFocusRequest) else null
+                previousGroup = groupId
+            }
+            if (spatial) transitionState.animateTo(groupId) else transitionState.snapTo(groupId)
+            if (focusRequest != null) {
+                // A snap does not wait for the new layer to attach its requester.
+                if (!spatial) withFrameNanos { }
+                withFrameNanos { }
+                focusRequest = null
+            }
         }
     }
     val imeVisible = WindowInsets.isImeVisible
@@ -74,7 +133,7 @@ fun LanguageGroupTransition(
         try {
             seeking = true
             events.collect { event ->
-                if (motion) transitionState.seekTo(event.progress.coerceIn(0f, 1f), targetState = null)
+                if (seekMotion) transitionState.seekTo(event.progress.coerceIn(0f, 1f), targetState = null)
             }
             if (latestGroupId == startGroupId) latestOnBack()
         } finally {
@@ -82,52 +141,49 @@ fun LanguageGroupTransition(
             seeking = false
         }
     }
-    transition.AnimatedContent(
-        modifier = modifier,
-        transitionSpec = {
-            if (!motion) {
-                EnterTransition.None togetherWith ExitTransition.None
-            } else {
-            val forward = targetState != null
-            val sign = if (forward) direction else -direction
-            (slideInHorizontally(tween(280, easing = AppMotion.StateEasing)) { sign * it / 5 } +
-                fadeIn(tween(220))) togetherWith
-                (slideOutHorizontally(tween(280, easing = AppMotion.StateEasing)) { -sign * it / 5 } +
-                    fadeOut(tween(180)))
-            }
-        },
-    ) { visibleGroup ->
-        // Every state must agree: comparing only isRunning would leave the
-        // outgoing page clickable on the frame where the model already moved
-        // but the animation has not started yet.
-        val settled = !seeking && !transition.isRunning &&
-            transition.currentState == groupId && transition.targetState == groupId
-        val interactive = settled && visibleGroup == groupId
-        val focusManager = LocalFocusManager.current
-        // Clear keyboard focus once per transition, not per frame, so Enter
-        // cannot activate a row that is already leaving the screen.
-        LaunchedEffect(interactive) {
-            if (!interactive) focusManager.clearFocus(force = true)
-        }
-        Box(
-            modifier = if (interactive) {
-                Modifier
-            } else {
-                // Pointer blocking ahead of the rows plus an emptied semantics
-                // subtree; the business callbacks stay gated as the last line.
-                Modifier
-                    .clearAndSetSemantics { }
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                event.changes.forEach { it.consume() }
-                            }
-                        }
-                    }
+    SharedTransitionLayout(modifier.clipToBounds()) {
+        val layout = this
+        transition.AnimatedContent(
+            transitionSpec = {
+                if (!spatial) {
+                    (EnterTransition.None togetherWith ExitTransition.None).using(null)
+                } else {
+                    val sign = if (targetState != null) direction else -direction
+                    val enter = slideInHorizontally(tween(duration, easing = DetailEasing)) { sign * it / 5 } +
+                        fadeIn(tween(duration / 2, delayMillis = duration / 2))
+                    val exit = slideOutHorizontally(tween(duration, easing = DetailEasing)) { -sign * it / 5 } +
+                        fadeOut(tween(duration * 3 / 10))
+                    (enter togetherWith exit).using(null)
+                }
             },
-        ) {
-            content(visibleGroup, interactive)
+        ) { visibleGroup ->
+            val interactive = !seeking && visibleGroup == groupId
+            val layer = GroupTransitionLayer(
+                layout = layout,
+                visibility = this,
+                spatialDuration = duration.takeIf { spatial },
+                focusRequest = focusRequest.takeIf { interactive },
+            )
+            CompositionLocalProvider(LocalGroupTransitionLayer provides layer) {
+                Box(
+                    modifier = if (interactive) Modifier else Modifier.blockLanguageGroupInput(),
+                ) {
+                    content(visibleGroup, interactive)
+                }
+            }
         }
     }
 }
+
+private fun Modifier.blockLanguageGroupInput(): Modifier = this
+    .focusProperties { canFocus = false }
+    .onPreviewKeyEvent { true }
+    .clearAndSetSemantics { }
+    .pointerInput(Unit) {
+        awaitEachGesture {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                event.changes.forEach { it.consume() }
+            }
+        }
+    }

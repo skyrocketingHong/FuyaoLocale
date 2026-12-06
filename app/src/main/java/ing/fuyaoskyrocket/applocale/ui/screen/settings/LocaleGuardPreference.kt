@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.service.LocaleGuardStatus
 import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
@@ -43,7 +46,7 @@ internal fun LocaleGuardPreference(showHeading: Boolean = true, viewModel: Local
     }
     AppSettingsRow(
         title = statusText,
-        modifier = Modifier.animateLayoutSize(),
+        modifier = Modifier.animateLayoutSize().semantics { liveRegion = LiveRegionMode.Polite },
         summary = if (preferences.targets.isEmpty()) {
             stringResource(R.string.locale_guard_no_targets)
         } else {

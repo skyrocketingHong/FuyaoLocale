@@ -12,17 +12,21 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -34,6 +38,10 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppearanceRequester
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppLocaleChoiceRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppModalBottomSheet
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSettingsRow
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.ChoiceSheetKeyboardFocus
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.ChoiceSheetOptionContentType
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.focusChoiceOnOpen
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.initialChoiceFocusKey
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 import java.util.Locale
 
@@ -47,7 +55,11 @@ fun AppLanguagePreference(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val inputMode = LocalInputModeManager.current
+    val keyboardFocus = remember { ChoiceSheetKeyboardFocus() }
+    val scope = rememberCoroutineScope()
     var showPicker by remember { mutableStateOf(false) }
+    var localeChangeRequested by remember { mutableStateOf(false) }
     // Read once at first display; refreshed again before the sheet opens and on
     // ON_RESUME so external changes (system Settings) reach the summary without
     // polling or per-recomposition reads.
@@ -72,8 +84,10 @@ fun AppLanguagePreference(
         // behind a closed window instead of a half-open one.
         if (!showPicker) return
         showPicker = false
+        if (option.localeTag == currentTag) return
         val requester = appearanceRequester
         if (requester != null) {
+            localeChangeRequested = true
             requester.requestAppLocale(option.localeTag)
         } else {
             currentTag = option.localeTag
@@ -91,10 +105,11 @@ fun AppLanguagePreference(
 
     AppSettingsRow(
         title = stringResource(R.string.app_language),
-        modifier = modifier,
+        modifier = modifier.focusRequester(keyboardFocus.trigger),
         summary = summary,
         onClick = {
             currentTag = readApplicationLocaleTag(context)
+            keyboardFocus.open(inputMode.inputMode)
             showPicker = true
         },
         trailing = { AppRowAffordance() },
@@ -104,6 +119,8 @@ fun AppLanguagePreference(
         visible = showPicker,
         onDismiss = { showPicker = false },
         onDismissFinished = {
+            keyboardFocus.close(scope, restore = !localeChangeRequested)
+            localeChangeRequested = false
             // Only now may the pending language fade-out begin.
             appearanceRequester?.confirmAppLocaleSheetClosed()
         },
@@ -113,6 +130,7 @@ fun AppLanguagePreference(
             options = options,
             selectedOption = selectedOption,
             systemLocaleTag = rememberSystemLocaleTag(),
+            focusOnOpen = showPicker && keyboardFocus.openedWithKeyboard,
             onOptionClick = { option -> applyOption(option) },
         )
     }
@@ -130,9 +148,13 @@ private fun AppLanguageSheetContent(
     options: List<AppLanguageOption>,
     selectedOption: AppLanguageOption?,
     systemLocaleTag: String,
+    focusOnOpen: Boolean,
     onOptionClick: (AppLanguageOption) -> Unit,
 ) {
+    val state = rememberLazyListState()
+    val firstChoice = initialChoiceFocusKey(state, focusOnOpen)
     LazyColumn(
+        state = state,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.7f),
@@ -144,8 +166,8 @@ private fun AppLanguageSheetContent(
     ) {
         itemsIndexed(
             items = options,
-            key = { _, option -> option.localeTag ?: "follow_system" },
-            contentType = { _, _ -> "locale" },
+            key = { _, option -> option.key },
+            contentType = { _, _ -> ChoiceSheetOptionContentType },
         ) { index, option ->
             val badgeTag = option.localeTag ?: systemLocaleTag
             AppLocaleChoiceRow(
@@ -164,6 +186,7 @@ private fun AppLanguageSheetContent(
                     )
                 },
                 modifier = Modifier
+                    .focusChoiceOnOpen(firstChoice == option.key)
                     .readableContentWidth()
                     .padding(horizontal = AppUiTheme.spacing.rowOuterInset),
             )
@@ -193,7 +216,9 @@ private fun appLanguageOptions(): List<AppLanguageOption> = listOf(
 private data class AppLanguageOption(
     val localeTag: String?,
     val label: String,
-)
+) {
+    val key: String get() = localeTag ?: "follow_system"
+}
 
 private fun readApplicationLocaleTag(context: Context): String? =
     context.getSystemService(LocaleManager::class.java)

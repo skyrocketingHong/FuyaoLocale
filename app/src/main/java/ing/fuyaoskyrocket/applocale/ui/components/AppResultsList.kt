@@ -1,11 +1,8 @@
 package ing.fuyaoskyrocket.applocale.ui.components
 
-import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,14 +17,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ing.fuyaoskyrocket.applocale.data.system.AppIconLoader
 import ing.fuyaoskyrocket.applocale.model.AppModel
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppVerticalScrollBar
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.animateListRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 
 /**
@@ -55,13 +50,6 @@ fun AppResultsList(
     emptyContent: (@Composable () -> Unit)? = null,
     animateResults: Boolean = true,
 ) {
-    val spatial = LocalAppMotionEnabled.current
-    val duration = when {
-        !spatial -> 150
-        LocalInputModeManager.current.inputMode == InputMode.Keyboard -> 110
-        LocalConfiguration.current.screenWidthDp >= 600 -> 150
-        else -> 220
-    }
     var hadResults by remember(state) { mutableStateOf(false) }
     // Read the previous layout once per result batch, before LazyColumn measures the new order.
     val previousViewport = remember(state, apps, animateResults) {
@@ -119,15 +107,9 @@ fun AppResultsList(
                     query = query,
                     modifier = Modifier
                         .then(
-                            if (animateResults) Modifier.animateItem(
-                                fadeInSpec = when {
-                                    previousViewport == null -> null
-                                    spatial -> tween(duration / 2, delayMillis = duration / 2)
-                                    else -> tween(150)
-                                },
-                                placementSpec = if (spatial && (previousViewport == null || app.packageName in previousViewport))
-                                    tween(duration, easing = EaseInOut) else null,
-                                fadeOutSpec = tween(if (spatial) duration * 3 / 10 else 150),
+                            if (animateResults) animateListRow(
+                                fadeIn = previousViewport != null,
+                                move = previousViewport == null || app.packageName in previousViewport,
                             ) else Modifier,
                         )
                         .readableContentWidth()

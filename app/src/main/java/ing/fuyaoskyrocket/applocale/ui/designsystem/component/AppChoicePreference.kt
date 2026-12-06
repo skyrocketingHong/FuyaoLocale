@@ -1,31 +1,38 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.appContinuousRow
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.appListDivider
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPreferenceCategory
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownButton
-import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.legacyControlState
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
+import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppearanceRequester
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 data class AppPreferenceOption<T : Any>(
     val value: T,
@@ -43,7 +50,10 @@ fun <T : Any> AppChoicePreference(
     onSelected: (T, FocusRequester) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val focus = remember { FocusRequester() }
+    val keyboardFocus = remember { ChoiceSheetKeyboardFocus() }
+    val inputMode = LocalInputModeManager.current
+    val scope = rememberCoroutineScope()
+    val appearanceOwnsRestore = LocalAppearanceRequester.current != null
     var visible by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<AppPreferenceOption<T>?>(null) }
     val continuousRows = AppUiTheme.policy.continuousLists
@@ -51,9 +61,10 @@ fun <T : Any> AppChoicePreference(
         title = title,
         summary = options.first { it.value == selected }.title,
         summaryMaxLines = Int.MAX_VALUE,
-        modifier = modifier.focusRequester(focus),
+        modifier = modifier.focusRequester(keyboardFocus.trigger),
         onClick = {
             pending = null
+            keyboardFocus.open(inputMode.inputMode)
             visible = true
         },
         trailing = if (continuousRows) null else {
@@ -72,14 +83,16 @@ fun <T : Any> AppChoicePreference(
         onDismiss = { visible = false },
         onDismissFinished = {
             // ASVS 2.3.1: close the outgoing window before committing the choice.
-            val choice = pending
+            val choice = pending?.takeIf { it.value != selected }
             pending = null
-            if (choice != null && choice.value != selected) {
-                onSelected(choice.value, focus)
-            }
+            keyboardFocus.close(scope, restore = choice == null || !appearanceOwnsRestore)
+            choice?.let { onSelected(it.value, keyboardFocus.trigger) }
         },
     ) {
+        val state = rememberLazyListState()
+        val firstChoice = initialChoiceFocusKey(state, visible && keyboardFocus.openedWithKeyboard)
         LazyColumn(
+            state = state,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.7f),
@@ -102,7 +115,7 @@ fun <T : Any> AppChoicePreference(
                         }
                     }
                 }
-                item(key = option.value, contentType = "choice") {
+                item(key = option.value, contentType = ChoiceSheetOptionContentType) {
                     AppLocaleChoiceRow(
                         title = option.title,
                         subtitle = option.summary,
@@ -115,12 +128,65 @@ fun <T : Any> AppChoicePreference(
                         },
                         titleMaxLines = Int.MAX_VALUE,
                         subtitleMaxLines = Int.MAX_VALUE,
-                        modifier = Modifier.padding(
-                            horizontal = if (continuousRows) 0.dp else AppLayout.localeRowOuterMargin,
-                        ),
+                        modifier = Modifier
+                            .focusChoiceOnOpen(firstChoice == option.value)
+                            .padding(horizontal = if (continuousRows) 0.dp else AppLayout.localeRowOuterMargin),
                     )
                 }
             }
         }
     }
+}
+
+internal const val ChoiceSheetOptionContentType = "choice"
+
+internal class ChoiceSheetKeyboardFocus {
+    val trigger = FocusRequester()
+    var openedWithKeyboard by mutableStateOf(false)
+        private set
+    private var opening = 0
+
+    fun open(inputMode: InputMode) {
+        opening++
+        openedWithKeyboard = inputMode == InputMode.Keyboard
+    }
+
+    fun close(scope: CoroutineScope, restore: Boolean) {
+        val restoreTrigger = restore && openedWithKeyboard
+        openedWithKeyboard = false
+        if (restoreTrigger) {
+            val closedOpening = opening
+            scope.launch {
+                // A native window may still be disposing in the finish callback.
+                withFrameNanos { }
+                if (opening == closedOpening) runCatching { trigger.requestFocus() }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun initialChoiceFocusKey(state: LazyListState, enabled: Boolean): Any? {
+    var key by remember(state, enabled) { mutableStateOf<Any?>(null) }
+    LaunchedEffect(state, enabled) {
+        if (enabled) {
+            key = snapshotFlow {
+                state.layoutInfo.visibleItemsInfo.firstOrNull {
+                    it.contentType == ChoiceSheetOptionContentType
+                }?.key
+            }.filterNotNull().first()
+        }
+    }
+    return key
+}
+
+@Composable
+internal fun Modifier.focusChoiceOnOpen(enabled: Boolean): Modifier {
+    if (!enabled) return this
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(requester) {
+        withFrameNanos { }
+        runCatching { requester.requestFocus() }
+    }
+    return focusRequester(requester)
 }

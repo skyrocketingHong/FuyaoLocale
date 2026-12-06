@@ -66,25 +66,33 @@ internal val DetailEasing = CubicBezierEasing(.32f, .72f, 0f, 1f)
 internal fun Modifier.appIdentity(packageName: String, title: Boolean): Modifier {
     val layout = LocalIdentityLayout.current ?: return this
     val route = LocalIdentityRoute.current ?: return this
+    val duration = LocalIdentityDuration.current
+    if (title) return sharedTitleBounds(layout, route, packageName to true, duration)
     return with(layout) {
-        val key = (if (!title) LocalDetailIcon.current else null) ?: rememberSharedContentState(packageName to title)
-        val duration = LocalIdentityDuration.current
+        val key = LocalDetailIcon.current ?: rememberSharedContentState(packageName to false)
         val bounds = BoundsTransform { _, _ -> tween(duration, easing = DetailEasing) }
-        if (title) {
-            sharedBounds(
-                sharedContentState = key,
-                animatedVisibilityScope = route,
-                enter = EnterTransition.None,
-                exit = ExitTransition.None,
-                boundsTransform = bounds,
-                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Fit, Alignment.CenterStart),
-            ).drawWithContent {
-                // Both layouts supply bounds; draw just the destination's measured glyphs.
-                if (!key.isMatchFound || !isTransitionActive || route.transition.targetState == EnterExitState.Visible) drawContent()
-            }
-        } else {
-            sharedElement(key, route, boundsTransform = bounds)
-        }
+        sharedElement(key, route, boundsTransform = bounds)
+    }
+}
+
+@Composable
+internal fun Modifier.sharedTitleBounds(
+    layout: SharedTransitionScope,
+    route: AnimatedVisibilityScope,
+    key: Any,
+    duration: Int,
+): Modifier = with(layout) {
+    val state = rememberSharedContentState(key)
+    sharedBounds(
+        sharedContentState = state,
+        animatedVisibilityScope = route,
+        enter = EnterTransition.None,
+        exit = ExitTransition.None,
+        boundsTransform = BoundsTransform { _, _ -> tween(duration, easing = DetailEasing) },
+        resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Fit, Alignment.CenterStart),
+    ).drawWithContent {
+        // Both layouts supply bounds; draw just the destination's measured glyphs.
+        if (!state.isMatchFound || !isTransitionActive || route.transition.targetState == EnterExitState.Visible) drawContent()
     }
 }
 

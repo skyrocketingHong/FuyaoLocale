@@ -2,6 +2,7 @@ package ing.fuyaoskyrocket.applocale.ui.languagepicker
 
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.*
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
@@ -25,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.model.LocaleGroup
 import ing.fuyaoskyrocket.applocale.model.LocaleOption
@@ -228,24 +231,30 @@ fun rememberLanguagePickerListStates(
     }
     LaunchedEffect(state.query) {
         if (state.query.isNotBlank()) {
-            searchState.scrollToItem(firstVisibleItemIndex)
+            searchState.scrollToStartIfNeeded(firstVisibleItemIndex)
         }
     }
     LaunchedEffect(state.selectedGroupId) {
         if (state.selectedGroupId != null) {
-            groupState.scrollToItem(firstVisibleItemIndex)
+            groupState.scrollToStartIfNeeded(firstVisibleItemIndex)
         }
     }
     LaunchedEffect(state.groupSortOption, state.groupSortAscending) {
-        directoryState.scrollToItem(firstVisibleItemIndex)
+        directoryState.scrollToStartIfNeeded(firstVisibleItemIndex)
     }
     LaunchedEffect(state.variantSortOption, state.variantSortAscending) {
-        searchState.scrollToItem(firstVisibleItemIndex)
-        groupState.scrollToItem(firstVisibleItemIndex)
+        searchState.scrollToStartIfNeeded(firstVisibleItemIndex)
+        groupState.scrollToStartIfNeeded(firstVisibleItemIndex)
     }
 
     return remember(directoryState, searchState, groupState) {
         LanguagePickerListStates(directoryState, searchState, groupState)
+    }
+}
+
+private suspend fun LazyListState.scrollToStartIfNeeded(index: Int) {
+    if (isScrollInProgress || firstVisibleItemIndex != index || firstVisibleItemScrollOffset != 0) {
+        scrollToItem(index)
     }
 }
 
@@ -360,7 +369,7 @@ fun LazyListScope.languagePickerItems(
         }
         items(
             items = unpinnedSystemLocales,
-            key = { "system_${it.languageTag}" },
+            key = { localeItemKey(it) },
             contentType = { "locale" },
         ) { locale ->
             LocaleOptionRow(
@@ -370,7 +379,7 @@ fun LazyListScope.languagePickerItems(
                 canPin = canPin,
                 onPinAction = { onAction(LocalePickerAction.PinClicked(locale)) },
                 onClick = { onSelectLocale(locale) },
-                modifier = rowModifier,
+                modifier = animateListRow(rowModifier),
             )
         }
     }
@@ -389,7 +398,7 @@ fun LazyListScope.languagePickerItems(
         LanguageGroupRow(
             group = group,
             onClick = { onAction(LocalePickerAction.GroupOpened(group.id)) },
-            modifier = rowModifier,
+            modifier = animateListRow(rowModifier),
         )
     }
 }
@@ -417,6 +426,11 @@ private fun LazyListScope.groupLocaleItems(
         ) {
             AppText(
                 text = group.localizedLanguage,
+                modifier = Modifier
+                    .languageGroupTitle(group.id)
+                    .languageGroupFocus(group.id)
+                    .focusable()
+                    .semantics { heading() },
                 style = AppUiTheme.textStyles.pageTitle,
             )
             AppText(
@@ -447,7 +461,7 @@ private fun LazyListScope.groupLocaleItems(
     } else {
         items(
             items = candidates,
-            key = { "region_${it.languageTag}" },
+            key = { localeItemKey(it) },
             contentType = { "locale" },
         ) { locale ->
             val isPinned = locale.languageTag in pinnedTags
@@ -466,7 +480,7 @@ private fun LazyListScope.groupLocaleItems(
                     )
                 },
                 onClick = { onSelectLocale(locale) },
-                modifier = rowModifier,
+                modifier = animateListRow(rowModifier),
             )
         }
     }
@@ -516,7 +530,7 @@ private fun LazyListScope.searchResultItems(
     } else {
         items(
             items = results,
-            key = { "search_${it.languageTag}" },
+            key = { localeItemKey(it) },
             contentType = { "locale" },
         ) { locale ->
             val isPinned = locale.languageTag in pinnedTags
@@ -535,11 +549,13 @@ private fun LazyListScope.searchResultItems(
                     )
                 },
                 onClick = { onSelectLocale(locale) },
-                modifier = rowModifier,
+                modifier = animateListRow(rowModifier),
             )
         }
     }
 }
+
+private fun localeItemKey(locale: LocaleOption): String = "locale_${locale.languageTag}"
 
 /**
  * The language directory's single-row sort chips (round-5 019-A2): the same
@@ -662,7 +678,8 @@ private fun SectionHeader(text: String, modifier: Modifier = Modifier) = AppSect
 
 @Composable
 private fun LanguageGroupRow(group: LocaleGroup, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    AppListRow(title = group.localizedLanguage, subtitle = group.supportingLabel(), onClick = onClick, modifier = modifier,
+    AppListRow(title = group.localizedLanguage, subtitle = group.supportingLabel(), onClick = onClick,
+        modifier = modifier.languageGroupFocus(group.id), titleModifier = Modifier.languageGroupTitle(group.id),
         leading = { LocaleBadge(group.id, preferRegion = false, modifier = it) }, leadingSize = AppLayout.localeBadgeSize,
         trailing = { AppRowAffordance() })
 }

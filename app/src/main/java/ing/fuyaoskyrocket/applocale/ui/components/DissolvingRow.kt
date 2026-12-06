@@ -34,7 +34,12 @@ import kotlinx.coroutines.CancellationException
 
 /** A retained presentation of an already-removed UI row; never capture a photo viewport. */
 @Composable
-internal fun DissolvingRow(removed: Boolean, onFinished: () -> Unit, content: @Composable () -> Unit) {
+internal fun DissolvingRow(
+    removed: Boolean,
+    onFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     val layer = rememberGraphicsLayer()
     val density = LocalDensity.current
     val reverse = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -74,12 +79,12 @@ internal fun DissolvingRow(removed: Boolean, onFinished: () -> Unit, content: @C
     }
 
     if (!removed) {
-        Box(Modifier.onSizeChanged { measured = it }.drawWithContent {
+        Box(modifier.onSizeChanged { measured = it }.drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             drawLayer(layer)
         }) { content() }
     } else {
-        Box(Modifier.size(with(density) { measured.width.toDp() }, with(density) { measured.height.toDp() })
+        Box(modifier.size(with(density) { measured.width.toDp() }, with(density) { measured.height.toDp() })
             .clearAndSetSemantics { }) {
             Canvas(Modifier.matchParentSize()) {
                 val image = snapshot
