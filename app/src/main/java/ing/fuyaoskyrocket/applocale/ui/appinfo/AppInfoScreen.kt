@@ -113,7 +113,6 @@ fun AppInfoScreen(
         topBar = {
             AppDetailTopBar(
                 state = appInfoState,
-                showNavigationBar = (appInfoState.isLoading && initialIdentity == null) || pickerState.isInGroup,
                 searchExpanded = searchExpanded,
                 query = pickerState.query,
                 onBack = handleTopBarBack,
@@ -150,11 +149,6 @@ fun AppInfoScreen(
             onPickerAction = viewModel::onPickerAction,
             onResetLocale = { viewModel.onResetLocale() },
             searchActive = searchActive,
-            onBack = handleTopBarBack,
-            onOpenSearch = { searchExpanded = true },
-            onOpen = openApp,
-            onForceStop = { viewModel.forceStop() },
-            onSettings = openSettings,
             onSelectLocale = { option ->
                 // Business write first, then the search presentation collapses
                 // (query, focus, IME), and only then the return-to-directory move.

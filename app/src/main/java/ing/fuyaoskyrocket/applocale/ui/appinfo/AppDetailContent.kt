@@ -35,11 +35,6 @@ fun AppDetailContent(
     onResetLocale: () -> Unit,
     onSelectLocale: (LocaleOption) -> Unit,
     searchActive: Boolean,
-    onBack: () -> Unit,
-    onOpenSearch: () -> Unit,
-    onOpen: () -> Unit,
-    onForceStop: () -> Unit,
-    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     backEnabled: Boolean = true,
@@ -71,7 +66,7 @@ fun AppDetailContent(
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (!searchActive && !pickerState.isInGroup && !visibleState.isInGroup) {
+            if (!searchActive && !visibleState.isInGroup) {
                 item(key = "header", contentType = "identity") {
                     AppIdentityHeader(
                         packageName = appInfoState.packageName,
@@ -80,11 +75,6 @@ fun AppDetailContent(
                         systemLocaleTag = systemLocaleTag,
                         iconLoader = iconLoader,
                         currentLocaleName = currentLocaleName,
-                        onBack = { if (interactive) onBack() },
-                        actions = {
-                            AppDetailActions(appInfoState.packageName, interactive && !appInfoState.isLoading,
-                                onOpenSearch, onOpen, onForceStop, onSettings)
-                        },
                         modifier = Modifier
                             .readableContentWidth()
                             .padding(horizontal = contentInset)

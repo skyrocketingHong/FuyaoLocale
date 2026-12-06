@@ -15,13 +15,13 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSearchableTopAp
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppToolbarIconButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
+import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.LocalIdentityRoute
+import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.focusOnRouteEntry
 
 /** Search remains composed so opening it can request focus from the same owner. */
 @Composable
 fun AppDetailTopBar(
     state: AppInfoUiState,
-    showNavigationBar: Boolean,
     searchExpanded: Boolean,
     query: String,
     onBack: () -> Unit,
@@ -41,21 +41,26 @@ fun AppDetailTopBar(
         searchLabel = stringResource(R.string.search_languages),
         modifier = modifier,
     ) {
-        if (showNavigationBar) AppTopAppBar(
+        AppTopAppBar(
             title = stringResource(R.string.app_language),
             modifier = modifier,
             navigationIcon = {
-                AppToolbarIconButton(AppSymbol.Back, stringResource(R.string.back), onBack)
+                AppToolbarIconButton(
+                    AppSymbol.Back,
+                    stringResource(R.string.back),
+                    onBack,
+                    modifier = Modifier.focusOnRouteEntry(LocalIdentityRoute.current != null),
+                )
             },
             actions = {
                 AppDetailActions(state.packageName, !state.isLoading, onOpenSearch, onOpen, onForceStop, onSettings)
             },
-        ) else AppPageHeaderInset()
+        )
     }
 }
 
 @Composable
-internal fun AppDetailActions(
+private fun AppDetailActions(
     packageName: String,
     enabled: Boolean,
     onOpenSearch: () -> Unit,
