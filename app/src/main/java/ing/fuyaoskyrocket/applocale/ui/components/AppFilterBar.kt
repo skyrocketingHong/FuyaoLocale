@@ -26,6 +26,8 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolVector
 @Composable
 fun AppFilterBar(
     modifiedOnly: Boolean,
+    showSystemApps: Boolean,
+    onToggleSystemApps: () -> Unit,
     modifiedCount: Int,
     appCount: Int,
     sortOption: AppListSortOption?,
@@ -41,6 +43,7 @@ fun AppFilterBar(
     val descending = stringResource(R.string.sort_direction_descending)
     val modifiedLabel = stringResource(R.string.modified_count, modifiedCount)
     val modifiedLabelWidthSample = stringResource(R.string.modified_count, maxOf(appCount, modifiedCount))
+    val systemLabel = stringResource(R.string.show_system_apps)
     val sortLabels = AppListSortOption.entries.associateWith { stringResource(it.labelRes()) }
     val current = sortOption?.let { sortLabels.getValue(it) + " · " + if (sortAscending) ascending else descending } ?: none
     AppFilterControls(
@@ -50,6 +53,8 @@ fun AppFilterBar(
         options = listOf(
             AppFilterOption("modified", modifiedLabel, modifiedOnly, onToggleModifiedOnly,
                 icon = AppSymbolVector(AppSymbol.Check), widthSample = modifiedLabelWidthSample),
+            AppFilterOption("system", systemLabel, showSystemApps, onToggleSystemApps,
+                icon = AppSymbolVector(AppSymbol.Check)),
         ) + AppListSortOption.entries.map { option ->
             val selected = sortOption == option
             AppFilterOption(option.name, sortLabels.getValue(option), selected, { onCycleSortOption(option) },
@@ -58,6 +63,7 @@ fun AppFilterBar(
         },
         menuItems = if (onSetSort == null) emptyList() else buildList {
             add(AppDropdownItem(modifiedLabel, modifiedOnly, onClick = onToggleModifiedOnly))
+            add(AppDropdownItem(systemLabel, showSystemApps, onClick = onToggleSystemApps))
             add(AppDropdownItem(none, sortOption == null, onClick = { onSetSort(null, true) }))
             AppListSortOption.entries.forEach { option ->
                 add(AppDropdownItem(sortLabels.getValue(option), sortOption == option && sortAscending, onClick = { onSetSort(option, true) }))

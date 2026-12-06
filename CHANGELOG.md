@@ -14,7 +14,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Improved
 
-- Organized Settings into six categories with dedicated option pages and a two-pane layout on wide windows; aligned page introductions, forms and modern spacing with FuyaoPhotos Android.
+- Moved About into Settings and simplified page headings and repeated actions. Settings uses a two-pane layout on wide windows.
+- Improved continuity when switching tabs, opening language groups, and reordering filtered language or configuration rows. Keyboard focus follows supported settings and selection dialogs.
+- Placed the system-app toggle alongside app filters and exposed export and delete in the configuration row menu.
 - Configuration details open in the differences view by default and retain the same draft when a wide window narrows.
 - Quick Settings opens the foreground app's language page directly.
 - Configuration file transfer uses IntentX's bounded document reader and staged export snapshot. LibChecker's package observer triggers earlier language checks while the app process is running.

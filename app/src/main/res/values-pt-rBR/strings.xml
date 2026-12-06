@@ -132,6 +132,7 @@
     <string name="saved_configuration">Configuração salva</string>
     <string name="configuration_saved_at">Salva em %1$s</string>
     <string name="configuration_app_count">%1$d apps</string>
+    <string name="export_configuration">Exportar configuração</string>
     <string name="delete_configuration">Excluir configuração</string>
     <string name="no_saved_configurations">Nenhuma configuração salva</string>
     <string name="no_saved_configurations_description">Salve aqui os apps modificados para revisar as diferenças e restaurar as mesmas definições quando necessário.</string>
@@ -313,7 +314,7 @@
     <string name="settings_navigation_description">Defina gestos e a página exibida ao abrir o app.</string>
     <string name="configurations_overview_description">Salve e reutilize os idiomas dos apps. Confira diferenças e salve alterações como novas configurações.</string>
     <string name="about_requirements">Requisitos</string>
-    <string name="system_languages_reorder_hint">Toque e segure para arrastar. Toque na alça para mover ou remover um idioma. Puxe para baixo para atualizar.</string>
+    <string name="system_languages_reorder_hint">Toque e segure para arrastar. Toque na alça para mover ou remover um idioma.</string>
     <string name="system_languages_current_order">O primeiro idioma é a preferência principal.</string>
     <string name="configuration_saving">Salvando…</string>
     <string name="configuration_importing">Importando…</string>

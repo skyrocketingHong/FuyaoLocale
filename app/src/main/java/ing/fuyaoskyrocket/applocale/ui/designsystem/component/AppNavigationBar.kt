@@ -10,12 +10,10 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks as FilledBookmarks
 import androidx.compose.material.icons.filled.Settings as FilledSettings
-import androidx.compose.material.icons.filled.Info as FilledInfo
 import androidx.compose.material.icons.filled.Language as FilledLanguage
 import androidx.compose.material.icons.filled.Translate as FilledTranslate
 import androidx.compose.material.icons.outlined.Bookmarks as OutlinedBookmarks
 import androidx.compose.material.icons.outlined.Settings as OutlinedSettings
-import androidx.compose.material.icons.outlined.Info as OutlinedInfo
 import androidx.compose.material.icons.outlined.Language as OutlinedLanguage
 import androidx.compose.material.icons.outlined.Translate as OutlinedTranslate
 import androidx.compose.material3.Icon
@@ -72,7 +70,6 @@ import top.yukonga.miuix.kmp.basic.NavigationRail as MiuixNavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem as MiuixNavigationRailItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Info
 import top.yukonga.miuix.kmp.icon.extended.Folder
 import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.icon.extended.Translate
@@ -88,7 +85,6 @@ private fun appNavigationItems(
     onSystemLanguagesClick: () -> Unit,
     onConfigurationsClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onAboutClick: () -> Unit,
 ): List<AppNavigationItem> = listOf(
     AppNavigationItem(
         destination = AppNavigationDestination.Home,
@@ -110,11 +106,6 @@ private fun appNavigationItems(
         labelRes = R.string.settings_category,
         onClick = onSettingsClick,
     ),
-    AppNavigationItem(
-        destination = AppNavigationDestination.About,
-        labelRes = R.string.about,
-        onClick = onAboutClick,
-    ),
 )
 
 /**
@@ -130,7 +121,6 @@ private fun AppNavigationItem.icon(selected: Boolean): ImageVector =
             AppNavigationDestination.SystemLanguages -> MiuixIcons.Regular.Translate
             AppNavigationDestination.Configurations -> MiuixIcons.Regular.Folder
             AppNavigationDestination.Settings -> MiuixIcons.Regular.Settings
-            AppNavigationDestination.About -> MiuixIcons.Regular.Info
         }
     } else {
         when (destination) {
@@ -142,8 +132,6 @@ private fun AppNavigationItem.icon(selected: Boolean): ImageVector =
                 if (selected) Icons.Filled.FilledBookmarks else Icons.Outlined.OutlinedBookmarks
             AppNavigationDestination.Settings ->
                 if (selected) Icons.Filled.FilledSettings else Icons.Outlined.OutlinedSettings
-            AppNavigationDestination.About ->
-                if (selected) Icons.Filled.FilledInfo else Icons.Outlined.OutlinedInfo
         }
     }
 
@@ -189,7 +177,6 @@ fun AppNavigationBar(
     onSystemLanguagesClick: () -> Unit,
     onConfigurationsClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onTabDoubleTap: (AppNavigationDestination) -> Unit = {},
@@ -202,7 +189,6 @@ fun AppNavigationBar(
         onSystemLanguagesClick = onSystemLanguagesClick,
         onConfigurationsClick = onConfigurationsClick,
         onSettingsClick = onSettingsClick,
-        onAboutClick = onAboutClick,
     )
     val effectiveEnabled = enabled &&
         (LocalGlassNavigationBarVisibility.current?.canInteract ?: true)
@@ -418,7 +404,6 @@ fun AppNavigationRail(
     onSystemLanguagesClick: () -> Unit,
     onConfigurationsClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
     onTabDoubleTap: (AppNavigationDestination) -> Unit = {},
 ) {
@@ -450,7 +435,6 @@ fun AppNavigationRail(
         onSystemLanguagesClick = onSystemLanguagesClick,
         onConfigurationsClick = onConfigurationsClick,
         onSettingsClick = onSettingsClick,
-        onAboutClick = onAboutClick,
     )
     if (AppUiTheme.policy.controls == AppControlFamily.Material2) {
         androidx.compose.material.NavigationRail(

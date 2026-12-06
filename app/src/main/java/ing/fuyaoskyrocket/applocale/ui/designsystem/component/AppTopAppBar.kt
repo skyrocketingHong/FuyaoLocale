@@ -477,16 +477,12 @@ private fun SearchToolbarClearAction(query: String, onQueryChange: (String) -> U
     )
 }
 
-/**
- * Page-card actions preserve the native search, refresh and system-app controls.
- * Menu rows close before running their action.
- */
+/** Search and the explicit refresh fallback for themes without pull-to-refresh. */
 @Composable
 fun AppHomePageActions(
-    showSystemApps: Boolean,
     onOpenSearch: () -> Unit,
     onRefresh: () -> Unit,
-    onToggleSystemApps: () -> Unit,
+    refreshEnabled: Boolean,
 ) {
     AppToolbarIconButton(
         symbol = AppSymbol.Search,
@@ -494,50 +490,12 @@ fun AppHomePageActions(
         onClick = onOpenSearch,
         modifier = Modifier.homeSearchEndpoint(HomeSearchPart.Button),
     )
-    if (AppUiTheme.policy.controls == AppControlFamily.Holo
-    ) {
-        // Holo keeps refresh as a visible action bar action (round-9 C16);
-        // the system-apps toggle lives behind the overflow.
+    if (!supportsPullToRefresh()) {
         AppToolbarIconButton(
             symbol = AppSymbol.Refresh,
             contentDescription = stringResource(R.string.refresh),
             onClick = onRefresh,
-        )
-    }
-    Box {
-        var menuExpanded by remember { mutableStateOf(false) }
-        AppToolbarIconButton(
-            symbol = AppSymbol.Menu,
-            contentDescription = stringResource(R.string.more_actions),
-            onClick = { menuExpanded = true },
-        )
-        val isHolo = AppUiTheme.policy.controls == AppControlFamily.Holo
-        AppDropdownMenu(
-            expanded = menuExpanded,
-            onDismiss = { menuExpanded = false },
-            items = buildList {
-                if (!isHolo) {
-                    add(
-                        AppDropdownItem(
-                            text = stringResource(R.string.refresh),
-                            onClick = {
-                                menuExpanded = false
-                                onRefresh()
-                            },
-                        ),
-                    )
-                }
-                add(
-                    AppDropdownItem(
-                        text = stringResource(R.string.show_system_apps),
-                        selected = showSystemApps,
-                        onClick = {
-                            menuExpanded = false
-                            onToggleSystemApps()
-                        },
-                    ),
-                )
-            },
+            enabled = refreshEnabled,
         )
     }
 }

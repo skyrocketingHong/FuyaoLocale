@@ -55,7 +55,7 @@ AppThemeProvider 是唯一生产分发入口，各原生主题通过 AppUiThemeV
 | Snackbar / Feedback | AppSnackbarHostState / AppSnackbarHost；原生 M2/M3/miuix 或年代队列 |
 | ProgressIndicator | AppCircularProgressIndicator、AppLinearProgressIndicator；原年代资源或原生进度/Expressive 组件 |
 
-AppListDetailLayout 只接收列表与详情内容槽，负责对齐主从栏位和共享标签；页面模型与业务动作留在功能层。AppInfoSection 保留关于页连续分节；AppDragSurface 只负责拖动副本的外观，排序状态、坐标、尺寸、草稿仍由系统语言页持有。
+AppListDetailLayout 只接收列表与详情内容槽，负责对齐主从栏位和共享标签；页面模型与业务动作留在功能层。AppInfoSection 承载设置中「关于」的连续分节；AppDragSurface 只负责拖动副本的外观，排序状态、坐标、尺寸、草稿仍由系统语言页持有。
 
 应用、配置、语言行提供文字、图标和回调给通用行组件。排序同时提供循环切换动作与直接选择动作，设计系统决定显示为 chips 或菜单。刷新仍通过现有回调执行，传统窗口的工具栏提供可见入口，支持下拉的后端保留原生刷新。
 
@@ -81,6 +81,8 @@ AppListDetailLayout 只接收列表与详情内容槽，负责对齐主从栏位
 设置行将真实回调交给滑块，并清除子控件的重复无障碍入口和焦点；整行仍可点按。M2 与 miuix 沿用原生拖动，Lollipop 沿用年代后端的拖动；Holo 与 M3 共用连续位置/释放提交/取消复位机制。Holo 按文字与 9-patch padding 测量，并用相同边界绘制滑块。当前 AndroidX Material 3 1.5.0-alpha27 的 Switch 源码仍标注待补 Swipeable，本应用使用其 52×32dp 轨道、状态颜色和 MotionScheme，补充连续拖动。
 
 页边距以 AppUiTheme.spacing.contentInset 为准：经典 Android 15dp、Honeycomb 6dp、Holo 8dp、Material 系列与 miuix 16dp。普通行外距与内部边距之和等于内容边界；分类标题和关于正文使用同一来源。弹窗保留各自窗口的内距，不把背景 9-patch 与页面外距重复相加。
+
+常态根页通过 `AppPageHeading` 承载标题及必要操作。应用详情由一条常驻工具栏管理返回、搜索和应用操作，正文只呈现真实身份、当前语言和目录。四个主页面共用现有分页，关于沿用设置分类目的地。
 
 ## 6. 相邻轮廓与圆角
 

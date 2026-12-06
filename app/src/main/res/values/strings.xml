@@ -152,6 +152,7 @@
     <string name="saved_configuration">Saved configuration</string>
     <string name="configuration_saved_at">Saved %1$s</string>
     <string name="configuration_app_count">%1$d apps</string>
+    <string name="export_configuration">Export configuration</string>
     <string name="delete_configuration">Delete configuration</string>
     <string name="no_saved_configurations">No saved configurations</string>
     <string name="no_saved_configurations_description">Save the current modified apps here, then review and restore the same set when needed.</string>
@@ -345,7 +346,7 @@
     <string name="settings_navigation_description">Set page gestures and choose where the app opens.</string>
     <string name="configurations_overview_description">Save and reuse app languages. Review differences and save edited configurations as new copies.</string>
     <string name="about_requirements">Requirements</string>
-    <string name="system_languages_reorder_hint">Long-press to drag. Tap the handle to move or remove a language. Pull down to refresh.</string>
+    <string name="system_languages_reorder_hint">Long-press to drag. Tap the handle to move or remove a language.</string>
     <string name="system_languages_current_order">The first language is the primary preference.</string>
     <string name="configuration_saving">Saving…</string>
     <string name="configuration_importing">Importing…</string>

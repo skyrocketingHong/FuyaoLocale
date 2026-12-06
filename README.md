@@ -70,7 +70,7 @@ The available locale catalog follows the Android runtime on the device. A future
 - Edit languages or remove entries in a draft, then save a new configuration while preserving the original. Unsaved changes require a save or discard decision before leaving; editing a draft does not write app languages.
 - Apply, refresh, or delete a saved configuration.
 - Import and export the app's portable JSON configuration format through Android's standard system file picker.
-- Long-press a saved configuration to export it with the standard `CreateDocument` flow.
+- Export a saved configuration from its action menu or by long-pressing the row. Both open Android’s document picker.
 - Use a dedicated detail route on compact screens and a list-detail layout on expanded screens.
 
 ### Interface themes and adaptive behavior
@@ -79,10 +79,10 @@ The available locale catalog follows the Android runtime on the device. A future
 - Material uses fixed primary colors, paper shadows, and first-generation ripples. Material Rounded uses native Material 2 with neutral surfaces and a fixed blue accent; Material You uses wallpaper colors and standard Material 3. Expressive adds spring motion, emphasized type, morphing buttons, loading indicators, and short navigation. See [Material generations](docs/android-themes/MATERIAL_GENERATIONS.md).
 - Independent light, dark, and system display modes. Theme families and detail variants have separate, chronologically ordered pickers with full names and Android versions. Existing selections are preserved, and each family remembers its last variant. Retro themes use versioned framework resources. System fonts are used by default for Chinese glyphs and font weights, with an option to restore the original era fonts.
 - Optional circular theme reveal, configuration-deletion particles and predictive back transitions reuse FuyaoPhotos motion components. Application transitions follow the system animation setting and can be disabled independently in Settings. The existing miuix-derived liquid glass navigation remains available.
-- Settings opens with six categories: languages, language guard, app lists, appearance, motion, and navigation. Phones open a dedicated options page; wide windows show categories beside their content. Options continue to save immediately, and retro themes retain saved modern effect preferences while disabling unsupported effects.
-- Page introductions, settings forms and wide settings navigation reuse FuyaoPhotos Android layouts. Modern themes share 20 dp content edges; native historical metrics remain. Detail titles grow with large text, and application names and package names can wrap in full.
-- Five destinations: Apps, System languages, Configurations, Settings, and About. Modern themes use bottom navigation on compact screens and a navigation rail on wider windows; retro themes use their era-specific top tabs.
-- Drag page bodies horizontally with HorizontalPager while headers, tabs, and bottom or side navigation remain fixed. Each page retains its own search, filters, scroll positions, and drafts; detail routes keep back navigation. Single taps switch pages immediately, and double taps scroll to the top, with keyboard and accessibility equivalents.
+- Settings groups options by language, language guard, app lists, appearance, motion, and navigation. About is available in Settings and includes the version, requirements, and project credits. Phones open each category on its own, and wide windows show the categories beside their content. Settings save immediately. Retro themes retain saved preferences for modern effects and disable unavailable controls.
+- Page headings and actions align with the content edges of each theme. Settings forms retain native grouping, and application names and package names can wrap in full.
+- Apps, System languages, Configurations, and Settings are the four main destinations. Modern themes use bottom navigation on compact screens and a navigation rail on wider windows. Retro themes use their era-specific top tabs.
+- Swipe horizontally or select a tab to move between pages while the navigation stays fixed. Each page retains its own search, filters, scroll position, and drafts. Double-tap a tab to scroll to the top, with keyboard and accessibility equivalents.
 - KitKat uses white selection indicators and neutral highlights. Classic 2.x tabs use the original amber focus artwork; Froyo retains its 2.2 dropdown states and progress resources.
 - List-detail layouts for expanded windows, with width constraints for readable content.
 - Era-specific title bars, search, menus, and selection controls retain the same application operations.

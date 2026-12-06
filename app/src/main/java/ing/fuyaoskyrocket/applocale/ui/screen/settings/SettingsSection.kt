@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,38 +24,52 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalUserPreferences
 import ing.fuyaoskyrocket.applocale.ui.designsystem.isEffectRenderingSupported
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppBooleanPreference
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppFormSection
+import ing.fuyaoskyrocket.applocale.ui.screen.about.aboutItems
 
-@Composable
-internal fun SettingsSection(category: SettingsCategory) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.sectionGap)) {
-        when (category) {
-            SettingsCategory.Languages -> PreferenceGroup {
+internal fun LazyListScope.settingsSection(category: SettingsCategory) {
+    when (category) {
+        SettingsCategory.Languages -> preferenceItem {
+            PreferenceGroup {
                 AppLanguagePreference(Modifier.fillMaxWidth())
                 UserPreference(BooleanPreference.ShowRegionFlags, R.string.settings_region_flags, R.string.settings_region_flags_summary)
             }
-            SettingsCategory.LanguageGuard -> PreferenceGroup { LocaleGuardPreference(showHeading = false) }
-            SettingsCategory.AppList -> PreferenceGroup {
-                UserPreference(BooleanPreference.ShowSystemApps, R.string.settings_system_apps, R.string.settings_system_apps_summary)
+        }
+        SettingsCategory.LanguageGuard -> preferenceItem {
+            PreferenceGroup { LocaleGuardPreference(showHeading = false) }
+        }
+        SettingsCategory.AppList -> preferenceItem {
+            PreferenceGroup {
                 UserPreference(BooleanPreference.ShowPackageNames, R.string.settings_package_names, R.string.settings_package_names_summary)
                 UserPreference(BooleanPreference.ShowAppTypes, R.string.settings_app_types, R.string.settings_app_types_summary)
             }
-            SettingsCategory.Appearance -> AppearancePreferences()
-            SettingsCategory.Motion -> {
-                PreferenceGroup {
-                    UserPreference(BooleanPreference.AnimationsEnabled, R.string.settings_animations, R.string.settings_animations_summary)
-                }
-                val enabled = LocalUserPreferences.current.animationsEnabled
-                PreferenceGroup {
-                    UserPreference(BooleanPreference.ThemeRevealAnimation, R.string.settings_theme_reveal, R.string.settings_theme_reveal_summary, enabled)
-                    UserPreference(BooleanPreference.ParticleEffects, R.string.settings_particles, R.string.settings_particles_summary, enabled)
-                    UserPreference(BooleanPreference.PredictiveBackAnimations, R.string.settings_predictive_back, R.string.settings_predictive_back_summary, enabled)
-                }
+        }
+        SettingsCategory.Appearance -> preferenceItem { AppearancePreferences() }
+        SettingsCategory.Motion -> preferenceItem {
+            PreferenceGroup {
+                UserPreference(BooleanPreference.AnimationsEnabled, R.string.settings_animations, R.string.settings_animations_summary)
             }
-            SettingsCategory.Navigation -> PreferenceGroup {
+            val enabled = LocalUserPreferences.current.animationsEnabled
+            PreferenceGroup {
+                UserPreference(BooleanPreference.ThemeRevealAnimation, R.string.settings_theme_reveal, R.string.settings_theme_reveal_summary, enabled)
+                UserPreference(BooleanPreference.ParticleEffects, R.string.settings_particles, R.string.settings_particles_summary, enabled)
+                UserPreference(BooleanPreference.PredictiveBackAnimations, R.string.settings_predictive_back, R.string.settings_predictive_back_summary, enabled)
+            }
+        }
+        SettingsCategory.Navigation -> preferenceItem {
+            PreferenceGroup {
                 UserPreference(BooleanPreference.SwipeBetweenPages, R.string.settings_swipe_pages, R.string.settings_swipe_pages_summary)
                 UserPreference(BooleanPreference.DoubleTapToTop, R.string.settings_double_tap, R.string.settings_double_tap_summary)
                 UserPreference(BooleanPreference.RememberLastPage, R.string.settings_remember_page, R.string.settings_remember_page_summary)
             }
+        }
+        SettingsCategory.About -> aboutItems()
+    }
+}
+
+private fun LazyListScope.preferenceItem(content: @Composable () -> Unit) {
+    item("options", contentType = "preferences") {
+        Column(verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.sectionGap)) {
+            content()
         }
     }
 }

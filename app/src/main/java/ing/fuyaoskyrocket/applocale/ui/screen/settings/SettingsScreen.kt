@@ -48,6 +48,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppearanceFailures
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listTopReserve
+import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.focusOnRouteEntry
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelPageActive
 import ing.fuyaoskyrocket.applocale.ui.screen.TabScrollCoordinator
@@ -60,7 +61,6 @@ internal fun SettingsScreen(
     shared: SharedTransitionScope,
     route: AnimatedVisibilityScope,
     onOpenCategory: (SettingsCategory) -> Unit,
-    onOpenAbout: () -> Unit,
     category: SettingsCategory? = null,
     navigateBack: (() -> Unit)? = null,
     tabScrollCoordinator: TabScrollCoordinator? = null,
@@ -104,11 +104,10 @@ internal fun SettingsScreen(
                     padding = padding,
                     selectedCategory = selectedCategory.takeIf { wide },
                     onOpenCategory = { option ->
-                        if (wide) pane.keyboardCategory = option.takeIf { keyboard }
+                        pane.keyboardCategory = option.takeIf { keyboard }
                         onOpenCategory(option)
                     },
-                    restoreFocus = if (wide && keyboard && activePage && routeVisible) pane.keyboardCategory else null,
-                    onOpenAbout = onOpenAbout,
+                    restoreFocus = if (keyboard && activePage && routeVisible) pane.keyboardCategory else null,
                     modifier = modifier.then(
                         if (tabScrollCoordinator != null) Modifier.tabScrollToTopKeyAction(tabScrollCoordinator, AppNavigationDestination.Settings)
                         else Modifier,
@@ -118,18 +117,19 @@ internal fun SettingsScreen(
             val detail: @Composable (SettingsCategory, Modifier) -> Unit = { selected, modifier ->
                 SettingsPageList(contentState, padding, modifier) {
                     item("intro", contentType = "category_intro") {
-                        AppPageIntro(
+                        AppPageHeading(
                             title = stringResource(selected.title),
-                            description = stringResource(selected.description),
-                            symbol = selected.symbol,
                             navigationIcon = if (category == null) null else ({
-                                AppIconButton(onClick = { navigateBack?.invoke() }) {
+                                AppIconButton(
+                                    onClick = { navigateBack?.invoke() },
+                                    modifier = Modifier.focusOnRouteEntry(keyboard && !wide),
+                                ) {
                                     AppSymbolIcon(AppSymbol.Back, stringResource(R.string.back))
                                 }
                             }),
                         )
                     }
-                    item("options", contentType = "preferences") { SettingsSection(selected) }
+                    settingsSection(selected)
                 }
             }
             when {
@@ -172,15 +172,12 @@ private fun SettingsIndex(
     selectedCategory: SettingsCategory?,
     restoreFocus: SettingsCategory?,
     onOpenCategory: (SettingsCategory) -> Unit,
-    onOpenAbout: () -> Unit,
     modifier: Modifier,
 ) {
     SettingsPageList(state, padding, modifier) {
         item("intro", contentType = "settings_intro") {
-            AppPageIntro(
+            AppPageHeading(
                 title = stringResource(R.string.settings_category),
-                description = stringResource(R.string.settings_overview_description),
-                symbol = AppSymbol.Settings,
             )
         }
         item("categories", contentType = "category_index") {
@@ -188,10 +185,16 @@ private fun SettingsIndex(
                 SettingsCategory.entries.forEach { option ->
                     val focus = remember(option) { FocusRequester() }
                     if (option == restoreFocus) LaunchedEffect(focus) { focus.requestFocus() }
+                    val summary = when {
+                        selectedCategory != null -> null
+                        option == SettingsCategory.About ->
+                            stringResource(R.string.version, BuildConfig.MARKETING_VERSION, BuildConfig.BUILD_NUMBER)
+                        else -> stringResource(option.description)
+                    }
                     AppSettingsCategoryItem(
                         modifier = Modifier.focusRequester(focus),
                         title = stringResource(option.title),
-                        summary = if (selectedCategory == null) stringResource(option.description) else null,
+                        summary = summary,
                         symbol = option.symbol,
                         selected = selectedCategory?.let { it == option },
                         onClick = { onOpenCategory(option) },
@@ -207,27 +210,7 @@ private fun SettingsIndex(
                 ) { categories() }
             }
         }
-        item("about", contentType = "version_link") {
-            if (selectedCategory == null) {
-                AppFormSection(contentPadding = PaddingValues(0.dp), verticalSpacing = 0.dp) { SettingsVersionEntry(onOpenAbout) }
-            } else {
-                SettingsVersionEntry(onOpenAbout)
-            }
-        }
     }
-}
-
-@Composable
-private fun SettingsVersionEntry(onOpenAbout: () -> Unit) {
-    AppSettingsRow(
-        title = stringResource(R.string.app_name),
-        summary = stringResource(R.string.version, BuildConfig.MARKETING_VERSION, BuildConfig.BUILD_NUMBER),
-        titleMaxLines = Int.MAX_VALUE,
-        summaryMaxLines = Int.MAX_VALUE,
-        leading = { AppSymbolIcon(AppSymbol.Info, null) },
-        trailing = { AppSymbolIcon(AppSymbol.Forward, null, tint = AppUiTheme.palette.muted) },
-        onClick = onOpenAbout,
-    )
 }
 
 @Composable

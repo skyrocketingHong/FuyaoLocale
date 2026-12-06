@@ -15,4 +15,5 @@ enum class SettingsCategory(
     Appearance(R.string.settings_appearance, R.string.settings_appearance_description, AppSymbol.Settings),
     Motion(R.string.settings_motion, R.string.settings_motion_description, AppSymbol.Refresh),
     Navigation(R.string.settings_navigation, R.string.settings_navigation_description, AppSymbol.Forward),
+    About(R.string.about, R.string.about_summary, AppSymbol.Info),
 }

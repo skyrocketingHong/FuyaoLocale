@@ -224,10 +224,9 @@ internal fun SavedConfigurationDetailContent(
             ),
         ) {
             item("empty_detail") {
-                AppPageIntro(
+                AppPageHeading(
                     title = stringResource(R.string.configuration_details),
                     description = stringResource(R.string.no_configuration_selected_description),
-                    symbol = AppSymbol.Pin,
                     navigationIcon = onNavigateBack?.let { onBack -> { ConfigurationBackAction(onBack) } },
                 )
             }
@@ -384,7 +383,7 @@ internal fun SavedConfigurationDetailContent(
                     onRemove = if (row.isManaged) ({ onRemoveEntry(row.packageName) }) else null,
                     actionsEnabled = comparisonEditable,
                     isProcessing = editingPackageName == row.packageName,
-                    modifier = Modifier
+                    modifier = animateListRow()
                         .readableContentWidth()
                         .padding(horizontal = AppUiTheme.spacing.rowOuterInset),
                 )
@@ -397,7 +396,7 @@ internal fun SavedConfigurationDetailContent(
                     count = detailRows.count { !it.isManaged },
                     expanded = othersExpanded,
                     onToggle = { othersExpanded = !othersExpanded },
-                    modifier = Modifier
+                    modifier = animateListRow()
                         .readableContentWidth(),
                 )
             }
@@ -436,7 +435,7 @@ internal fun SavedConfigurationDetailContent(
                             onEdit = { onEditApp(row.packageName) },
                             actionsEnabled = comparisonEditable,
                             isProcessing = editingPackageName == row.packageName,
-                            modifier = Modifier
+                            modifier = animateListRow()
                                 .readableContentWidth()
                                 .padding(horizontal = AppUiTheme.spacing.rowOuterInset),
                         )
@@ -467,13 +466,11 @@ private fun ConfigurationSummaryHeader(
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             .format(Date(configuration.createdAt))
     }
-    AppPageIntro(
+    AppPageHeading(
         title = stringResource(R.string.configuration_details),
         description = stringResource(R.string.configuration_saved_at, formattedDate),
-        symbol = AppSymbol.Pin,
         modifier = modifier,
         navigationIcon = onNavigateBack?.let { onBack -> { ConfigurationBackAction(onBack) } },
-        actionsInSeparateColumn = true,
     ) {
         AppText(
             text = stringResource(R.string.configuration_app_count, configuration.appCount),

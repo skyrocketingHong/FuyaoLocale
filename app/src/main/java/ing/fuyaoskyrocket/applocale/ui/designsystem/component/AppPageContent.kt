@@ -4,28 +4,24 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -34,62 +30,40 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 
 object AppPageSpacing {
-    val content = 20.dp
     val cardInset = 20.dp
     val compact = 12.dp
     val small = 8.dp
 }
 
+/** A page's title, relevant context, and actions aligned to the content frame. */
 @Composable
-fun AppPageIntro(
+fun AppPageHeading(
     title: String,
-    description: String,
-    symbol: AppSymbol,
     modifier: Modifier = Modifier,
-    showTitle: Boolean = true,
+    description: String? = null,
     navigationIcon: (@Composable () -> Unit)? = null,
-    actionsInSeparateColumn: Boolean = false,
     titleModifier: Modifier = Modifier,
-    actions: (@Composable ColumnScope.() -> Unit)? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    PageSurface(modifier.fillMaxWidth(), intro = true) {
-        BoxWithConstraints(Modifier.padding(AppPageSpacing.cardInset)) {
-            val heading: @Composable (Modifier) -> Unit = { headingModifier ->
-                Column(headingModifier.then(titleModifier), verticalArrangement = Arrangement.spacedBy(AppPageSpacing.compact)) {
-                    if (showTitle) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (navigationIcon != null) navigationIcon()
-                            else Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                                AppSymbolIcon(symbol, null, Modifier.size(24.dp), tint = AppUiTheme.palette.accent)
-                            }
-                            AppText(
-                                title,
-                                Modifier.weight(1f).semantics { heading() },
-                                style = if (AppUiTheme.policy.controls == AppControlFamily.Material3) MaterialTheme.typography.headlineSmall
-                                else AppUiTheme.textStyles.pageTitle,
-                            )
-                        }
-                    }
-                    if (description.isNotBlank()) {
-                        AppText(description, style = AppUiTheme.textStyles.body, color = AppUiTheme.palette.muted)
-                    }
-                }
-            }
-            if (actions != null && actionsInSeparateColumn && maxWidth >= 640.dp && LocalDensity.current.fontScale <= 1.3f) {
-                Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.Top) {
-                    heading(Modifier.weight(1f))
-                    Column(Modifier.width(280.dp), verticalArrangement = Arrangement.spacedBy(AppPageSpacing.compact), content = actions)
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(AppPageSpacing.content)) {
-                    heading(Modifier)
-                    if (actions != null) Column(verticalArrangement = Arrangement.spacedBy(AppPageSpacing.compact), content = actions)
-                }
-            }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppPageSpacing.small)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(AppPageSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            navigationIcon?.invoke()
+            AppText(
+                text = title,
+                modifier = Modifier.weight(1f).then(titleModifier).semantics { heading() },
+                style = AppUiTheme.textStyles.pageTitle,
+                maxLines = Int.MAX_VALUE,
+            )
+            trailing?.invoke(this)
         }
+        if (!description.isNullOrBlank()) {
+            AppText(description, style = AppUiTheme.textStyles.body, color = AppUiTheme.palette.muted)
+        }
+        content?.invoke(this)
     }
 }
 
@@ -107,16 +81,16 @@ fun AppFormSection(
             Column(Modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(verticalSpacing), content = content)
         }
         if (AppUiTheme.policy.continuousLists) body()
-        else PageSurface(Modifier.fillMaxWidth(), intro = false, body)
+        else PageSurface(Modifier.fillMaxWidth(), body)
     }
 }
 
 @Composable
-private fun PageSurface(modifier: Modifier, intro: Boolean, content: @Composable () -> Unit) {
+private fun PageSurface(modifier: Modifier, content: @Composable () -> Unit) {
     if (AppUiTheme.policy.controls == AppControlFamily.Material3) {
         Surface(
             modifier = modifier,
-            shape = if (intro) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             content = content,
         )

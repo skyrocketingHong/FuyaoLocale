@@ -50,22 +50,22 @@ internal fun SharedTransitionScope.SettingsDetailPane(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val spatial = LocalAppMotionEnabled.current && LocalUserPreferences.current.predictiveBackAnimations
-    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    val duration = if (!spatial || keyboard) 150 else 220
-    val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-    val travel = with(LocalDensity.current) { 12.dp.roundToPx() } * direction
-    val enter = if (spatial) {
-        slideInHorizontally(tween(duration, easing = DetailEasing)) { travel } +
-            fadeIn(tween(duration / 2, delayMillis = duration / 2))
-    } else fadeIn(tween(duration, easing = LinearEasing))
-    val exit = if (spatial) {
-        slideOutHorizontally(tween(duration, easing = DetailEasing)) { -travel } +
-            fadeOut(tween(duration * 3 / 10))
-    } else fadeOut(tween(duration, easing = LinearEasing))
     val visible = route.transition.targetState == EnterExitState.Visible
-    val frame = rememberGraphicsLayer()
-    Box(
+    val paneModifier = if (LocalAppMotionEnabled.current) {
+        val spatial = LocalUserPreferences.current.predictiveBackAnimations
+        val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+        val duration = if (!spatial || keyboard) 150 else 220
+        val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+        val travel = with(LocalDensity.current) { 12.dp.roundToPx() } * direction
+        val enter = if (spatial) {
+            slideInHorizontally(tween(duration, easing = DetailEasing)) { travel } +
+                fadeIn(tween(duration / 2, delayMillis = duration / 2))
+        } else fadeIn(tween(duration, easing = LinearEasing))
+        val exit = if (spatial) {
+            slideOutHorizontally(tween(duration, easing = DetailEasing)) { -travel } +
+                fadeOut(tween(duration * 3 / 10))
+        } else fadeOut(tween(duration, easing = LinearEasing))
+        val frame = rememberGraphicsLayer()
         modifier.sharedBounds(
             bounds,
             route,
@@ -77,8 +77,9 @@ internal fun SharedTransitionScope.SettingsDetailPane(
             // Keep the outgoing pixels while its preferences, actions and collectors leave.
             if (visible) frame.record { this@drawWithContent.drawContent() }
             drawLayer(frame)
-        },
-    ) {
+        }
+    } else modifier.clipToBounds()
+    Box(paneModifier) {
         if (visible) Box(Modifier.fillMaxSize().semantics { paneTitle = title }) { content() }
     }
 }

@@ -341,8 +341,9 @@ fun LiquidGlassNavigationBar(
         DampedDragAnimation(
             animationScope = animationScope,
             pagePosition = {
-                if (motionEnabled && pagerState != null) pagerState.currentPage + pagerState.currentPageOffsetFraction
-                else actualIndex.toFloat()
+                if (motionEnabled && pagerState != null) {
+                    (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, items.lastIndex.toFloat())
+                } else actualIndex.toFloat()
             },
             pagerMovingTo = { target -> pagerState != null && pagerState.isScrollInProgress && pagerState.targetPage == target },
             valueRange = 0f..items.lastIndex.toFloat(),

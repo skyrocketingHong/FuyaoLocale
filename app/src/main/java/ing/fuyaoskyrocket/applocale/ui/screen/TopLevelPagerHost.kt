@@ -85,7 +85,7 @@ internal fun PagerPageScaffold(
         PagerChromeSlots(latestTopBar, latestBottomBar, latestSnackbar, latestFab, latestContextual)
     }
     // Retain the last header while a long tab jump pre-composes its destination.
-    // The bounded store (five pages, at most two panes) is released with the host.
+    // The bounded store (at most two panes per page) is released with the host.
     SideEffect { scope.chrome.publish(scope.page, pane, slots) }
     Box(modifier.fillMaxSize()) { content(scope.padding) }
 }
@@ -101,7 +101,7 @@ internal fun TopLevelPagerHost(
 ) {
     val chrome = remember { PagerChromeStore() }
     val stateLifecycleOwner = LocalLifecycleOwner.current
-    val activePage = state.settledPage
+    val activePage = topLevelPageIndex(state.settledPage)
     val activeSlots = chrome.get(activePage)
     HomeSearchTransitionHost(active = activePage == 0 && !state.isScrollInProgress, modifier = modifier) {
         AppScaffold(

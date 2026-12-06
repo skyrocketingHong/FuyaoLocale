@@ -21,9 +21,8 @@ import androidx.compose.runtime.key
 import ing.fuyaoskyrocket.applocale.ui.appinfo.AppInfoViewModel
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageIntro
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeading
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppListDetailLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
 
@@ -37,7 +36,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
 fun LargeHomeScreen(
     navigateToSystemLanguages: () -> Unit,
     navigateToConfigurations: () -> Unit,
-    navigateToAbout: () -> Unit,
     hasGrantedShizukuPermission: Boolean,
     onRequestShizukuPermission: () -> Unit,
     onOpenShizuku: () -> Unit,
@@ -59,7 +57,6 @@ fun LargeHomeScreen(
                 tabScrollCoordinator = tabScrollCoordinator,
                 navigateToSystemLanguages = navigateToSystemLanguages,
                 navigateToConfigurations = navigateToConfigurations,
-                navigateToAbout = navigateToAbout,
                 hasGrantedShizukuPermission = hasGrantedShizukuPermission,
                 onRequestShizukuPermission = onRequestShizukuPermission,
                 onOpenShizuku = onOpenShizuku,
@@ -97,10 +94,6 @@ private fun EmptyDetailPane() {
             .padding(horizontal = AppUiTheme.spacing.contentInset,
                 vertical = AppUiTheme.spacing.bodyVerticalPadding),
     ) {
-        AppPageIntro(
-            title = stringResource(R.string.select_an_app),
-            description = stringResource(R.string.select_an_app_description),
-            symbol = AppSymbol.Info,
-        )
+        AppPageHeading(title = stringResource(R.string.select_an_app_description))
     }
 }

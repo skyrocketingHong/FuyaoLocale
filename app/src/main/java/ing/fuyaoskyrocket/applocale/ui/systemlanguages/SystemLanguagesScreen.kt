@@ -58,7 +58,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -86,7 +85,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIconButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPullToRefresh
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageIntro
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeading
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSnackbarHost
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSurface
@@ -106,7 +105,6 @@ import ing.fuyaoskyrocket.applocale.ui.screen.tabScrollToTopKeyAction
 fun SystemLanguagesScreen(
     navigateToHome: () -> Unit,
     navigateToConfigurations: () -> Unit,
-    navigateToAbout: () -> Unit,
     hasGrantedShizukuPermission: Boolean,
     onRequestShizukuPermission: () -> Unit,
     onOpenShizuku: () -> Unit,
@@ -216,7 +214,7 @@ fun SystemLanguagesScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     item("intro", contentType = "intro") {
-                        SystemLanguagesIntro(
+                        SystemLanguagesHeading(
                             modifier = Modifier.readableContentWidth().padding(horizontal = AppUiTheme.spacing.contentInset),
                             actions = pageActions,
                         )
@@ -315,22 +313,32 @@ fun SystemLanguagesScreen(
 }
 
 @Composable
-private fun SystemLanguagesIntro(
+private fun SystemLanguagesHeading(
     modifier: Modifier = Modifier,
+    showReorderHint: Boolean = false,
+    hasUnsavedChanges: Boolean = false,
     actions: @Composable () -> Unit,
 ) {
-    AppPageIntro(
+    AppPageHeading(
         title = stringResource(R.string.system_languages),
         description = stringResource(R.string.system_languages_summary),
-        symbol = AppSymbol.Sort,
         modifier = modifier,
     ) {
+        // Measure the localized hint while loading too, so the action row stays anchored.
         AppText(
             text = stringResource(R.string.system_languages_reorder_hint),
             style = AppUiTheme.textStyles.metadata,
-            color = AppUiTheme.palette.muted,
+            color = if (showReorderHint) AppUiTheme.palette.muted else Color.Transparent,
+            modifier = if (showReorderHint) Modifier else Modifier.clearAndSetSemantics {},
         )
         actions()
+        AppText(
+            text = stringResource(R.string.system_languages_unsaved),
+            style = AppUiTheme.textStyles.metadata,
+            color = if (hasUnsavedChanges) AppUiTheme.palette.accent else Color.Transparent,
+            modifier = if (hasUnsavedChanges) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                else Modifier.clearAndSetSemantics {},
+        )
     }
 }
 
@@ -351,9 +359,7 @@ private fun SystemLanguagesList(
     val motionEnabled = LocalAppMotionEnabled.current
     val latestLocales by rememberUpdatedState(locales)
     val density = LocalDensity.current
-    // The complete refresh affordance description — gesture AND keyboard path —
-    // as one whole sentence for assistive tech (never spliced fragments).
-    val refreshActionLabel = stringResource(R.string.system_languages_refresh_hint_keyboard)
+    val refreshActionLabel = stringResource(R.string.refresh)
 
     // Stable host Box: the single coordinate origin for pointer events, row and
     // handle rectangles, and the drag overlay. Keeping the gesture here means the
@@ -390,33 +396,11 @@ private fun SystemLanguagesList(
             verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
         ) {
             item(key = "system_languages_summary") {
-                SystemLanguagesIntro(actions = introActions)
-            }
-            item(key = "system_languages_header") {
-                Column(
-                    Modifier.padding(top = AppSpacing.sm, bottom = AppSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
-                    AppText(
-                        text = stringResource(R.string.system_language_order),
-                        style = AppUiTheme.textStyles.itemTitle,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Box(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-                        AppText(
-                            text = stringResource(R.string.system_languages_current_order),
-                            style = AppUiTheme.textStyles.metadata,
-                            color = if (hasUnsavedChanges) Color.Transparent else AppUiTheme.palette.muted,
-                            modifier = if (hasUnsavedChanges) Modifier.clearAndSetSemantics {} else Modifier,
-                        )
-                        AppText(
-                            text = stringResource(R.string.system_languages_unsaved),
-                            style = AppUiTheme.textStyles.metadata,
-                            color = if (hasUnsavedChanges) AppUiTheme.palette.accent else Color.Transparent,
-                            modifier = if (hasUnsavedChanges) Modifier else Modifier.clearAndSetSemantics {},
-                        )
-                    }
-                }
+                SystemLanguagesHeading(
+                    showReorderHint = locales.isNotEmpty(),
+                    hasUnsavedChanges = hasUnsavedChanges,
+                    actions = introActions,
+                )
             }
             // Non-touch moves resolve their neighbours from the latest draft so menu
             // commands and drag reorder always agree on the current order.

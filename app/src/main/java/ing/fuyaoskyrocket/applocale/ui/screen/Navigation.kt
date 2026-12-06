@@ -24,8 +24,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,13 +64,11 @@ import ing.fuyaoskyrocket.applocale.ui.configurations.ConfigurationsScreen
 import ing.fuyaoskyrocket.applocale.ui.configurations.ConfigurationDetailScreen
 import ing.fuyaoskyrocket.applocale.ui.configurations.ConfigurationDraftExitGuard
 import ing.fuyaoskyrocket.applocale.ui.configurations.LocalConfigurationDraftExitGuard
-import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalGlassBackdrop
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppChromeHost
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
 import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.PhotoMotionTokens
 import ing.fuyaoskyrocket.applocale.ui.main.LargeHomeScreen
 import ing.fuyaoskyrocket.applocale.ui.main.MainScreen
-import ing.fuyaoskyrocket.applocale.ui.screen.about.AboutScreen
 import ing.fuyaoskyrocket.applocale.ui.screen.settings.SettingsPaneState
 import ing.fuyaoskyrocket.applocale.ui.screen.settings.SettingsScreen
 import ing.fuyaoskyrocket.applocale.ui.screen.settings.SettingsCategory
@@ -112,6 +108,12 @@ fun Navigation(
     val pagerState = rememberPagerState(initialPage = topLevelRoutes.indexOf(initialRoute).coerceAtLeast(0)) {
         topLevelRoutes.size
     }
+    LaunchedEffect(pagerState) {
+        // Saved PagerState from the five-tab layout may still point to the old About index.
+        val page = pagerState.currentPage
+        val restoredPage = topLevelPageIndex(page)
+        if (page != restoredPage) pagerState.requestScrollToPage(restoredPage)
+    }
     val navigationScope = rememberCoroutineScope()
     // Keep the selected master/detail app outside the width-dependent host branches.
     // Narrowing a tablet window continues showing that same detail and ViewModel.
@@ -137,28 +139,27 @@ fun Navigation(
     )
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentNavRoute = backStackEntry?.destination?.route
-    val currentRoute = if (currentNavRoute == Destinations.HOME) topLevelRoutes[pagerState.settledPage] else currentNavRoute
+    val currentRoute = if (currentNavRoute == Destinations.HOME) topLevelRoutes[topLevelPageIndex(pagerState.settledPage)] else currentNavRoute
     val currentDestination = when (currentRoute) {
         Destinations.SYSTEM_LANGUAGES -> AppNavigationDestination.SystemLanguages
         Destinations.CONFIGURATIONS,
         "${Destinations.CONFIGURATION_DETAIL}/{configuration_id}"
         -> AppNavigationDestination.Configurations
         Destinations.SETTINGS,
+        Destinations.ABOUT,
         "${Destinations.SETTINGS_CATEGORY}/{category}" -> AppNavigationDestination.Settings
-        Destinations.ABOUT -> AppNavigationDestination.About
         else -> AppNavigationDestination.Home
     }
     val displayedDestination = if (currentNavRoute == Destinations.HOME) {
-        topLevelDestinations()[pagerState.currentPage].first
+        topLevelDestinations()[topLevelPageIndex(pagerState.currentPage)].first
     } else currentDestination
-    // The floating glass tab bar only belongs to the five top-level destinations;
+    // The floating glass tab bar only belongs to the top-level destinations;
     // detail routes (app info, configuration detail) keep their bottom edge free.
     val isTopLevelDestination = (currentRoute == Destinations.HOME &&
         (useWideLayout || selectedHomeApp == null)) ||
         currentRoute == Destinations.SYSTEM_LANGUAGES ||
         currentRoute == Destinations.CONFIGURATIONS ||
-        currentRoute == Destinations.SETTINGS ||
-        currentRoute == Destinations.ABOUT
+        currentRoute == Destinations.SETTINGS
 
     // Round-8 035: the page-level scroll-to-top request hub. A double tap only
     // scrolls; it never refreshes or clears page state. A pending request lives
@@ -172,12 +173,15 @@ fun Navigation(
         }
     }
 
-    fun navigateToTopLevel(route: String, glassDurationMillis: Int? = null) {
+    val inputModeManager = LocalInputModeManager.current
+    fun navigateToTopLevel(route: String) {
         val page = topLevelRoutes.indexOf(route)
         if (page < 0) return
         if (navController.currentDestination?.route == Destinations.HOME &&
             !pagerState.isScrollInProgress && pagerState.currentPage == page && pagerState.currentPageOffsetFraction == 0f
         ) return
+        val pointerDuration = if (isCompact) 420 else 280
+        val duration = if (inputModeManager.inputMode == InputMode.Keyboard) pointerDuration / 2 else pointerDuration
         configurationDraftExitGuard.requestExit {
             if (navController.currentDestination?.route != Destinations.HOME) {
                 navController.navigate(Destinations.HOME) {
@@ -186,11 +190,8 @@ fun Navigation(
                 }
             }
             navigationScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                when {
-                    !motion -> pagerState.scrollToPage(page)
-                    glassDurationMillis != null -> pagerState.scrollGlassDockToPage(page, glassDurationMillis)
-                    else -> pagerState.animateScrollToPage(page)
-                }
+                if (motion) pagerState.scrollContinuouslyToPage(page, duration)
+                else pagerState.scrollToPage(page)
             }
         }
     }
@@ -202,7 +203,6 @@ fun Navigation(
                 AppNavigationDestination.SystemLanguages -> Destinations.SYSTEM_LANGUAGES
                 AppNavigationDestination.Configurations -> Destinations.CONFIGURATIONS
                 AppNavigationDestination.Settings -> Destinations.SETTINGS
-                AppNavigationDestination.About -> Destinations.ABOUT
             },
         )
     }
@@ -238,16 +238,12 @@ fun Navigation(
             AppChromeHost(
                 isTopLevelDestination = isTopLevelDestination,
                 navigationBar = {
-                    val glassDuration = if (LocalGlassBackdrop.current != null) {
-                        if (LocalInputModeManager.current.inputMode == InputMode.Keyboard) 210 else 420
-                    } else null
                     AppNavigationBar(
                         currentDestination = displayedDestination,
-                        onHomeClick = { navigateToTopLevel(Destinations.HOME, glassDuration) },
-                        onSystemLanguagesClick = { navigateToTopLevel(Destinations.SYSTEM_LANGUAGES, glassDuration) },
-                        onConfigurationsClick = { navigateToTopLevel(Destinations.CONFIGURATIONS, glassDuration) },
-                        onSettingsClick = { navigateToTopLevel(Destinations.SETTINGS, glassDuration) },
-                        onAboutClick = { navigateToTopLevel(Destinations.ABOUT, glassDuration) },
+                        onHomeClick = { navigateToTopLevel(Destinations.HOME) },
+                        onSystemLanguagesClick = { navigateToTopLevel(Destinations.SYSTEM_LANGUAGES) },
+                        onConfigurationsClick = { navigateToTopLevel(Destinations.CONFIGURATIONS) },
+                        onSettingsClick = { navigateToTopLevel(Destinations.SETTINGS) },
                         onTabDoubleTap = tabScrollCoordinator::request,
                         pagerState = pagerState,
                         settledDestination = currentDestination,
@@ -281,7 +277,6 @@ fun Navigation(
                         onSystemLanguagesClick = { navigateToTopLevel(Destinations.SYSTEM_LANGUAGES) },
                         onConfigurationsClick = { navigateToTopLevel(Destinations.CONFIGURATIONS) },
                         onSettingsClick = { navigateToTopLevel(Destinations.SETTINGS) },
-                        onAboutClick = { navigateToTopLevel(Destinations.ABOUT) },
                         onTabDoubleTap = tabScrollCoordinator::request,
                     )
                 FuyaoNavHost(
@@ -313,8 +308,8 @@ internal fun isSettingsPaneTransition(wide: Boolean, from: String?, to: String?,
         (to == category && index && from == Destinations.HOME)
 }
 
-/** Traverse all five pages continuously, including long jumps from one end of the bar to the other. */
-private suspend fun PagerState.scrollGlassDockToPage(page: Int, durationMillis: Int) {
+/** Keep the pager and its selection indicator on the same continuous path. */
+private suspend fun PagerState.scrollContinuouslyToPage(page: Int, durationMillis: Int) {
     scroll {
         updateTargetPage(page)
         val start = currentPage + currentPageOffsetFraction
@@ -343,7 +338,8 @@ private fun FuyaoNavHost(
     swipeEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val motion = LocalAppMotionEnabled.current && LocalUserPreferences.current.predictiveBackAnimations
+    val appMotionEnabled = LocalAppMotionEnabled.current
+    val motion = appMotionEnabled && LocalUserPreferences.current.predictiveBackAnimations
     val detailRoutes = setOf(
         "${Destinations.APP_INFO}/{app_id}",
         "${Destinations.CONFIGURATION_DETAIL}/{configuration_id}",
@@ -356,7 +352,7 @@ private fun FuyaoNavHost(
         wide = settingsPane.wide,
         from = from.destination.route,
         to = to.destination.route,
-        pagerPage = topLevelRoutes[pagerState.settledPage],
+        pagerPage = topLevelRoutes[topLevelPageIndex(pagerState.settledPage)],
     )
     fun openSettingsCategory(source: NavBackStackEntry, category: SettingsCategory) {
         val entry = navController.currentBackStackEntry ?: return
@@ -370,12 +366,15 @@ private fun FuyaoNavHost(
         }
     }
     val identityPair = remember { AppIdentityPair() }
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val identityMillis = when {
         !motion -> 150
-        LocalInputModeManager.current.inputMode == InputMode.Keyboard -> 200
+        keyboard -> 200
         !isCompact -> 300
         else -> 450
     }
+    val fallbackMillis = if (motion && isCompact && !keyboard)
+        PhotoMotionTokens.controlMillis else 150
     fun hasRowSource(entry: NavBackStackEntry): Boolean =
         !useWideLayout && entry.destination.route == "${Destinations.APP_INFO}/{app_id}" &&
             entry.savedStateHandle.contains("row.label")
@@ -388,29 +387,24 @@ private fun FuyaoNavHost(
             startDestination = Destinations.HOME,
             modifier = Modifier.fillMaxSize(),
             enterTransition = {
-                if (localSettingsTransition(initialState, targetState)) EnterTransition.None
+                if (!appMotionEnabled) EnterTransition.None
+                else if (localSettingsTransition(initialState, targetState)) EnterTransition.None
                 else if (hasRowSource(targetState)) EnterTransition.None
-                else if (motion && targetState.destination.route in detailRoutes)
-                    fadeIn(tween(PhotoMotionTokens.controlMillis)) +
-                        scaleIn(tween(PhotoMotionTokens.containerMillis), initialScale = .96f)
+                else if (targetState.destination.route in detailRoutes) fadeIn(tween(fallbackMillis))
                 else EnterTransition.None
             },
             exitTransition = {
-                if (localSettingsTransition(initialState, targetState)) ExitTransition.KeepUntilTransitionsFinished
-                else if (hasRowSource(targetState)) ExitTransition.KeepUntilTransitionsFinished
+                if (!appMotionEnabled) ExitTransition.None
+                else if (localSettingsTransition(initialState, targetState)) ExitTransition.KeepUntilTransitionsFinished
+                else if (targetState.destination.route in detailRoutes) ExitTransition.KeepUntilTransitionsFinished
                 else ExitTransition.None
             },
-            popEnterTransition = {
-                if (localSettingsTransition(initialState, targetState)) EnterTransition.None
-                else if (hasRowSource(initialState)) EnterTransition.None
-                else EnterTransition.None
-            },
+            popEnterTransition = { EnterTransition.None },
             popExitTransition = {
-                if (localSettingsTransition(initialState, targetState)) ExitTransition.KeepUntilTransitionsFinished
+                if (!appMotionEnabled) ExitTransition.None
+                else if (localSettingsTransition(initialState, targetState)) ExitTransition.KeepUntilTransitionsFinished
                 else if (hasRowSource(initialState)) ExitTransition.KeepUntilTransitionsFinished
-                else if (motion && initialState.destination.route in detailRoutes)
-                    fadeOut(tween(PhotoMotionTokens.controlMillis)) +
-                        scaleOut(tween(PhotoMotionTokens.containerMillis), targetScale = .96f)
+                else if (initialState.destination.route in detailRoutes) fadeOut(tween(fallbackMillis))
                 else ExitTransition.None
             },
         ) {
@@ -432,7 +426,7 @@ private fun FuyaoNavHost(
                     }
                 }
                 TopLevelPagerHost(
-                    modifier = if (!useWideLayout && focusReturn != null)
+                    modifier = if (appMotionEnabled && !useWideLayout && focusReturn != null)
                         Modifier.identityPage(homeVisibility, identityPair, detail = false, identityMillis) else Modifier,
                     state = pagerState,
                     swipeEnabled = swipeEnabled,
@@ -469,7 +463,6 @@ private fun FuyaoNavHost(
                                         navigateToConfigurations = {
                                             navigateToTopLevel(Destinations.CONFIGURATIONS)
                                         },
-                                        navigateToAbout = { navigateToTopLevel(Destinations.ABOUT) },
                                         hasGrantedShizukuPermission = hasGrantedShizukuPermission,
                                         onRequestShizukuPermission = onRequestShizukuPermission,
                                         onOpenShizuku = onOpenShizuku,
@@ -490,8 +483,7 @@ private fun FuyaoNavHost(
                                     navigateToConfigurations = {
                                         navigateToTopLevel(Destinations.CONFIGURATIONS)
                                     },
-                                    navigateToAbout = { navigateToTopLevel(Destinations.ABOUT) },
-                                    hasGrantedShizukuPermission = hasGrantedShizukuPermission,
+                                        hasGrantedShizukuPermission = hasGrantedShizukuPermission,
                                     onRequestShizukuPermission = onRequestShizukuPermission,
                                     onOpenShizuku = onOpenShizuku,
                                 )
@@ -503,7 +495,6 @@ private fun FuyaoNavHost(
                                 navigateToConfigurations = {
                                     navigateToTopLevel(Destinations.CONFIGURATIONS)
                                 },
-                                navigateToAbout = { navigateToTopLevel(Destinations.ABOUT) },
                                 hasGrantedShizukuPermission = hasGrantedShizukuPermission,
                                 onRequestShizukuPermission = onRequestShizukuPermission,
                                 onOpenShizuku = onOpenShizuku,
@@ -517,7 +508,6 @@ private fun FuyaoNavHost(
                                 navigateToSystemLanguages = {
                                     navigateToTopLevel(Destinations.SYSTEM_LANGUAGES)
                                 },
-                                navigateToAbout = { navigateToTopLevel(Destinations.ABOUT) },
                                 onOpenConfiguration = { configurationId ->
                                     navController.navigate(
                                         "${Destinations.CONFIGURATION_DETAIL}/${Uri.encode(configurationId)}",
@@ -534,12 +524,8 @@ private fun FuyaoNavHost(
                                 shared = identityLayout,
                                 route = homeVisibility,
                                 onOpenCategory = { openSettingsCategory(homeEntry, it) },
-                                onOpenAbout = { navigateToTopLevel(Destinations.ABOUT) },
                                 tabScrollCoordinator = tabScrollCoordinator,
                             )
-                        }
-                        Destinations.ABOUT -> {
-                            AboutScreen(tabScrollCoordinator = tabScrollCoordinator)
                         }
                     }
                 }
@@ -557,7 +543,6 @@ private fun FuyaoNavHost(
                     shared = identityLayout,
                     route = this,
                     onOpenCategory = { openSettingsCategory(entry, it) },
-                    onOpenAbout = { navigateToTopLevel(Destinations.ABOUT) },
                     navigateBack = {
                         val required = if (settingsPane.wide) Lifecycle.State.STARTED else Lifecycle.State.RESUMED
                         if (entry.lifecycle.currentState.isAtLeast(required) && navController.currentBackStackEntry == entry) {
@@ -619,7 +604,9 @@ private fun FuyaoNavHost(
                     identityPair.icon = iconKey
                     onDispose { if (identityPair.icon === iconKey) identityPair.icon = null }
                 }
-                val pageModifier = if (anchored) Modifier.identityPage(this, identityPair, detail = true, identityMillis) else Modifier
+                val pageModifier = if (appMotionEnabled && anchored) {
+                    Modifier.identityPage(this, identityPair, detail = true, identityMillis)
+                } else Modifier
                 CompositionLocalProvider(
                     LocalDetailIcon provides iconKey,
                     LocalIdentityLayout provides identityLayout.takeIf { motion && anchored },
@@ -637,6 +624,9 @@ private fun FuyaoNavHost(
                 composable(route) {
                     LaunchedEffect(route) { navigateToTopLevel(route) }
                 }
+            }
+            composable(Destinations.ABOUT) {
+                LaunchedEffect(Unit) { navigateToTopLevel(Destinations.SETTINGS) }
             }
         }
     }

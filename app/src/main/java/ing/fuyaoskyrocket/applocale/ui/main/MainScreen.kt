@@ -26,6 +26,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -41,14 +51,15 @@ import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
 import ing.fuyaoskyrocket.applocale.ui.components.AppResultsList
 import ing.fuyaoskyrocket.applocale.ui.components.SystemDialogWarn
 import ing.fuyaoskyrocket.applocale.ui.components.rememberSystemLocaleTag
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAnimatedChromeHeight
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
+import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAnimatedChromeHeight
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listTopReserve
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelPageActive
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppCircularProgressIndicator
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppHomeTopAppBar
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeading
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppHomePageActions
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPullToRefresh
@@ -75,7 +86,6 @@ fun MainScreen(
     navigateToAppScreen: (ing.fuyaoskyrocket.applocale.model.AppModel) -> Unit,
     navigateToSystemLanguages: () -> Unit,
     navigateToConfigurations: () -> Unit,
-    navigateToAbout: () -> Unit,
     hasGrantedShizukuPermission: Boolean,
     onRequestShizukuPermission: () -> Unit,
     onOpenShizuku: () -> Unit,
@@ -179,8 +189,19 @@ fun MainScreen(
     val openBatchFlow = {
         if (hasSystemAppInSelection) showSystemWarning = true else showBatchSheet = true
     }
+    val serviceAvailable = uiState.operationMode != OperationMode.NONE
+    val canRefresh = serviceAvailable && pageActive && !showBatchSheet && !showSystemWarning && !imeVisible
+    val refreshLabel = stringResource(R.string.refresh)
 
     AppSelectionScaffold(
+        modifier = Modifier.onPreviewKeyEvent { event ->
+            if (canRefresh && event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 &&
+                (event.isCtrlPressed || event.isMetaPressed) && event.key == Key.R
+            ) {
+                viewModel.refreshApps()
+                true
+            } else false
+        },
         selection = if (uiState.isSelectionMode) AppSelectionState(
             count = uiState.selectedPackages.size,
             applying = uiState.batchState is BatchApplyState.Applying,
@@ -201,7 +222,6 @@ fun MainScreen(
         containerColor = AppUiTheme.palette.background,
     ) { innerPadding ->
         val listBottomPadding = listBottomReserve(innerPadding.calculateBottomPadding())
-        val serviceAvailable = uiState.operationMode != OperationMode.NONE
         val showDirectory = serviceAvailable && !uiState.isLoading
         val stateContent: (@Composable () -> Unit)? = when {
             uiState.isLoading -> ({ MainLoadingState() })
@@ -219,6 +239,14 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .consumeWindowInsets(innerPadding)
+                .then(
+                    if (canRefresh) Modifier.semantics {
+                        customActions = listOf(CustomAccessibilityAction(refreshLabel) {
+                            viewModel.refreshApps()
+                            true
+                        })
+                    } else Modifier,
+                )
                 .then(
                     if (tabScrollCoordinator != null) {
                         Modifier.tabScrollToTopKeyAction(
@@ -263,30 +291,27 @@ fun MainScreen(
                         Column {
                             AppAnimatedChromeHeight {
                                 if (!uiState.isSelectionMode && !uiState.isSearchActive) {
-                                    ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageIntro(
+                                    AppPageHeading(
                                         title = stringResource(R.string.navigation_home),
-                                        description = stringResource(R.string.about_feature_per_app_summary),
-                                        symbol = ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol.Menu,
                                         modifier = Modifier
                                             .padding(horizontal = horizontalPagePadding)
                                             .padding(bottom = AppUiTheme.spacing.sectionGap),
-                                        actionsInSeparateColumn = true,
                                         titleModifier = Modifier.homeSearchEndpoint(HomeSearchPart.Heading),
-                                    ) {
-                                        androidx.compose.foundation.layout.Row {
+                                        trailing = {
                                             AppHomePageActions(
-                                                showSystemApps = uiState.showSystemApps,
                                                 onOpenSearch = openSearch,
                                                 onRefresh = viewModel::refreshApps,
-                                                onToggleSystemApps = viewModel::toggleShowSystemApps,
+                                                refreshEnabled = canRefresh,
                                             )
-                                        }
-                                    }
+                                        },
+                                    )
                                 }
                             }
                             if (showDirectory) {
                                 AppFilterBar(
                                     modifiedOnly = uiState.modifiedOnly,
+                                    showSystemApps = uiState.showSystemApps,
+                                    onToggleSystemApps = viewModel::toggleShowSystemApps,
                                     modifiedCount = uiState.modifiedCount,
                                     appCount = uiState.apps.size,
                                     sortOption = uiState.sortOption,

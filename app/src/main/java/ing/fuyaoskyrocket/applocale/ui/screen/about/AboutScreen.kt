@@ -3,15 +3,12 @@ package ing.fuyaoskyrocket.applocale.ui.screen.about
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.runtime.Composable
@@ -28,25 +25,13 @@ import ing.fuyaoskyrocket.applocale.BuildConfig
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.di.AppEntryPoint
 import ing.fuyaoskyrocket.applocale.ui.components.AppIcon
-import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
-import ing.fuyaoskyrocket.applocale.ui.screen.TabScrollCoordinator
-import ing.fuyaoskyrocket.applocale.ui.screen.TabScrollToTopConsumer
-import ing.fuyaoskyrocket.applocale.ui.screen.tabScrollToTopKeyAction
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIcon as AppVectorIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppInfoSection
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppInfoSectionDivider
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageSpacing
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSectionRole
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSectionSurface
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSettingsRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.appInfoTopInset
-import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 
 private const val PROJECT_REPOSITORY_URL =
     "https://github.com/skyrocketingHong/FuyaoLocale"
@@ -59,211 +44,139 @@ private const val LIQUID_GLASS_URL =
 private const val MIUIX_URL =
     "https://github.com/compose-miuix-ui/miuix"
 
-@Composable
-fun AboutScreen(
-    tabScrollCoordinator: TabScrollCoordinator? = null,
-) {
-    val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
-    val appIconLoader = remember {
-        EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            AppEntryPoint::class.java,
-        ).appIconLoader()
-    }
-    val listState = rememberLazyListState()
-    if (tabScrollCoordinator != null) {
-        TabScrollToTopConsumer(
-            coordinator = tabScrollCoordinator,
-            destination = AppNavigationDestination.About,
-            listState = listState,
-        )
-    }
-    AppScaffold(
-        topLevelNavigation = true,
-        topBar = { AppPageHeaderInset() },
-        bottomBar = {
-            // The navigation dock is owned by AppChromeHost.
-        },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = AppUiTheme.palette.background,
-    ) { innerPadding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .consumeWindowInsets(innerPadding)
-                .then(
-                    if (tabScrollCoordinator != null) {
-                        Modifier.tabScrollToTopKeyAction(
-                            coordinator = tabScrollCoordinator,
-                            destination = AppNavigationDestination.About,
-                        )
-                    } else {
-                        Modifier
-                    },
-                ),
-            contentPadding = PaddingValues(
-                top = appInfoTopInset(innerPadding.calculateTopPadding()),
-                bottom = listBottomReserve(innerPadding.calculateBottomPadding()),
-            ),
-            verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.sectionGap),
-            horizontalAlignment = Alignment.CenterHorizontally,
+internal fun LazyListScope.aboutItems() {
+    item(key = "identity", contentType = "identity") {
+        val context = LocalContext.current
+        val appIconLoader = remember(context.applicationContext) {
+            EntryPointAccessors.fromApplication(
+                context.applicationContext,
+                AppEntryPoint::class.java,
+            ).appIconLoader()
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.heroPadding),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            item(key = "identity", contentType = "identity") {
-                AppSectionSurface(
-                    role = AppSectionRole.Group,
-                    modifier = Modifier
-                        .readableContentWidth()
-                        .padding(horizontal = AppUiTheme.spacing.contentInset),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(AppPageSpacing.cardInset),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.heroPadding),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            AppIcon(
-                                packageName = context.packageName,
-                                iconLoader = appIconLoader,
-                                modifier = Modifier.size(AppUiTheme.icons.heroSize),
-                            )
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                            ) {
-                                AppText(
-                                    text = stringResource(R.string.app_name),
-                                    modifier = Modifier.semantics { heading() },
-                                    style = AppUiTheme.textStyles.pageTitle,
-                                )
-                                AppText(
-                                    text = stringResource(
-                                        R.string.version,
-                                        BuildConfig.MARKETING_VERSION,
-                                        BuildConfig.BUILD_NUMBER,
-                                    ),
-                                    style = AppUiTheme.textStyles.label,
-                                    color = AppUiTheme.palette.muted,
-                                )
-                            }
-                        }
-                        AppText(
-                            text = stringResource(R.string.about_summary),
-                            style = AppUiTheme.textStyles.body,
-                            color = AppUiTheme.palette.muted,
-                        )
-                    }
-                }
+            AppIcon(
+                packageName = context.packageName,
+                iconLoader = appIconLoader,
+                modifier = Modifier.size(AppUiTheme.icons.heroSize),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                AppText(
+                    text = stringResource(R.string.app_name),
+                    style = AppUiTheme.textStyles.itemTitle,
+                )
+                AppText(
+                    text = stringResource(
+                        R.string.version,
+                        BuildConfig.MARKETING_VERSION,
+                        BuildConfig.BUILD_NUMBER,
+                    ),
+                    style = AppUiTheme.textStyles.label,
+                    color = AppUiTheme.palette.muted,
+                )
             }
+        }
+    }
 
-            item(key = "features", contentType = "section") {
-                AboutSection(
-                    title = stringResource(R.string.about_features),
-                    modifier = Modifier.readableContentWidth(),
-                ) {
-                    AboutFeature(
-                        R.string.about_feature_per_app,
-                        R.string.about_feature_per_app_summary,
-                    )
-                    AboutFeature(
-                        R.string.about_feature_system_languages,
-                        R.string.about_feature_system_languages_summary,
-                    )
-                    AboutFeature(
-                        R.string.about_feature_batch,
-                        R.string.about_feature_batch_summary,
-                    )
-                }
-            }
+    item(key = "features", contentType = "section") {
+        AboutSection(
+            title = stringResource(R.string.about_features),
+        ) {
+            AboutFeature(
+                R.string.about_feature_per_app,
+                R.string.about_feature_per_app_summary,
+            )
+            AboutFeature(
+                R.string.about_feature_system_languages,
+                R.string.about_feature_system_languages_summary,
+            )
+            AboutFeature(
+                R.string.about_feature_batch,
+                R.string.about_feature_batch_summary,
+            )
+        }
+    }
 
-            item(key = "requirements", contentType = "section") {
-                AboutSection(
-                    title = stringResource(R.string.about_requirements),
-                    modifier = Modifier.readableContentWidth(),
-                ) {
-                    AboutBody(
-                        text = listOf(
-                            R.string.about_requirement_android,
-                            R.string.about_requirement_shizuku,
-                            R.string.about_usage_note,
-                        ).joinToString("\n\n") { context.getString(it) },
-                    )
-                }
-            }
+    item(key = "requirements", contentType = "section") {
+        val context = LocalContext.current
+        AboutSection(
+            title = stringResource(R.string.about_requirements),
+        ) {
+            AboutBody(
+                text = listOf(
+                    R.string.about_requirement_android,
+                    R.string.about_requirement_shizuku,
+                    R.string.about_usage_note,
+                ).joinToString("\n\n") { context.getString(it) },
+            )
+        }
+    }
 
-            item(key = "regional_display_statement", contentType = "section") {
-                AboutSection(
-                    title = stringResource(R.string.about_regional_display_statement),
-                    modifier = Modifier.readableContentWidth(),
-                ) {
-                    AboutBody(stringResource(R.string.about_regional_display_statement_body))
-                }
-            }
+    item(key = "regional_display_statement", contentType = "section") {
+        AboutSection(
+            title = stringResource(R.string.about_regional_display_statement),
+        ) {
+            AboutBody(stringResource(R.string.about_regional_display_statement_body))
+        }
+    }
 
-            item(key = "project_boundary", contentType = "divider") {
-                AppInfoSectionDivider(Modifier.readableContentWidth())
-            }
+    item(key = "project_boundary", contentType = "divider") {
+        AppInfoSectionDivider()
+    }
 
-            item(key = "this_project", contentType = "section") {
-                AboutSection(
-                    title = stringResource(R.string.about_this_project),
-                    modifier = Modifier.readableContentWidth(),
-                ) {
-                    RepositoryListItem(
-                        title = stringResource(R.string.project_repository),
-                        summary = stringResource(R.string.project_repository_summary),
-                        onClick = { uriHandler.openUri(PROJECT_REPOSITORY_URL) },
-                    )
-                    AboutBody(stringResource(R.string.about_license))
-                }
-            }
+    item(key = "this_project", contentType = "section") {
+        val uriHandler = LocalUriHandler.current
+        AboutSection(
+            title = stringResource(R.string.about_this_project),
+        ) {
+            RepositoryListItem(
+                title = stringResource(R.string.project_repository),
+                summary = stringResource(R.string.project_repository_summary),
+                onClick = { uriHandler.openUri(PROJECT_REPOSITORY_URL) },
+            )
+            AboutBody(stringResource(R.string.about_license))
+        }
+    }
 
-            item(key = "credits_and_references", contentType = "section") {
-                AboutSection(
-                    title = stringResource(R.string.about_credits_and_references),
-                    modifier = Modifier.readableContentWidth(),
-                ) {
-                    RepositoryListItem(
-                        title = stringResource(R.string.credit_liquidglass),
-                        summary = stringResource(R.string.credit_liquidglass_summary),
-                        onClick = { uriHandler.openUri(LIQUID_GLASS_URL) },
-                    )
-                    RepositoryListItem(
-                        title = stringResource(R.string.credit_miuix),
-                        summary = stringResource(R.string.credit_miuix_summary),
-                        onClick = { uriHandler.openUri(MIUIX_URL) },
-                    )
-                    RepositoryListItem(
-                        title = stringResource(R.string.original_project),
-                        summary = stringResource(R.string.original_project_summary),
-                        onClick = { uriHandler.openUri(ORIGINAL_PROJECT_URL) },
-                    )
-                    RepositoryListItem(
-                        title = stringResource(R.string.credit_multilocale),
-                        summary = stringResource(R.string.credit_multilocale_summary),
-                        onClick = { uriHandler.openUri(MULTILOCALE_URL) },
-                    )
-                    AboutBody(stringResource(R.string.about_credits))
-                }
-            }
+    item(key = "credits_and_references", contentType = "section") {
+        val uriHandler = LocalUriHandler.current
+        AboutSection(
+            title = stringResource(R.string.about_credits_and_references),
+        ) {
+            RepositoryListItem(
+                title = stringResource(R.string.credit_liquidglass),
+                summary = stringResource(R.string.credit_liquidglass_summary),
+                onClick = { uriHandler.openUri(LIQUID_GLASS_URL) },
+            )
+            RepositoryListItem(
+                title = stringResource(R.string.credit_miuix),
+                summary = stringResource(R.string.credit_miuix_summary),
+                onClick = { uriHandler.openUri(MIUIX_URL) },
+            )
+            RepositoryListItem(
+                title = stringResource(R.string.original_project),
+                summary = stringResource(R.string.original_project_summary),
+                onClick = { uriHandler.openUri(ORIGINAL_PROJECT_URL) },
+            )
+            RepositoryListItem(
+                title = stringResource(R.string.credit_multilocale),
+                summary = stringResource(R.string.credit_multilocale_summary),
+                onClick = { uriHandler.openUri(MULTILOCALE_URL) },
+            )
+            AboutBody(stringResource(R.string.about_credits))
         }
     }
 }
 
 @Composable
-private fun AboutSection(
-    title: String,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    AppInfoSection(
-        title = title,
-        modifier = modifier,
-        content = content,
-    )
+private fun AboutSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    AppInfoSection(title = title, content = content)
 }
 
 @Composable

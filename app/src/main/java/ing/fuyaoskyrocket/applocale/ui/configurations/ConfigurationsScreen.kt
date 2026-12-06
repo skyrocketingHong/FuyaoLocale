@@ -2,6 +2,8 @@ package ing.fuyaoskyrocket.applocale.ui.configurations
 
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppListRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppButton
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownItem
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownMenu
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppOutlinedButton
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -73,6 +75,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.animateListRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackbarHostState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 import ing.fuyaoskyrocket.applocale.ui.designsystem.wideContentWidth
@@ -93,7 +96,6 @@ import java.util.Locale
 fun ConfigurationsScreen(
     navigateToHome: () -> Unit,
     navigateToSystemLanguages: () -> Unit,
-    navigateToAbout: () -> Unit,
     onOpenConfiguration: (String) -> Unit,
     showBottomNavigation: Boolean,
     useWideLayout: Boolean,
@@ -355,7 +357,7 @@ private fun CompactConfigurationsContent(
     ) {
         item(key = "configuration_intro", contentType = "intro") {
             Column(Modifier.readableContentWidth().padding(horizontal = contentInset)) {
-                ConfigurationPageIntro(Modifier, pageActions)
+                ConfigurationPageHeading(Modifier, pageActions)
                 PendingEditBannerSlot(
                     visible = pendingEdit != null,
                     outcomeUnknown = pendingEditOutcomeUnknown,
@@ -477,9 +479,11 @@ private fun LazyListScope.configurationListItems(
         }
     } else {
         items(configurations, key = { it.id }, contentType = { "configuration" }) { configuration ->
+            val removed = configuration.id in removedConfigurationIds
             DissolvingRow(
-                removed = configuration.id in removedConfigurationIds,
+                removed = removed,
                 onFinished = { onRemovalFinished(configuration.id) },
+                modifier = animateListRow(fadeOut = !removed),
             ) {
                 ConfigurationListItem(
                     configuration = configuration,
@@ -520,7 +524,7 @@ private fun ConfigurationList(
         verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
     ) {
         item(key = "configuration_intro", contentType = "intro") {
-            ConfigurationPageIntro(Modifier.fillMaxWidth().padding(horizontal = contentInset), pageActions)
+            ConfigurationPageHeading(Modifier.fillMaxWidth().padding(horizontal = contentInset), pageActions)
         }
         configurationListItems(
             configurations = removals.displayed,
@@ -542,13 +546,10 @@ private fun ConfigurationList(
 }
 
 @Composable
-private fun ConfigurationPageIntro(modifier: Modifier, actions: @Composable () -> Unit) {
-    ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageIntro(
+private fun ConfigurationPageHeading(modifier: Modifier, actions: @Composable () -> Unit) {
+    ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeading(
         title = stringResource(R.string.configurations),
-        description = stringResource(R.string.configurations_overview_description),
-        symbol = AppSymbol.Pin,
         modifier = modifier.padding(bottom = (AppUiTheme.spacing.sectionGap - AppUiTheme.spacing.listGap).coerceAtLeast(0.dp)),
-        actionsInSeparateColumn = true,
     ) {
         actions()
     }
@@ -603,8 +604,25 @@ private fun ConfigurationListItem(
         subtitle = stringResource(R.string.configuration_app_count, configuration.appCount),
         selected = isSelected, onClick = onOpen, onLongClick = onExport, modifier = modifier,
         trailing = {
-            AppIconButton(onClick = onDelete, enabled = deleteEnabled, modifier = Modifier.size(48.dp)) {
-                AppSymbolIcon(AppSymbol.Delete, stringResource(R.string.delete_configuration), modifier = Modifier.size(24.dp))
+            Box {
+                var expanded by remember { mutableStateOf(false) }
+                AppIconButton(onClick = { expanded = true }, modifier = Modifier.size(48.dp)) {
+                    AppSymbolIcon(AppSymbol.Menu, stringResource(R.string.more_actions), modifier = Modifier.size(24.dp))
+                }
+                AppDropdownMenu(
+                    expanded = expanded,
+                    onDismiss = { expanded = false },
+                    items = listOf(
+                        AppDropdownItem(text = stringResource(R.string.export_configuration)) {
+                            expanded = false
+                            onExport()
+                        },
+                        AppDropdownItem(text = stringResource(R.string.delete_configuration), enabled = deleteEnabled) {
+                            expanded = false
+                            onDelete()
+                        },
+                    ),
+                )
             }
         },
     )

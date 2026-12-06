@@ -132,6 +132,7 @@
     <string name="saved_configuration">已保存配置</string>
     <string name="configuration_saved_at">保存于 %1$s</string>
     <string name="configuration_app_count">%1$d 个应用</string>
+    <string name="export_configuration">导出配置</string>
     <string name="delete_configuration">删除配置</string>
     <string name="no_saved_configurations">暂无已保存配置</string>
     <string name="no_saved_configurations_description">在此保存当前已修改的应用，之后可查看差异并恢复同一套语言设置。</string>
@@ -313,7 +314,7 @@
     <string name="settings_navigation_description">设置切页手势，以及应用启动时显示的页面。</string>
     <string name="configurations_overview_description">保存和复用应用语言配置，查看差异并将修改另存为新配置。</string>
     <string name="about_requirements">运行条件</string>
-    <string name="system_languages_reorder_hint">长按拖动排序，点按拖动柄可移动或移除语言。下拉可刷新。</string>
+    <string name="system_languages_reorder_hint">长按拖动排序，点按拖动柄可移动或移除语言。</string>
     <string name="system_languages_current_order">列表中的第一种语言为首选语言。</string>
     <string name="configuration_saving">正在保存…</string>
     <string name="configuration_importing">正在导入…</string>

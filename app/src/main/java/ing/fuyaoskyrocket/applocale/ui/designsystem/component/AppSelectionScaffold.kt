@@ -39,6 +39,7 @@ fun AppSelectionScaffold(
     topBar: @Composable () -> Unit,
     snackbarHostState: AppSnackbarHostState,
     containerColor: Color = AppUiTheme.palette.background,
+    modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var lastSelection by remember { mutableStateOf<AppSelectionState?>(null) }
@@ -77,6 +78,7 @@ fun AppSelectionScaffold(
     val density = LocalDensity.current
     var panelHeight by remember { mutableStateOf(0.dp) }
     AppScaffold(
+        modifier = modifier,
         topLevelNavigation = true,
         contextual = selection != null,
         topBar = {

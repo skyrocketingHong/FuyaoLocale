@@ -94,7 +94,6 @@ internal fun EclairTopTabs() {
                     AppNavigationDestination.SystemLanguages -> R.drawable.eclair_ic_menu_mapmode
                     AppNavigationDestination.Configurations -> R.drawable.eclair_ic_menu_manage
                     AppNavigationDestination.Settings -> R.drawable.eclair_ic_menu_preferences
-                    AppNavigationDestination.About -> R.drawable.eclair_ic_menu_info_details
                 }
                 Column(Modifier.widthIn(min = 80.dp).heightIn(min = 64.dp)
                     .legacyBackground(rememberClassicDrawable(R.drawable.eclair_tab_indicator), state)

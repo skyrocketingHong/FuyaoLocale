@@ -5,7 +5,7 @@ import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
 
 /**
- * The neutral top-level navigation facts owned by [Navigation]: the five
+ * The neutral top-level navigation facts owned by [Navigation]: the
  * destinations (with their label resources), the current one, the original
  * navigate-to-top-level callback and the tab double-tap scroll-to-top hook.
  * One NavController stays the single source of truth; presenters (the Holo
@@ -26,5 +26,4 @@ fun topLevelDestinations(): List<Pair<AppNavigationDestination, Int>> = listOf(
     AppNavigationDestination.SystemLanguages to R.string.navigation_system_languages,
     AppNavigationDestination.Configurations to R.string.navigation_configurations,
     AppNavigationDestination.Settings to R.string.settings_category,
-    AppNavigationDestination.About to R.string.about,
 )

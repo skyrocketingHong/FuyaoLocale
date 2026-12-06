@@ -132,6 +132,7 @@
     <string name="saved_configuration">保存済みの構成</string>
     <string name="configuration_saved_at">保存日時：%1$s</string>
     <string name="configuration_app_count">%1$d 個のアプリ</string>
+    <string name="export_configuration">構成をエクスポート</string>
     <string name="delete_configuration">構成を削除</string>
     <string name="no_saved_configurations">保存済みの構成はありません</string>
     <string name="no_saved_configurations_description">現在変更されているアプリを保存すると、後で差分を確認して同じ設定を復元できます。</string>
@@ -313,7 +314,7 @@
     <string name="settings_navigation_description">ページ操作と起動時に表示する画面を設定します。</string>
     <string name="configurations_overview_description">アプリの言語設定を保存して再利用できます。差分を確認し、変更を新しい設定として保存します。</string>
     <string name="about_requirements">動作条件</string>
-    <string name="system_languages_reorder_hint">長押ししてドラッグで並べ替えます。ハンドルをタップすると移動や削除ができます。下に引いて更新します。</string>
+    <string name="system_languages_reorder_hint">長押ししてドラッグで並べ替えます。ハンドルをタップすると移動や削除ができます。</string>
     <string name="system_languages_current_order">先頭の言語が優先されます。</string>
     <string name="configuration_saving">保存中…</string>
     <string name="configuration_importing">インポート中…</string>
