@@ -4,7 +4,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.AnchoredMenuTiming
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HoloMenuMotionTest {
@@ -33,7 +36,7 @@ class HoloMenuMotionTest {
     }
 
     @Test fun rowsStartAfterHalfTimeWithTwentyFiveMillisBetweenNeighbours() {
-        val timing = HoloMenuTiming(350, 8, spatial = true)
+        val timing = AnchoredMenuTiming(350, 8, spatial = true)
         fun at(ms: Int) = ms.toFloat() / timing.totalMillis
         assertEquals(0f, timing.row(at(175), 0), .0001f)
         assertEquals(0f, timing.row(at(200), 1), .0001f)
@@ -43,10 +46,19 @@ class HoloMenuMotionTest {
         assertEquals(0f, timing.row(0f, 0), 0f)
     }
 
-    @Test fun reducedMotionFadesTheWholeMenuTogether() {
-        val timing = HoloMenuTiming(150, 8, spatial = false)
+    @Test fun pointerPressWaitsForTheRespectiveRowToFinishRevealing() {
+        val timing = AnchoredMenuTiming(350, 8, spatial = true)
+        fun at(ms: Int) = ms.toFloat() / timing.totalMillis
+        assertFalse(timing.isRowRevealed(at(175), 0))
+        assertFalse(timing.isRowRevealed(at(210), 0))
+        assertTrue(timing.isRowRevealed(at(246), 0))
+        assertFalse(timing.isRowRevealed(at(246), 1))
+        assertTrue(timing.isRowRevealed(1f, 7))
+    }
+
+    @Test fun rowsAreImmediatelyRevealedWithoutMotion() {
+        val timing = AnchoredMenuTiming(150, 8, spatial = false)
         assertEquals(150, timing.totalMillis)
-        assertEquals(.5f, timing.panel(.5f), 0f)
-        assertEquals(1f, timing.row(.5f, 7), 0f)
+        assertTrue(timing.isRowRevealed(0f, 7))
     }
 }

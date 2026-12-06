@@ -1,6 +1,5 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.legacy
 
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,13 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -53,36 +52,33 @@ internal class LegacyDialogTransition(private val motion: LegacyDialogMotion) {
     val alpha = Animatable(0f)
 
     suspend fun show(snap: Boolean) {
+        if (snap) {
+            animate(visible = true, snap = true)
+        }
         wasShown = true
         mounted = true
-        if (snap) {
-            scale.snapTo(1f)
-            alpha.snapTo(1f)
-            return
-        }
-        coroutineScope {
-            launch {
-                scale.animateTo(1f, tweenEasing(motion.scaleEasing, motion.scaleDurationMillis))
-            }
-            alpha.animateTo(1f, tweenEasing(motion.alphaEasing, motion.alphaDurationMillis))
-        }
+        if (!snap) animate(visible = true, snap = false)
     }
 
     suspend fun hide(snap: Boolean) {
-        if (snap) {
-            scale.snapTo(motion.hiddenScale)
-            alpha.snapTo(0f)
-            mounted = false
-            return
-        }
-        coroutineScope {
-            val s = launch {
-                scale.animateTo(motion.hiddenScale, tweenEasing(motion.scaleEasing, motion.scaleDurationMillis))
-            }
-            alpha.animateTo(0f, tweenEasing(motion.alphaEasing, motion.alphaDurationMillis))
-            s.join()
-        }
+        animate(visible = false, snap = snap)
         mounted = false
+    }
+
+    private suspend fun animate(visible: Boolean, snap: Boolean) {
+        val targetScale = if (visible) 1f else motion.hiddenScale
+        val targetAlpha = if (visible) 1f else 0f
+        if (snap) {
+            scale.snapTo(targetScale)
+            alpha.snapTo(targetAlpha)
+        } else {
+            coroutineScope {
+                launch {
+                    scale.animateTo(targetScale, tweenEasing(motion.scaleEasing, motion.scaleDurationMillis))
+                }
+                alpha.animateTo(targetAlpha, tweenEasing(motion.alphaEasing, motion.alphaDurationMillis))
+            }
+        }
     }
 
     /** Consumed by the finished-callback guard: one notification per real exit. */
@@ -93,20 +89,6 @@ internal class LegacyDialogTransition(private val motion: LegacyDialogMotion) {
 
 private fun <T> tweenEasing(easing: androidx.compose.animation.core.Easing, ms: Int) =
     androidx.compose.animation.core.tween<T>(durationMillis = ms, easing = easing)
-
-@Composable
-private fun animatorScaleZero(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-        }.getOrDefault(false)
-    }
-}
 
 /** Shared mounting and cancellation mechanics; each era supplies its own motion and content. */
 @Composable
@@ -120,15 +102,15 @@ internal fun LegacyDialogWindow(
     content: @Composable () -> Unit,
 ) {
     val transition = remember(motion) { LegacyDialogTransition(motion) }
-    val snap = animatorScaleZero()
+    val motionEnabled = LocalAppMotionEnabled.current
     val latestVisible by rememberUpdatedState(visible)
     val latestOnDismissFinished by rememberUpdatedState(onDismissFinished)
 
-    LaunchedEffect(visible) {
+    LaunchedEffect(transition, visible, motionEnabled) {
         if (visible) {
-            transition.show(snap)
+            transition.show(snap = !motionEnabled)
         } else if (transition.mounted) {
-            transition.hide(snap)
+            transition.hide(snap = !motionEnabled)
             // Fires exactly once per real exit: only when a previous show
             // happened and the request is still false after the animation.
             if (transition.wasShown && !latestVisible) {
@@ -138,7 +120,7 @@ internal fun LegacyDialogWindow(
         }
     }
 
-    if (transition.mounted) {
+    if (transition.mounted && (visible || motionEnabled)) {
         Dialog(
             onDismissRequest = onDismiss,
             properties = DialogProperties(

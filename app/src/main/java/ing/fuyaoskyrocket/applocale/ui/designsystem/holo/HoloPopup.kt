@@ -30,12 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -61,8 +58,10 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
+import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.AnchoredMenuTiming
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.LegacyDialogSurface
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.LegacyFrameFace
+import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.anchoredMenuRowPointerGate
 import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.DetailEasing
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -93,7 +92,6 @@ private class BelowAnchorPositionProvider : PopupPositionProvider {
 @Composable
 internal fun HoloMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<HoloMenuItem>) {
     val progress = remember { Animatable(0f) }
-    if (!expanded && progress.value == 0f) return
     val spatial = LocalAppMotionEnabled.current
     val config = LocalConfiguration.current
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
@@ -102,11 +100,16 @@ internal fun HoloMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<Holo
         config.screenWidthDp >= 600 -> 235
         else -> 350
     }
-    val timing = remember(panelMillis, items.size, spatial) { HoloMenuTiming(panelMillis, items.size, spatial) }
+    val timing = remember(panelMillis, items.size, spatial) { AnchoredMenuTiming(panelMillis, items.size, spatial) }
     LaunchedEffect(expanded, timing) {
         val target = if (expanded) 1f else 0f
-        progress.animateTo(target, tween((timing.totalMillis * abs(target - progress.value)).roundToInt(), easing = LinearEasing))
+        if (spatial) {
+            progress.animateTo(target, tween((timing.totalMillis * abs(target - progress.value)).roundToInt(), easing = LinearEasing))
+        } else {
+            progress.snapTo(target)
+        }
     }
+    if (!expanded && (!spatial || progress.value == 0f)) return
 
     val position = remember { BelowAnchorPositionProvider() }
     var handled by remember(expanded) { mutableStateOf(false) }
@@ -133,13 +136,11 @@ internal fun HoloMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<Holo
                 .width(IntrinsicSize.Max)
                 .widthIn(min = 196.dp, max = 320.dp)
                 .heightIn(max = (config.screenHeightDp.dp - 48.dp).coerceAtLeast(48.dp))
-                .graphicsLayer { alpha = if (spatial) 1f else progress.value }
-                .drawWithContent {
-                    if (spatial) {
-                        val amount = DetailEasing.transform(timing.panel(progress.value))
-                        val pivot = Offset(size.width * position.pivot.pivotFractionX, size.height * position.pivot.pivotFractionY)
-                        scale(amount, amount, pivot) { this@drawWithContent.drawContent() }
-                    } else drawContent()
+                .graphicsLayer {
+                    val scale = if (spatial) DetailEasing.transform(timing.panel(progress.value)) else 1f
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = position.pivot
                 },
         ) {
             HoloMenuRows(items, expanded, keyboard, timing, { progress.value }) { item ->
@@ -157,7 +158,7 @@ private fun HoloMenuRows(
     items: List<HoloMenuItem>,
     expanded: Boolean,
     keyboard: Boolean,
-    timing: HoloMenuTiming,
+    timing: AnchoredMenuTiming,
     progress: () -> Float,
     activate: (HoloMenuItem) -> Unit,
 ) {
@@ -214,6 +215,7 @@ private fun HoloMenuRows(
                         .graphicsLayer { alpha = timing.row(progress(), index) }
                         .holoBackground(rememberHoloDrawable(HoloAsset.ItemBackground), state)
                         .then(if (index == first) Modifier.focusRequester(firstFocus) else Modifier)
+                        .anchoredMenuRowPointerGate(timing, index, progress)
                         .selectable(
                             selected = item.selected, interactionSource = interaction, indication = null,
                             enabled = item.enabled, role = Role.Button, onClick = { activate(item) },

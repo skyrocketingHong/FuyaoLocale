@@ -24,15 +24,3 @@ internal fun holoMenuPlacement(
     val pivotX = if (menu.width > 0) ((edge - x).toFloat() / menu.width).coerceIn(0f, 1f) else 0f
     return HoloMenuPlacement(IntOffset(x, y), TransformOrigin(pivotX, if (below) 0f else 1f))
 }
-
-internal class HoloMenuTiming(val panelMillis: Int, count: Int, val spatial: Boolean) {
-    private val fadeMillis = (panelMillis / 5).coerceAtLeast(1)
-    val totalMillis = if (spatial) maxOf(panelMillis, panelMillis / 2 + (count - 1).coerceAtLeast(0) * 25 + fadeMillis)
-        else panelMillis
-
-    fun panel(progress: Float) = (progress * totalMillis / panelMillis).coerceIn(0f, 1f)
-
-    fun row(progress: Float, index: Int): Float = if (spatial) {
-        ((progress * totalMillis - panelMillis / 2 - index * 25) / fadeMillis).coerceIn(0f, 1f)
-    } else 1f
-}
