@@ -2,6 +2,14 @@
   English | <a href="README_ZH.md">简体中文</a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/icon_dark_512.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/icon_light_512.png" />
+    <img src="docs/icon_light_512.png" width="128" height="128" alt="Fuyao Locale" />
+  </picture>
+</p>
+
 <h1 align="center">Fuyao Locale</h1>
 
 <p align="center">

@@ -14,6 +14,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Improved
 
+- Updated the launcher icon with light and dark backgrounds and a monochrome globe for Android themed icons.
 - Moved About into Settings and simplified page headings and repeated actions. Settings uses a two-pane layout on wide windows.
 - Improved continuity when switching tabs, opening language groups, and reordering filtered language or configuration rows. Keyboard focus follows supported settings and selection dialogs.
 - Placed the system-app toggle alongside app filters and exposed export and delete in the configuration row menu.

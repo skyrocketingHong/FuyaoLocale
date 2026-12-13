@@ -10,7 +10,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val appMarketingVersion = "27.3"
+val appVersion = "27.3.0"
+val appMarketingVersion = appVersion.removeSuffix(".0")
 val appBuildTrain = "1D"
 // The last committed release closed at cumulative build 137 (27.2 / 1C101).
 // Keep the lifetime counter intact; 1D counts every later build reservation.
