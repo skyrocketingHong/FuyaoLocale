@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** Phases of one appearance transaction; see plans/round-4/015-preference-transitions.md. */
+/** Phases of one appearance transaction. */
 enum class AppearancePhase { Idle, FadingOut, Applying, AwaitingFrame, FadingIn }
 
 data class AppAppearanceUiState(

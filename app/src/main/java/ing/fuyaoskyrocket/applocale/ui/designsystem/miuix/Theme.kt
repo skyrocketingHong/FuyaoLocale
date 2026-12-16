@@ -52,7 +52,7 @@ internal fun MiuixAppTheme(
     }
 }
 
-/** Miuix source of the neutral roles, per plans/round-4/012 and round-5/020. */
+/** Miuix source of the neutral roles. */
 internal fun MiuixColors.toAppPalette(): AppPalette = AppPalette(
     background = background,
     foreground = onBackground,

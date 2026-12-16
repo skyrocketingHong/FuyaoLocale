@@ -93,7 +93,7 @@ private val ExpressiveAppTypography = Typography(
     labelLarge = ExpressiveBaseTypography.labelLarge.copy(fontWeight = FontWeight.Bold),
 )
 
-/** Material source of the neutral roles, per plans/round-4/012-native-miuix.md. */
+/** Material source of the neutral roles. */
 internal fun ColorScheme.toAppPalette(): AppPalette = AppPalette(
     background = background,
     foreground = onBackground,
