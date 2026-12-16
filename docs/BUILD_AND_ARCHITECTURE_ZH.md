@@ -16,6 +16,8 @@
 ./gradlew :app:assembleRelease
 ```
 
+每种类型提供四个架构包及一个通用包，用 `output-metadata.json` 选择 APK。GitHub 版本标签构建同时提供 Release 和 Debug，分别验证发布证书与开发证书。Debug 和 Debug Unsigned 带右上角标及异常报告。未签名包仅供单独构建。签名配置见 FuyaoUI 的 `docs/Integration_ZH.md`。
+
 Release 产物输出在 `app/build/outputs/apk/release/`。
 
 ## APK 命名与分包

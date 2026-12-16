@@ -1,0 +1,30 @@
+name: Android packages
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: APK variants
+        type: choice
+        options: [both, release, debug, releaseUnsigned, debugUnsigned, all]
+        default: both
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+permissions:
+  contents: read
+jobs:
+  android:
+    permissions:
+      contents: write
+    uses: skyrocketingHong/FuyaoUI/.github/workflows/android.yml@3af4d5e0742affdccf2db1afcb37fc3c8e319f54
+    with:
+      library: 3af4d5e0742affdccf2db1afcb37fc3c8e319f54
+      mode: ${{ inputs.mode || 'both' }}
+    secrets:
+      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+      DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+      DEBUG_STORE_PASSWORD: ${{ secrets.DEBUG_STORE_PASSWORD }}
+      DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+      DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}

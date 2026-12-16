@@ -16,6 +16,8 @@ Place FuyaoUI 27.0.0 next to this checkout. Publish its local Maven artifacts be
 ./gradlew :app:assembleRelease
 ```
 
+Each build type produces four ABI splits and one universal APK. Select files using `output-metadata.json`. GitHub tag builds include signed Release and Debug APKs with separate verified certificates. Debug and Debug Unsigned include the ribbon and error dialog. Unsigned APKs are separate build options. See `docs/Integration.md` in FuyaoUI for signing configuration.
+
 Release outputs are written to `app/build/outputs/apk/release/`.
 
 ## APK Naming and ABI Splits
