@@ -254,7 +254,7 @@
     <string name="settings_region_flags">地域の旗を表示</string>
     <string name="settings_region_flags_summary">言語の地域別候補に旗を表示します。オフにすると地域や文字のコードを表示します。</string>
     <string name="settings_swipe_pages">スワイプで画面を切り替える</string>
-    <string name="settings_swipe_pages_summary">画面の内容を左右にスワイプすると、アプリ言語、システム言語、構成、設定、アプリ情報を切り替えられます。</string>
+    <string name="settings_swipe_pages_summary">左右にスワイプすると、アプリ、システム言語、構成、設定を切り替えられます。</string>
     <string name="settings_double_tap">ダブルタップで先頭に戻る</string>
     <string name="settings_double_tap_summary">現在のナビゲーションタブをダブルタップすると、その画面の先頭に戻ります。</string>
     <string name="settings_remember_page">前回の画面を記憶</string>

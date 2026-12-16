@@ -1,0 +1,7 @@
+<resources>
+    <string name="fuyao_locale_dock_apps">Apps</string>
+    <string name="fuyao_locale_dock_system">System</string>
+    <string name="fuyao_locale_dock_profiles">Profiles</string>
+    <string name="fuyao_locale_effects_label">Visual effects</string>
+    <string name="fuyao_locale_gestures_label">Page gestures</string>
+</resources>

@@ -1,5 +1,9 @@
 package ing.fuyaoskyrocket.applocale.ui.configurations
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.LocalAppContentPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -125,8 +129,11 @@ internal fun ConfigurationDraftExitHandler(
             }
         },
     ) {
+        val scroll = rememberScrollState()
+        val padding = LocalAppContentPadding.current
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppUiTheme.spacing.contentInset),
+            modifier = Modifier.fillMaxWidth().FuyaoScrollEdge(padding.calculateTopPadding(), scroll)
+                .verticalScroll(scroll, overscrollEffect = null).padding(padding).padding(AppUiTheme.spacing.contentInset),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             AppText(stringResource(R.string.configuration_unsaved_message), style = AppUiTheme.textStyles.body)

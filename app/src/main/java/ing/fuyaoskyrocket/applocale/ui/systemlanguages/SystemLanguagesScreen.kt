@@ -40,6 +40,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
+import ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -84,13 +86,10 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownMenu
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIconButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPullToRefresh
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeading
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSnackbarHost
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSurface
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackbarHostState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
@@ -181,7 +180,7 @@ fun SystemLanguagesScreen(
     }
 
     val pageActions: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Row(horizontalArrangement = Arrangement.End) {
             AppToolbarActions(listOf(
                 AppToolbarAction(stringResource(R.string.refresh), viewModel::refresh, symbol = AppSymbol.Refresh,
                     enabled = !uiState.isSaving, refreshAlternative = true),
@@ -195,7 +194,7 @@ fun SystemLanguagesScreen(
     }
     AppScaffold(
         topLevelNavigation = true,
-        topBar = { AppPageHeaderInset() },
+        topBar = { FuyaoTopAppBar(stringResource(R.string.system_languages), actions = { pageActions() }) },
         bottomBar = {
             // The navigation dock is owned by AppChromeHost.
         },
@@ -205,8 +204,11 @@ fun SystemLanguagesScreen(
     ) { innerPadding ->
         when {
             !hasGrantedShizukuPermission || uiState.isLoading -> {
+                val waiting = rememberLazyListState()
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().consumeWindowInsets(innerPadding),
+                    state = waiting,
+                    modifier = Modifier.fillMaxSize().consumeWindowInsets(innerPadding)
+                        .FuyaoScrollEdge(innerPadding.calculateTopPadding(), waiting),
                     contentPadding = PaddingValues(
                         top = listTopReserve(innerPadding.calculateTopPadding()),
                         bottom = listBottomReserve(innerPadding.calculateBottomPadding()),
@@ -216,7 +218,6 @@ fun SystemLanguagesScreen(
                     item("intro", contentType = "intro") {
                         SystemLanguagesHeading(
                             modifier = Modifier.readableContentWidth().padding(horizontal = AppUiTheme.spacing.contentInset),
-                            actions = pageActions,
                         )
                     }
                     item("state", contentType = "state") {
@@ -283,7 +284,6 @@ fun SystemLanguagesScreen(
                             onMove = viewModel::moveLocaleByTag,
                             onRemove = viewModel::removeLocale,
                             onRefresh = viewModel::refresh,
-                            introActions = pageActions,
                             listState = listState,
                             reorderState = reorderState,
                             contentPadding = PaddingValues(
@@ -317,28 +317,15 @@ private fun SystemLanguagesHeading(
     modifier: Modifier = Modifier,
     showReorderHint: Boolean = false,
     hasUnsavedChanges: Boolean = false,
-    actions: @Composable () -> Unit,
 ) {
-    AppPageHeading(
-        title = stringResource(R.string.system_languages),
-        description = stringResource(R.string.system_languages_summary),
-        modifier = modifier,
-    ) {
-        // Measure the localized hint while loading too, so the action row stays anchored.
-        AppText(
-            text = stringResource(R.string.system_languages_reorder_hint),
-            style = AppUiTheme.textStyles.metadata,
-            color = if (showReorderHint) AppUiTheme.palette.muted else Color.Transparent,
-            modifier = if (showReorderHint) Modifier else Modifier.clearAndSetSemantics {},
-        )
-        actions()
-        AppText(
-            text = stringResource(R.string.system_languages_unsaved),
-            style = AppUiTheme.textStyles.metadata,
-            color = if (hasUnsavedChanges) AppUiTheme.palette.accent else Color.Transparent,
-            modifier = if (hasUnsavedChanges) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                else Modifier.clearAndSetSemantics {},
-        )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        AppText(stringResource(R.string.system_languages_summary), style = AppUiTheme.textStyles.body,
+            color = AppUiTheme.palette.muted)
+        if (showReorderHint) AppText(stringResource(R.string.system_languages_reorder_hint),
+            style = AppUiTheme.textStyles.metadata, color = AppUiTheme.palette.muted)
+        if (hasUnsavedChanges) AppText(stringResource(R.string.system_languages_unsaved),
+            style = AppUiTheme.textStyles.metadata, color = AppUiTheme.palette.accent,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
 
@@ -350,7 +337,6 @@ private fun SystemLanguagesList(
     onMove: (String, String) -> Unit,
     onRemove: (LocaleOption) -> Unit,
     onRefresh: () -> Unit,
-    introActions: @Composable () -> Unit,
     listState: LazyListState,
     reorderState: SystemLocaleReorderState,
     contentPadding: PaddingValues,
@@ -391,7 +377,8 @@ private fun SystemLanguagesList(
                 .fillMaxSize()
                 // The measured rect of the list itself is the base of the edge
                 // auto-scroll viewport.
-                .onGloballyPositioned(reorderState::reportViewport),
+                .onGloballyPositioned(reorderState::reportViewport)
+                .FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState),
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
         ) {
@@ -399,7 +386,6 @@ private fun SystemLanguagesList(
                 SystemLanguagesHeading(
                     showReorderHint = locales.isNotEmpty(),
                     hasUnsavedChanges = hasUnsavedChanges,
-                    actions = introActions,
                 )
             }
             // Non-touch moves resolve their neighbours from the latest draft so menu

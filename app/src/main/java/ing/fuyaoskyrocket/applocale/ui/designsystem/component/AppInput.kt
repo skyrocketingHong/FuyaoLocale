@@ -5,17 +5,12 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,10 +21,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloSearchTextField
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults as MiuixSearchBarDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
+import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Keep measuring the native action while the query is empty, without placing it. */
@@ -54,62 +49,7 @@ fun AppSearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
 ) {
-    when (AppUiTheme.policy.controls) {
-        AppControlFamily.Material2 -> ing.fuyaoskyrocket.applocale.ui.designsystem.material2.RoundedSearchField(query, onQueryChange, placeholder, modifier)
-        AppControlFamily.Miuix -> top.yukonga.miuix.kmp.basic.SearchBar(
-            inputField = {
-                top.yukonga.miuix.kmp.basic.InputField(
-                    query = query,
-                    onQueryChange = onQueryChange,
-                    onSearch = {},
-                    expanded = false,
-                    onExpandedChange = {},
-                    label = placeholder,
-                    trailingIcon = { MiuixSearchClearAction(query, onQueryChange) },
-                )
-            },
-            expanded = false,
-            onExpandedChange = {},
-            modifier = modifier,
-        ) {}
-
-        AppControlFamily.Lollipop -> LollipopSearchField(query, onQueryChange, placeholder, modifier)
-
-        AppControlFamily.Eclair -> EclairSearchField(query, onQueryChange, placeholder, modifier)
-
-        AppControlFamily.Holo -> HoloSearchTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            hint = placeholder,
-            modifier = modifier,
-        )
-
-        AppControlFamily.Material3 -> SearchBar(
-            inputField = {
-                SearchBarDefaults.InputField(
-                    query = query,
-                    onQueryChange = onQueryChange,
-                    onSearch = { onQueryChange(it) },
-                    expanded = false,
-                    onExpandedChange = {},
-                    enabled = true,
-                    placeholder = { Text(placeholder) },
-                    leadingIcon = {
-                        Icon(Icons.Default.Search, contentDescription = null)
-                    },
-                    trailingIcon = {
-                        MaterialSearchClearAction(query, onQueryChange)
-                    },
-                )
-            },
-            expanded = false,
-            onExpandedChange = {},
-            // Scaffold and TopAppBar own the system inset; applying it again here
-            // recreates the empty strip that used to appear above the search field.
-            windowInsets = WindowInsets(0, 0, 0, 0),
-            modifier = modifier,
-        ) {}
-    }
+    ing.fuyaoskyrocket.ui.component.FuyaoSearchField(query, onQueryChange, placeholder, modifier)
 }
 
 @Composable
@@ -134,7 +74,7 @@ internal fun MiuixSearchClearAction(query: String, onQueryChange: (String) -> Un
         ),
     ) {
         top.yukonga.miuix.kmp.basic.Icon(
-            imageVector = MiuixIcons.Basic.SearchCleanup,
+            imageVector = MiuixIcons.Symbol.SearchBoxClear.toImageVector(),
             contentDescription = stringResource(R.string.clear_search),
             tint = MiuixTheme.colorScheme.onSurfaceContainerHighest,
             modifier = Modifier.clip(CircleShape).clickable(enabled = hasQuery, role = Role.Button) { onQueryChange("") },
@@ -155,27 +95,7 @@ fun AppPullToRefresh(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    when (AppUiTheme.policy.controls) {
-        AppControlFamily.Material2 -> ing.fuyaoskyrocket.applocale.ui.designsystem.material2.RoundedPullToRefresh(isRefreshing, onRefresh, modifier, content)
-        AppControlFamily.Miuix -> top.yukonga.miuix.kmp.basic.PullToRefresh(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = modifier,
-            content = content,
-        )
-
-        AppControlFamily.Lollipop, AppControlFamily.Eclair, AppControlFamily.Holo -> androidx.compose.foundation.layout.Box(modifier = modifier) {
-            content()
-        }
-
-        AppControlFamily.Material3 -> androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = modifier,
-        ) {
-            content()
-        }
-    }
+    ing.fuyaoskyrocket.ui.component.FuyaoRefresh(isRefreshing, onRefresh, modifier, content)
 }
 
 @Composable

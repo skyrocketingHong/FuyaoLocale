@@ -5,6 +5,7 @@ import ing.fuyaoskyrocket.applocale.model.PendingConfigurationEdit
 import ing.fuyaoskyrocket.applocale.model.ConfigurationEditRejection
 import ing.fuyaoskyrocket.applocale.model.SavedLocaleConfiguration
 import ing.fuyaoskyrocket.applocale.model.SavedLocaleEntry
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -323,6 +324,65 @@ class ConfigurationEditCoordinatorTest {
         assertEquals(0, env.applyCount)
         assertEquals(0, env.pendingWriteCount)
         assertEquals(0, env.saveCount)
+    }
+
+    @Test
+    fun startupRecoveryClaimsTheRecordBeforeLookingUpItsSnapshot() {
+        val snapshot = sourceConfig().copy(id = "recover")
+        val fake = FakeEnvironment().apply {
+            sources["source-1"] = sourceConfig()
+            currentTag = ConfigurationEditEnvironment.TagRead.Known("en")
+            pendingRecord = PendingConfigurationEdit(
+                operationId = snapshot.id, sourceConfigurationId = "source-1",
+                packageName = "target.app", previousLocaleTag = "ja",
+                targetLocaleTag = "en", newConfiguration = snapshot,
+            )
+        }
+        val lookingUp = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val env = object : ConfigurationEditEnvironment by fake {
+            override suspend fun findSourceConfiguration(id: String): SavedLocaleConfiguration? {
+                if (id == snapshot.id) {
+                    lookingUp.complete(Unit)
+                    release.await()
+                }
+                return fake.findSourceConfiguration(id)
+            }
+        }
+        val coordinator = ConfigurationEditCoordinator(env)
+        try {
+            runBlocking { withTimeout(5_000) { lookingUp.await() } }
+            assertTrue(coordinator.state.value is ConfigurationEditState.Running)
+            coordinator.submit("source-1", "another.app", "pt")
+        } finally {
+            release.complete(Unit)
+        }
+        val result = awaitTerminal(coordinator) as ConfigurationEditState.Completed
+        assertEquals(snapshot.id, result.newConfigurationId)
+        assertEquals(1, fake.saveCount)
+        assertEquals(0, fake.applyCount)
+        assertEquals(0, fake.pendingWriteCount)
+    }
+
+    @Test
+    fun completedRecoveryReleasesTheGateForTheFirstEdit() {
+        val snapshot = sourceConfig().copy(id = "recover")
+        val fake = FakeEnvironment().apply {
+            sources["recover"] = snapshot
+            sources["source-1"] = sourceConfig()
+            pendingRecord = PendingConfigurationEdit(
+                operationId = snapshot.id, sourceConfigurationId = "source-1",
+                packageName = "target.app", previousLocaleTag = "ja",
+                targetLocaleTag = "en", newConfiguration = snapshot,
+            )
+        }
+        val coordinator = ConfigurationEditCoordinator(fake)
+        await(coordinator) { it == ConfigurationEditState.Idle }
+        assertEquals(1, fake.clearPendingCount)
+        coordinator.submit("source-1", "target.app", "en")
+        assertTrue(awaitTerminal(coordinator) is ConfigurationEditState.Completed)
+        assertEquals(1, fake.applyCount)
+        assertEquals(1, fake.saveCount)
     }
 
     @Test

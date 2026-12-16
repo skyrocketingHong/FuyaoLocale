@@ -7,11 +7,12 @@ This document covers local builds, APK naming, build numbers, signing variants, 
 ## Prerequisites and Build Command
 
 - JDK 21
-- Android SDK with Platform 37 (`compileSdk = 37`, `targetSdk = 37`, `minSdk = 33`)
+- Android SDK with platforms 37.0 and 37.2 (`compileSdk = 37`, `compileSdkMinor = 2`, `targetSdk = 37`, `minSdk = 33`)
 
-Build the Release APKs from the repository root:
+Place FuyaoUI 27.0.0 next to this checkout. Publish its local Maven artifacts before the first build and after library changes. If the artifacts already exist, skip the first command and pass `-PfuyaoRepository=<repository URI>` to the app build.
 
 ```bash
+(cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)
 ./gradlew :app:assembleRelease
 ```
 
@@ -68,8 +69,8 @@ Unsigned APKs cannot be installed directly.
 
 | Area | Stack |
 | --- | --- |
-| Language & build | Kotlin 2.4.10, Java 21, AGP 9.2.1, KSP 2.3.10 |
-| UI | Jetpack Compose, Material 3 (`1.5.0-alpha27`), Material 2, Material 3 Adaptive, miuix (`0.9.3`), edge-to-edge system bars |
+| Language & build | Kotlin 2.4.21, Java 21, AGP 9.5.3, KSP 2.3.10 |
+| UI | FuyaoUI 27.0.0, Jetpack Compose, Material 3, Material 2, Material 3 Adaptive, miuix (`0.9.5-rc06`), edge-to-edge system bars |
 | State & navigation | ViewModel, Kotlin Flow, Navigation Compose, predictive back |
 | Dependency injection | Hilt |
 | Privileged bridge | Shizuku UserService, `libsu` Root service, AIDL, `hidden_api` stubs, HiddenApiBypass |
@@ -95,4 +96,4 @@ PackageManager / Android locale services
 
 - **No Binder calls in UI**: Privileged IPC runs outside composables. Installed apps render first, then all locale tags load in a single batched Binder call, and the snapshot stays cached across Activity recreation (rotation or interface language switches).
 - **Predictable list updates**: Search, filtering, and sorting happen before keyed `LazyColumn` composition. Locale ordering uses a `Collator` matched to Fuyao Locale's active interface language. App icons live in a bounded memory cache, and locale edits refresh only the affected rows.
-- **Theme isolation**: Feature screens talk to neutral `App*` components and `AppUiTheme` tokens; concrete Material 3 / Material 2 / miuix / retro framework backends live under `ui/designsystem/` (see [Design system contract](android-themes/DESIGN_SYSTEM.md) and [Reference source map](reference-ports/SOURCE_MAP.md)).
+- **Theme isolation**: FuyaoUI supplies shared views, themes and settings. The adapters in `ui/designsystem/` connect the app’s preferences and specialized interactions (see [Design system contract](android-themes/DESIGN_SYSTEM.md) and [Reference source map](reference-ports/SOURCE_MAP.md)).

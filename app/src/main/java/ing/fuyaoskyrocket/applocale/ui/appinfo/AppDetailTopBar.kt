@@ -14,7 +14,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownMenu
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSearchableTopAppBar
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppToolbarIconButton
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
 import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.LocalIdentityRoute
 import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.focusOnRouteEntry
 
@@ -41,17 +40,9 @@ fun AppDetailTopBar(
         searchLabel = stringResource(R.string.search_languages),
         modifier = modifier,
     ) {
-        AppTopAppBar(
-            title = stringResource(R.string.app_language),
-            modifier = modifier,
-            navigationIcon = {
-                AppToolbarIconButton(
-                    AppSymbol.Back,
-                    stringResource(R.string.back),
-                    onBack,
-                    modifier = Modifier.focusOnRouteEntry(LocalIdentityRoute.current != null),
-                )
-            },
+        ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar(
+            title = stringResource(R.string.app_language), modifier = modifier, back = onBack,
+            titleModifier = Modifier, backModifier = Modifier.focusOnRouteEntry(LocalIdentityRoute.current != null),
             actions = {
                 AppDetailActions(state.packageName, !state.isLoading, onOpenSearch, onOpen, onForceStop, onSettings)
             },

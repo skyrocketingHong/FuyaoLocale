@@ -34,13 +34,13 @@ fun AppToolbarActions(actions: List<AppToolbarAction>) {
             })
         }
     } else visible.forEach { action ->
-        AppIconButton(action.onClick, enabled = action.enabled && !action.loading) {
-            when {
-                action.loading -> AppCircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                action.symbol != null -> AppSymbolIcon(action.symbol, action.label)
-                action.icon != null -> AppIcon(action.icon, action.label)
-                else -> AppText(action.label)
+        when {
+            action.loading -> Box(Modifier.size(48.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                AppCircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
             }
+            action.symbol != null -> AppToolbarIconButton(action.symbol, action.label, action.onClick, enabled = action.enabled)
+            action.icon != null -> AppToolbarIconButton(action.icon, action.label, action.onClick, enabled = action.enabled)
+            else -> AppTextButton(action.label, action.onClick, enabled = action.enabled)
         }
     }
 }

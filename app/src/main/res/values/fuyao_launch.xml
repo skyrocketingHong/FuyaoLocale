@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Fuyao.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/app_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.FuyaoLocale</item>
+    </style>
+</resources>

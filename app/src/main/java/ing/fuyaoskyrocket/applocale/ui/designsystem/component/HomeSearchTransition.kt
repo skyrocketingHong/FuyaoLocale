@@ -15,7 +15,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-internal val LocalHomeSearchTransition = staticCompositionLocalOf<HomeSearchTransition?> { null }
+internal val LocalHomeSearchTransition = compositionLocalOf<HomeSearchTransition?> { null }
 
 internal enum class HomeSearchPart { Button, Field, Heading, Close }
 

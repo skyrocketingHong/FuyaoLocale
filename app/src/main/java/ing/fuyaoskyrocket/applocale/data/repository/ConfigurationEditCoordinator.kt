@@ -258,7 +258,13 @@ class ConfigurationEditCoordinator @Inject constructor(
     private var activeSnapshot: SavedLocaleConfiguration? = null
 
     init {
-        recoverPending()
+        // Snapshot the cached record before the first submit can create a new one.
+        // Validation, Binder reads and persistence remain on the IO dispatcher.
+        environment.readPendingEdit()?.let { record ->
+            gate.set(true)
+            publishRunning(record.asCommand(), ConfigurationEditPhase.Preparing)
+            recoverPending(record)
+        }
     }
 
     fun submit(
@@ -290,6 +296,7 @@ class ConfigurationEditCoordinator @Inject constructor(
         val command = state.command
         val snapshot = activeSnapshot
         if (snapshot == null || snapshot.id != command.operationId) return
+        if (!_state.compareAndSet(state, ConfigurationEditState.Running(command, ConfigurationEditPhase.Saving))) return
         scope.launch {
             saveDerived(command, snapshot, appliedLocaleChange = true)
         }
@@ -297,35 +304,31 @@ class ConfigurationEditCoordinator @Inject constructor(
 
     /** Re-runs the pending-record reconciliation against the real device state. */
     fun recheckPendingOutcome() {
-        val state = _state.value
-        if (state !is ConfigurationEditState.OutcomeUnknown &&
-            state !is ConfigurationEditState.AppliedPendingSave
-        ) {
-            return
-        }
-        recoverPending()
+        val pending = environment.readPendingEdit() ?: return
+        claimPending(pending.operationId) ?: return
+        recoverPending(pending)
     }
 
-    /**
-     * Explicitly releases an unresolved pending record (OutcomeUnknown or
-     * AppliedPendingSave). The app language is NOT rolled back — the user may
-     * have changed it elsewhere; only the local record is dropped.
-     */
-    fun discardPendingEdit() {
+    private fun claimPending(operationId: String? = null): ConfigurationEditCommand? {
         val state = _state.value
-        if (state !is ConfigurationEditState.OutcomeUnknown &&
-            state !is ConfigurationEditState.AppliedPendingSave
-        ) {
-            return
+        val command = when (state) {
+            is ConfigurationEditState.OutcomeUnknown -> state.command
+            is ConfigurationEditState.AppliedPendingSave -> state.command
+            else -> return null
         }
-        if (!gate.compareAndSet(true, false)) {
-            // A command is mid-flight (state raced); leave it alone.
-            return
+        if (operationId != null && command.operationId != operationId) return null
+        val running = ConfigurationEditState.Running(command, ConfigurationEditPhase.Preparing)
+        return command.takeIf { _state.compareAndSet(state, running) }
+    }
+
+    /** Keep the gate held until the old record is cleared. A late clear must never
+     * remove the next submission's record. Do not roll back the device language. */
+    fun discardPendingEdit() {
+        claimPending() ?: return
+        scope.launch {
+            environment.clearPendingEdit()
+            finishFinal(ConfigurationEditState.Idle)
         }
-        activeCommand = null
-        activeSnapshot = null
-        _state.value = ConfigurationEditState.Idle
-        scope.launch { environment.clearPendingEdit() }
     }
 
     /** UI marks a terminal outcome as handled; the state returns to Idle. */
@@ -506,20 +509,18 @@ class ConfigurationEditCoordinator @Inject constructor(
      * completed; anything else surfaces for a human decision — nothing is
      * auto-applied or rolled back.
      */
-    private fun recoverPending() {
+    private fun recoverPending(pending: PendingConfigurationEdit) {
         scope.launch {
-            val pending = environment.readPendingEdit() ?: return@launch
             val existing = environment.findSourceConfiguration(pending.newConfiguration.id)
             if (existing != null && existing == pending.newConfiguration) {
                 environment.clearPendingEdit()
-                _state.value = ConfigurationEditState.Idle
+                finishFinal(ConfigurationEditState.Idle)
                 return@launch
             }
             // Hold the gate on the record while it is being resolved so no new
             // edit can overwrite it; a successful save releases it again.
             activeCommand = pending.asCommand()
             activeSnapshot = pending.newConfiguration
-            gate.set(true)
             val current = environment.readCurrentTag(pending.packageName)
             if (current is ConfigurationEditEnvironment.TagRead.Known &&
                 current.tag == pending.targetLocaleTag

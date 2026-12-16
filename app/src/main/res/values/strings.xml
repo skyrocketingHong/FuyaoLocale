@@ -278,7 +278,7 @@
     <string name="settings_region_flags">Show regional flags</string>
     <string name="settings_region_flags_summary">Use regional flags for language variants. Turn off to show region or script codes.</string>
     <string name="settings_swipe_pages">Swipe between pages</string>
-    <string name="settings_swipe_pages_summary">Swipe page content left or right to switch between app languages, system languages, configurations, settings, and about.</string>
+    <string name="settings_swipe_pages_summary">Swipe left or right to switch between Apps, System, Profiles and Settings.</string>
     <string name="settings_double_tap">Double-tap to scroll to top</string>
     <string name="settings_double_tap_summary">Double-tap the current navigation tab to return to the top of its page.</string>
     <string name="settings_remember_page">Remember last page</string>

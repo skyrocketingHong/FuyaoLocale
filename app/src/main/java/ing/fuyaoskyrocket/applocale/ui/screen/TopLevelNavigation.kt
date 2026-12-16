@@ -1,6 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.screen
 
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
 
@@ -18,7 +18,7 @@ class TopLevelNavigationState(
     val onTabDoubleTap: (AppNavigationDestination) -> Unit,
 )
 
-val LocalTopLevelNavigation = staticCompositionLocalOf<TopLevelNavigationState?> { null }
+val LocalTopLevelNavigation = compositionLocalOf<TopLevelNavigationState?> { null }
 
 /** The shared top-level destination list with label resources. */
 fun topLevelDestinations(): List<Pair<AppNavigationDestination, Int>> = listOf(

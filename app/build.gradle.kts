@@ -105,6 +105,7 @@ private val hasPrivateSigningProperties = signingPropertiesFile.isFile && runCat
 android {
     namespace = "ing.fuyaoskyrocket.applocale"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "ing.fuyaoskyrocket.applocale"
@@ -145,6 +146,12 @@ android {
             versionNameSuffix = "-debug"
             signingConfig = signingConfigs.getByName("debug")
             manifestPlaceholders["appLabel"] = "Fuyao Locale Debug"
+            if (providers.gradleProperty("fuyaoOptimizedPreview").orNull == "true") {
+                isDebuggable = false
+                isMinifyEnabled = true
+                isShrinkResources = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            }
         }
 
         getByName("release") {
@@ -230,6 +237,7 @@ androidComponents.onVariants { variant ->
 }
 
 dependencies {
+    implementation("ing.fuyaoskyrocket.ui:liquidglass:27.0.0")
     // JVM behavior tests for the round-8 038/035 logic (see plans/round-8/039)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -263,6 +271,8 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
+    // Hilt 2.60.1 bundles a 2.3 reader, but newer Compose artifacts carry Kotlin 2.5 metadata.
+    ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:${libs.versions.kotlin.get()}")
 
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
@@ -271,13 +281,8 @@ dependencies {
 
     // Miuix colour system for the Miuix theme
     implementation(libs.miuix.ui)
-    // Official miuix glyph set (Search/Sidebar/...) for the Miuix theme chrome
     implementation(libs.miuix.icons)
-
-    // Liquid Glass bottom tab bar: miuix backdrop blur + shader runtime
-    // (powers the ported miuix example IosLiquidGlassNavigationBar)
     implementation(libs.miuix.blur)
-    implementation(libs.miuix.shader)
 
     compileOnly(project(":hidden_api"))
 }

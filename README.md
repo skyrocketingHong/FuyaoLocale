@@ -17,7 +17,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 13 or later">
   <img src="https://img.shields.io/badge/version-27.3-4F6B00" alt="Version 27.3">
-  <img src="https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&amp;logoColor=white" alt="Kotlin 2.4.10">
+  <img src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&amp;logoColor=white" alt="Kotlin 2.4.21">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" alt="AGPL-3.0-only license"></a>
 </p>
 
@@ -37,7 +37,7 @@ Fuyao Locale 及其开发者坚持一个中国原则。应用中如出现台湾�
 - **Runtime language directory**: Built directly from Android's `Locale.getAvailableLocales()`, grouped by language with script/region BCP 47 variants (such as `zh`, `zh-CN`, `zh-Hans`, `zh-Hans-CN`). Shows names in both the UI language and each language's own name, supports pinning and optional emoji flags, and adapts automatically when future Android updates add locales.
 - **Saved configurations and Language Guard**: Save non-default app languages as reusable presets, review differences before applying, edit entries in a safe draft without touching live apps, and import/export portable JSON files via the Android file picker. Turn on **Language Guard** to have the Shizuku or Root daemon re-check guarded apps every 30 seconds without a persistent notification. See [Configuration Format and Language Guard](docs/CONFIGURATION_FORMAT.md).
 - **Quick Settings tile**: Jump straight into the language screen for whichever app is currently on screen.
-- **Themes and adaptive UI**: Supports 8 theme families (11 variants) spanning Classic Android (Eclair / Froyo / Gingerbread), Honeycomb, Holo (Ice Cream Sandwich / KitKat), Material Design, Material Design 2 Rounded, Material You (Material 3), Material 3 Expressive, and miuix—with independent light/dark/system modes, optional era fonts, adaptive list-detail layouts, edge-to-edge bars, predictive back, and English / Simplified Chinese / Japanese / Brazilian Portuguese UI. See [Material Generations](docs/android-themes/MATERIAL_GENERATIONS.md) and [Theme Validation](docs/android-themes/ACCEPTANCE.md).
+- **Themes and adaptive UI**: FuyaoUI provides 11 selectable themes spanning Classic Android (Eclair / Froyo / Gingerbread), Honeycomb, Holo (Ice Cream Sandwich / KitKat), Material Design, Material Design 2 Rounded, Material You (Material 3), Material 3 Expressive, and miuix—with independent light/dark/system modes, optional era fonts, adaptive list-detail layouts, edge-to-edge bars, predictive back, and English / Simplified Chinese / Japanese / Brazilian Portuguese UI. See [Material Generations](docs/android-themes/MATERIAL_GENERATIONS.md) and [Theme Validation](docs/android-themes/ACCEPTANCE.md).
 
 ## Requirements
 
@@ -57,9 +57,12 @@ Changing system apps or picking an unsupported locale can cause unexpected app b
 
 ## Build and Install
 
-Requires JDK 21 and an Android SDK with Platform 37:
+Install JDK 21 and Android SDK platforms 37.0 and 37.2.
+
+Place FuyaoUI 27.0.0 next to this checkout. Publish its local Maven artifacts before the first build and after library changes. If the artifacts already exist, skip the first command and pass `-PfuyaoRepository=<repository URI>` to the app build.
 
 ```bash
+(cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)
 ./gradlew :app:assembleRelease
 ```
 

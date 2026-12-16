@@ -31,6 +31,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
+import ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -50,7 +52,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppCircularProgressIndicator
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownItem
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppFilledTonalButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIconButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSearchField
@@ -59,7 +60,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSnackbarHost
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackbarHostState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listTopReserve
@@ -118,7 +118,7 @@ fun ConfigurationDetailScreen(
     }
 
     AppScaffold(
-        topBar = { AppPageHeaderInset() },
+        topBar = { FuyaoTopAppBar(stringResource(R.string.configuration_details), back = { requestExit(navigateBack) }) },
         snackbarHost = { AppSnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = AppUiTheme.palette.background,
@@ -214,8 +214,10 @@ internal fun SavedConfigurationDetailContent(
     modifier: Modifier = Modifier,
 ) {
     if (configuration == null) {
+        val emptyState = rememberLazyListState()
         LazyColumn(
-            modifier = modifier,
+            state = emptyState,
+            modifier = modifier.FuyaoScrollEdge(contentPadding.calculateTopPadding(), emptyState),
             contentPadding = PaddingValues(
                 start = AppUiTheme.spacing.contentInset,
                 end = AppUiTheme.spacing.contentInset,
@@ -224,11 +226,8 @@ internal fun SavedConfigurationDetailContent(
             ),
         ) {
             item("empty_detail") {
-                AppPageHeading(
-                    title = stringResource(R.string.configuration_details),
-                    description = stringResource(R.string.no_configuration_selected_description),
-                    navigationIcon = onNavigateBack?.let { onBack -> { ConfigurationBackAction(onBack) } },
-                )
+                if (onNavigateBack == null) AppPageHeading(title = stringResource(R.string.configuration_details))
+                AppText(stringResource(R.string.no_configuration_selected_description))
             }
         }
         return
@@ -293,7 +292,7 @@ internal fun SavedConfigurationDetailContent(
 
     LazyColumn(
         state = listState,
-        modifier = modifier,
+        modifier = modifier.FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState),
         contentPadding = PaddingValues(
             top = listTopReserve(contentPadding.calculateTopPadding()),
             bottom = listBottomReserve(contentPadding.calculateBottomPadding()),
@@ -466,12 +465,9 @@ private fun ConfigurationSummaryHeader(
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             .format(Date(configuration.createdAt))
     }
-    AppPageHeading(
-        title = stringResource(R.string.configuration_details),
-        description = stringResource(R.string.configuration_saved_at, formattedDate),
-        modifier = modifier,
-        navigationIcon = onNavigateBack?.let { onBack -> { ConfigurationBackAction(onBack) } },
-    ) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        if (onNavigateBack == null) AppPageHeading(title = stringResource(R.string.configuration_details))
+        AppText(stringResource(R.string.configuration_saved_at, formattedDate), color = AppUiTheme.palette.muted)
         AppText(
             text = stringResource(R.string.configuration_app_count, configuration.appCount),
             style = AppUiTheme.textStyles.itemTitle,

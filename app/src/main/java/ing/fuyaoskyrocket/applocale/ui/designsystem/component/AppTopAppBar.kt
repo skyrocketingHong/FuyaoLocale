@@ -84,21 +84,10 @@ private val CompactAppBarInsets: WindowInsets
     get() = WindowInsets.statusBars.union(WindowInsets.captionBar).only(WindowInsetsSides.Top)
         .union(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
 
-/**
- * The chrome container colour with the bar's own background yielding to the
- * scaffold's sampling layer by live progress — never by the effect's target
- * boolean, so the exit fade cannot be suddenly covered by an opaque bar.
- */
+// The shared scaffold already protects the toolbar and samples the list below.
 @Composable
-private fun chromeContainerColor(base: androidx.compose.ui.graphics.Color): androidx.compose.ui.graphics.Color {
-    val backdrop = ing.fuyaoskyrocket.applocale.ui.designsystem.LocalPageContentBackdrop.current
-    val blurProgress = ing.fuyaoskyrocket.applocale.ui.designsystem.LocalBlurProgress.current
-    return if (backdrop != null) {
-        base.copy(alpha = (1f - blurProgress).coerceIn(0f, 1f))
-    } else {
-        base
-    }
-}
+private fun chromeContainerColor(base: androidx.compose.ui.graphics.Color): androidx.compose.ui.graphics.Color =
+    if (ing.fuyaoskyrocket.ui.LocalAppearance.current.blur) androidx.compose.ui.graphics.Color.Transparent else base
 
 /**
  * Theme-aware top app bar. The Miuix style renders the native miuix small app bar
@@ -193,6 +182,7 @@ fun AppTopAppBar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppHomeTopAppBar(
+    onOpenSearch: () -> Unit, onRefresh: () -> Unit, refreshEnabled: Boolean,
     searchExpanded: Boolean,
     query: String,
     onCloseSearch: () -> Unit,
@@ -208,7 +198,11 @@ fun AppHomeTopAppBar(
         searchFieldModifier = Modifier.homeSearchEndpoint(HomeSearchPart.Field),
         closeModifier = Modifier.homeSearchEndpoint(HomeSearchPart.Close),
     ) {
-        AppPageHeaderInset()
+        ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar(
+            stringResource(R.string.navigation_home),
+            titleModifier = Modifier.homeSearchEndpoint(HomeSearchPart.Heading),
+            actions = { AppHomePageActions(onOpenSearch, onRefresh, refreshEnabled) },
+        )
     }
 }
 

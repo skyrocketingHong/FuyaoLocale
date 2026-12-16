@@ -23,6 +23,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import ing.fuyaoskyrocket.ui.component.FuyaoSettingsGroup
+import ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar
+import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
+import ing.fuyaoskyrocket.ui.app.SettingsScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
@@ -40,15 +44,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import ing.fuyaoskyrocket.applocale.BuildConfig
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.twotone.*
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
+import ing.fuyaoskyrocket.applocale.ui.components.AppLanguagePreference
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppearanceFailures
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
-import ing.fuyaoskyrocket.applocale.ui.designsystem.listTopReserve
-import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.focusOnRouteEntry
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelPageActive
 import ing.fuyaoskyrocket.applocale.ui.screen.TabScrollCoordinator
@@ -57,6 +61,7 @@ import ing.fuyaoskyrocket.applocale.ui.screen.tabScrollToTopKeyAction
 
 @Composable
 internal fun SettingsScreen(
+    sharedSettings: SettingsScope,
     pane: SettingsPaneState,
     shared: SharedTransitionScope,
     route: AnimatedVisibilityScope,
@@ -73,7 +78,9 @@ internal fun SettingsScreen(
     val appearanceFailures = LocalAppearanceFailures.current
     AppScaffold(
         topLevelNavigation = category == null,
-        topBar = { AppPageHeaderInset() },
+        topBar = {
+            FuyaoTopAppBar(stringResource(category?.title ?: R.string.settings_category), back = navigateBack)
+        },
         snackbarHost = { AppSnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = AppUiTheme.palette.background,
@@ -97,9 +104,10 @@ internal fun SettingsScreen(
             if (tabScrollCoordinator != null && routeVisible) {
                 TabScrollToTopConsumer(tabScrollCoordinator, AppNavigationDestination.Settings, indexState)
             }
-            val selectedCategory = category ?: SettingsCategory.Languages
+            val selectedCategory = category ?: SettingsCategory.AppList
             val overview: @Composable (Modifier) -> Unit = { modifier ->
                 SettingsIndex(
+                    sharedSettings = sharedSettings,
                     state = indexState,
                     padding = padding,
                     selectedCategory = selectedCategory.takeIf { wide },
@@ -116,18 +124,8 @@ internal fun SettingsScreen(
             }
             val detail: @Composable (SettingsCategory, Modifier) -> Unit = { selected, modifier ->
                 SettingsPageList(contentState, padding, modifier) {
-                    item("intro", contentType = "category_intro") {
-                        AppPageHeading(
-                            title = stringResource(selected.title),
-                            navigationIcon = if (category == null) null else ({
-                                AppIconButton(
-                                    onClick = { navigateBack?.invoke() },
-                                    modifier = Modifier.focusOnRouteEntry(keyboard && !wide),
-                                ) {
-                                    AppSymbolIcon(AppSymbol.Back, stringResource(R.string.back))
-                                }
-                            }),
-                        )
+                    if (wide && category == null) item("title") {
+                        ing.fuyaoskyrocket.ui.component.FuyaoSectionHeading(stringResource(selected.title))
                     }
                     settingsSection(selected)
                 }
@@ -167,6 +165,7 @@ internal fun SettingsScreen(
 
 @Composable
 private fun SettingsIndex(
+    sharedSettings: SettingsScope,
     state: LazyListState,
     padding: PaddingValues,
     selectedCategory: SettingsCategory?,
@@ -175,40 +174,42 @@ private fun SettingsIndex(
     modifier: Modifier,
 ) {
     SettingsPageList(state, padding, modifier) {
-        item("intro", contentType = "settings_intro") {
-            AppPageHeading(
-                title = stringResource(R.string.settings_category),
-            )
-        }
         item("categories", contentType = "category_index") {
             val categories: @Composable () -> Unit = {
                 SettingsCategory.entries.forEach { option ->
                     val focus = remember(option) { FocusRequester() }
                     if (option == restoreFocus) LaunchedEffect(focus) { focus.requestFocus() }
-                    val summary = when {
-                        selectedCategory != null -> null
-                        option == SettingsCategory.About ->
-                            stringResource(R.string.version, BuildConfig.MARKETING_VERSION, BuildConfig.BUILD_NUMBER)
-                        else -> stringResource(option.description)
-                    }
-                    AppSettingsCategoryItem(
+                    val summary = if (selectedCategory == null) stringResource(option.description) else null
+                    if (selectedCategory == null) {
+                        val icon = when (option) {
+                            SettingsCategory.LanguageGuard -> Icons.TwoTone.Shield
+                            SettingsCategory.AppList -> Icons.TwoTone.Apps
+                        }
+                        androidx.compose.foundation.layout.Box(Modifier.focusRequester(focus)) {
+                            ing.fuyaoskyrocket.ui.component.FuyaoNavigationPreference(
+                                stringResource(option.title), { onOpenCategory(option) }, summary, icon)
+                        }
+                    } else AppSettingsCategoryItem(
                         modifier = Modifier.focusRequester(focus),
                         title = stringResource(option.title),
                         summary = summary,
                         symbol = option.symbol,
-                        selected = selectedCategory?.let { it == option },
+                        selected = selectedCategory == option,
                         onClick = { onOpenCategory(option) },
                     )
                 }
             }
             if (selectedCategory == null) {
-                AppFormSection(contentPadding = PaddingValues(0.dp), verticalSpacing = 0.dp) { categories() }
+                FuyaoSettingsGroup(stringResource(R.string.app_name)) { categories() }
             } else {
                 Column(
                     Modifier.selectableGroup(),
                     verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
                 ) { categories() }
             }
+        }
+        item("shared_settings") {
+            Column { sharedSettings.Content { AppLanguagePreference() } }
         }
     }
 }
@@ -222,14 +223,12 @@ private fun SettingsPageList(
 ) {
     LazyColumn(
         state = state,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().FuyaoScrollEdge(padding.calculateTopPadding(), state),
         contentPadding = PaddingValues(
-            start = AppUiTheme.spacing.contentInset,
-            end = AppUiTheme.spacing.contentInset,
-            top = listTopReserve(padding.calculateTopPadding()),
+            top = padding.calculateTopPadding(),
             bottom = listBottomReserve(padding.calculateBottomPadding()),
         ),
-        verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.sectionGap),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
         content = content,
     )
 }

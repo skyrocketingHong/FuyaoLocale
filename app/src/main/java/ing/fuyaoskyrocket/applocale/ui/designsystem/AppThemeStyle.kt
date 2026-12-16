@@ -73,7 +73,7 @@ object AppThemePreferences {
         private set
 
     /** Blurs content scrolled behind the app bars and the standard navigation bar. */
-    var moreBlur: Boolean by mutableStateOf(false)
+    var moreBlur: Boolean by mutableStateOf(true)
         private set
 
     fun initialize(context: Context) {
@@ -86,7 +86,7 @@ object AppThemePreferences {
         }.toMap()
         colorMode = AppColorMode.fromStored(preferences.getString(KEY_COLOR_MODE, null))
         liquidGlassNavigationBar = preferences.getBoolean(KEY_GLASS_NAVIGATION_BAR, false)
-        moreBlur = preferences.getBoolean(KEY_MORE_BLUR, false)
+        moreBlur = preferences.getBoolean(KEY_MORE_BLUR, true)
     }
 
     fun setStyle(context: Context, newStyle: AppThemeStyle) {

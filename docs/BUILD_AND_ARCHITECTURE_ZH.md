@@ -7,11 +7,12 @@
 ## 构建环境与命令
 
 - JDK 21
-- 包含 Platform 37 的 Android SDK（`compileSdk = 37`、`targetSdk = 37`、`minSdk = 33`）
+- 包含 Platform 37.0、37.2 的 Android SDK（`compileSdk = 37`, `compileSdkMinor = 2`、`targetSdk = 37`、`minSdk = 33`）
 
-在仓库根目录打包 Release：
+将 FuyaoUI 27.0.0 与本仓库放在同一父目录。首次构建或修改公共库后，先生成本地 Maven 制品，再构建应用。如果已有这组制品，可跳过第一条命令，在应用构建时用 `-PfuyaoRepository=<仓库 URI>` 指定位置。
 
 ```bash
+(cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)
 ./gradlew :app:assembleRelease
 ```
 
@@ -68,8 +69,8 @@ adb install -r "$FUYAO_LOCALE_APK"
 
 | 模块 | 主要技术 |
 | --- | --- |
-| 语言与构建 | Kotlin 2.4.10、Java 21、AGP 9.2.1、KSP 2.3.10 |
-| 界面 | Jetpack Compose、Material 3（`1.5.0-alpha27`）、Material 2、Material 3 Adaptive、miuix（`0.9.3`）、Edge-to-Edge 系统栏 |
+| 语言与构建 | Kotlin 2.4.21、Java 21、AGP 9.5.3、KSP 2.3.10 |
+| 界面 | FuyaoUI 27.0.0、Jetpack Compose、Material 3、Material 2、Material 3 Adaptive、miuix（`0.9.5-rc06`）、Edge-to-Edge 系统栏 |
 | 状态与导航 | ViewModel、Kotlin Flow、Navigation Compose、预测性返回 |
 | 依赖注入 | Hilt |
 | 特权桥接 | Shizuku UserService、`libsu` Root 服务、AIDL、`hidden_api` stubs、HiddenApiBypass |
@@ -95,4 +96,4 @@ PackageManager / Android Locale 服务
 
 - **UI 层不做特权调用**：Binder 通信全部放在数据层。应用基础列表先展示，再用单次批量 Binder 调用补齐语言标签；横竖屏切换或切界面语言时复用进程缓存和特权连接，不重复扫包也不重弹授权。
 - **可控的列表刷新**：搜索、筛选和排序在带稳定 key 的 `LazyColumn` 组合前完成。语言排序使用与 Fuyao Locale 当前界面语言对应的 `Collator`；应用图标使用有界内存缓存，修改语言后只刷新受影响的行。
-- **主题隔离**：业务页面只面向中立的 `App*` 组件和 `AppUiTheme` 规格，具体的 Material 3 / Material 2 / miuix / 年代框架后端集中在 `ui/designsystem/` 中（详见[设计系统契约](android-themes/DESIGN_SYSTEM.md)与[参考移植来源](reference-ports/SOURCE_MAP_ZH.md)）。
+- **主题隔离**：通用界面、主题和设置由 FuyaoUI 提供。`ui/designsystem/` 连接应用的外观偏好和专用交互（详见[设计系统契约](android-themes/DESIGN_SYSTEM.md)与[参考移植来源](reference-ports/SOURCE_MAP_ZH.md)）。

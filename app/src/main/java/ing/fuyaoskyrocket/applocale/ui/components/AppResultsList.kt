@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
 import ing.fuyaoskyrocket.applocale.data.system.AppIconLoader
 import ing.fuyaoskyrocket.applocale.model.AppModel
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppVerticalScrollBar
@@ -65,7 +66,7 @@ fun AppResultsList(
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = state,
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.fillMaxHeight().FuyaoScrollEdge(contentPadding.calculateTopPadding(), state),
             contentPadding = contentPadding,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

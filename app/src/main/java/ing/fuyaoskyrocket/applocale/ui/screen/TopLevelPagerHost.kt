@@ -1,9 +1,5 @@
 package ing.fuyaoskyrocket.applocale.ui.screen
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,159 +7,60 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import ing.fuyaoskyrocket.ui.FuyaoNavigationHost
+import ing.fuyaoskyrocket.ui.LocalDockHeight
+import ing.fuyaoskyrocket.applocale.ui.designsystem.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import ing.fuyaoskyrocket.applocale.R
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppPaneChrome
-import ing.fuyaoskyrocket.applocale.ui.designsystem.rememberAppChromeContentPadding
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.HomeSearchTransitionHost
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppListDetailRow
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
 
 /** Whether this page, rather than an adjacent preview, owns input and foreground work. */
-val LocalTopLevelPageActive = staticCompositionLocalOf { true }
+val LocalTopLevelPageActive = compositionLocalOf { true }
 internal val LocalPagerPageScaffold = staticCompositionLocalOf<PagerPageScaffoldScope?> { null }
 internal val LocalPagerStateLifecycleOwner = staticCompositionLocalOf<LifecycleOwner?> { null }
 
-internal class PagerPageScaffoldScope(
-    val page: Int,
-    val chrome: PagerChromeStore,
-    val padding: PaddingValues,
-)
-
-internal class PagerChromeSlots(
-    val topBar: State<@Composable () -> Unit>,
-    val bottomBar: State<@Composable () -> Unit>,
-    val snackbar: State<@Composable () -> Unit>,
-    val floatingActionButton: State<@Composable () -> Unit>,
-    val contextual: State<Boolean>,
-)
-
-internal class PagerChromeStore {
-    private val slots = mutableStateMapOf<Pair<Int, Int>, PagerChromeSlots>()
-    fun get(page: Int, pane: Int = 0): PagerChromeSlots? = slots[page to pane]
-    fun publish(page: Int, pane: Int, value: PagerChromeSlots) {
-        if (slots[page to pane] !== value) slots[page to pane] = value
-    }
-}
-
-/**
- * Pages keep their own state and callbacks. Only their scaffold slots move to the fixed host;
- * the HorizontalPager contains the page bodies. Each page/pane has one stable slot holder.
- */
-@Composable
-internal fun PagerPageScaffold(
-    scope: PagerPageScaffoldScope,
-    modifier: Modifier,
-    topBar: @Composable () -> Unit,
-    bottomBar: @Composable () -> Unit,
-    snackbarHost: @Composable () -> Unit,
-    floatingActionButton: @Composable () -> Unit,
-    contextual: Boolean,
-    content: @Composable (PaddingValues) -> Unit,
-) {
-    val pane = LocalAppPaneChrome.current?.pane ?: 0
-    val latestTopBar = rememberUpdatedState(topBar)
-    val latestBottomBar = rememberUpdatedState(bottomBar)
-    val latestSnackbar = rememberUpdatedState(snackbarHost)
-    val latestFab = rememberUpdatedState(floatingActionButton)
-    val latestContextual = rememberUpdatedState(contextual)
-    val slots = remember {
-        PagerChromeSlots(latestTopBar, latestBottomBar, latestSnackbar, latestFab, latestContextual)
-    }
-    // Retain the last header while a long tab jump pre-composes its destination.
-    // The bounded store (at most two panes per page) is released with the host.
-    SideEffect { scope.chrome.publish(scope.page, pane, slots) }
-    Box(modifier.fillMaxSize()) { content(scope.padding) }
-}
+internal class PagerPageScaffoldScope(val page: Int)
 
 @Composable
 internal fun TopLevelPagerHost(
-    state: PagerState,
-    swipeEnabled: Boolean,
-    showNavigation: Boolean,
-    useWideLayout: Boolean,
-    modifier: Modifier = Modifier,
-    pageContent: @Composable (Int) -> Unit,
+    state: PagerState, swipeEnabled: Boolean, showNavigation: Boolean, useRail: Boolean,
+    destinations: List<ing.fuyaoskyrocket.ui.Destination>, glass: ing.fuyaoskyrocket.ui.GlassBar?,
+    onReselect: (String) -> Unit, onBlocked: ((String) -> Unit)?,
+    modifier: Modifier = Modifier, pageContent: @Composable (Int) -> Unit,
 ) {
-    val chrome = remember { PagerChromeStore() }
-    val stateLifecycleOwner = LocalLifecycleOwner.current
-    val activePage = topLevelPageIndex(state.settledPage)
-    val activeSlots = chrome.get(activePage)
-    HomeSearchTransitionHost(active = activePage == 0 && !state.isScrollInProgress, modifier = modifier) {
-        AppScaffold(
-            topLevelNavigation = showNavigation,
-            contextual = activeSlots?.contextual?.value == true,
-            containerColor = AppUiTheme.palette.background,
-            topBar = { PagerHeader(chrome, activePage, useWideLayout) },
-            bottomBar = { chrome.get(activePage)?.bottomBar?.value?.invoke() },
-            snackbarHost = {
-                PagerPaneRow(chrome, activePage, useWideLayout) { slots -> slots?.snackbar?.value?.invoke() }
-            },
-            floatingActionButton = { chrome.get(activePage)?.floatingActionButton?.value?.invoke() },
-        ) { padding ->
-            val contentPadding = rememberAppChromeContentPadding(padding)
-            HorizontalPager(
-                state = state,
-                modifier = Modifier.fillMaxSize().clipToBounds(),
-                key = { topLevelRoutes[it] },
-                beyondViewportPageCount = 1,
-                userScrollEnabled = swipeEnabled,
-                overscrollEffect = ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppPageOverscrollEffect(),
-            ) { page ->
-                PagerPageLifecycle(active = page == activePage) {
-                    CompositionLocalProvider(
-                        LocalPagerPageScaffold provides PagerPageScaffoldScope(page, chrome, contentPadding),
-                        LocalTopLevelPageActive provides (page == activePage),
-                        LocalPagerStateLifecycleOwner provides stateLifecycleOwner,
-                    ) {
-                        pageContent(page)
-                    }
-                }
+    val parent = LocalLifecycleOwner.current
+    val active = topLevelPageIndex(state.settledPage)
+    val dock = remember { GlassNavigationBarVisibility() }
+    val visible = showNavigation && !dock.isSuppressed
+    HomeSearchTransitionHost(active = active == 0 && !state.isScrollInProgress, modifier = modifier) {
+        FuyaoNavigationHost(destinations, state, visible = visible,
+            userScrollEnabled = swipeEnabled && visible, glassBar = glass, useRail = useRail,
+            onReselect = onReselect, intercept = onBlocked, safeToRecord = { true },
+            // Only the four lightweight root pages. Each inactive page keeps
+            // its own capped lifecycle and cannot act on a back event.
+            beyondViewportPageCount = (destinations.size - 1).coerceIn(0, 3)) { page, _ ->
+            val height = LocalDockHeight.current
+            PagerPageLifecycle(active = page == active) {
+                CompositionLocalProvider(
+                    LocalPagerPageScaffold provides remember(page) { PagerPageScaffoldScope(page) },
+                    LocalTopLevelPageActive provides (page == active),
+                    LocalPagerStateLifecycleOwner provides parent,
+                    LocalBottomDockOwner provides !useRail,
+                    LocalGlassNavigationBarVisibility provides dock,
+                    LocalBottomDockMetrics provides BottomDockMetrics(height, height, height > 0.dp),
+                ) { pageContent(page) }
             }
         }
     }
-}
-
-@Composable
-private fun PagerHeader(chrome: PagerChromeStore, page: Int, useWideLayout: Boolean) {
-    PagerPaneRow(chrome, page, useWideLayout) { PagerHeaderSlot(it, page) }
-}
-
-@Composable
-private fun PagerPaneRow(
-    chrome: PagerChromeStore,
-    page: Int,
-    useWideLayout: Boolean,
-    content: @Composable (PagerChromeSlots?) -> Unit,
-) {
-    if (page == 0 && useWideLayout) {
-        AppListDetailRow(
-            list = { content(chrome.get(page, 0)) },
-            detail = { content(chrome.get(page, 1)) },
-        )
-    } else {
-        content(chrome.get(page))
-    }
-}
-
-@Composable
-private fun PagerHeaderSlot(slots: PagerChromeSlots?, page: Int) {
-    if (slots != null) slots.topBar.value.invoke()
-    else AppPageHeaderInset()
 }
 
 private class PagerLifecycleOwner : LifecycleOwner {

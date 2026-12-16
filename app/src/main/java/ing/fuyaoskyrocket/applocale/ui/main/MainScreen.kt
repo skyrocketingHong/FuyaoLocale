@@ -52,15 +52,12 @@ import ing.fuyaoskyrocket.applocale.ui.components.AppResultsList
 import ing.fuyaoskyrocket.applocale.ui.components.SystemDialogWarn
 import ing.fuyaoskyrocket.applocale.ui.components.rememberSystemLocaleTag
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAnimatedChromeHeight
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listTopReserve
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelPageActive
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppCircularProgressIndicator
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppHomeTopAppBar
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeading
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppHomePageActions
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPullToRefresh
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSelectionScaffold
@@ -69,8 +66,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppFormSection
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTextButton
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.HomeSearchPart
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.homeSearchEndpoint
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.LocalHomeSearchTransition
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackbarHostState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
@@ -212,6 +207,7 @@ fun MainScreen(
         ) else null,
         topBar = {
             AppHomeTopAppBar(
+                onOpenSearch = openSearch, onRefresh = viewModel::refreshApps, refreshEnabled = canRefresh,
                 searchExpanded = uiState.isSearchExpanded,
                 query = uiState.query,
                 onCloseSearch = closeSearch,
@@ -289,24 +285,6 @@ fun MainScreen(
                     state = if (showDirectory) lazyListState else placeholderListState,
                     header = {
                         Column {
-                            AppAnimatedChromeHeight {
-                                if (!uiState.isSelectionMode && !uiState.isSearchActive) {
-                                    AppPageHeading(
-                                        title = stringResource(R.string.navigation_home),
-                                        modifier = Modifier
-                                            .padding(horizontal = horizontalPagePadding)
-                                            .padding(bottom = AppUiTheme.spacing.sectionGap),
-                                        titleModifier = Modifier.homeSearchEndpoint(HomeSearchPart.Heading),
-                                        trailing = {
-                                            AppHomePageActions(
-                                                onOpenSearch = openSearch,
-                                                onRefresh = viewModel::refreshApps,
-                                                refreshEnabled = canRefresh,
-                                            )
-                                        },
-                                    )
-                                }
-                            }
                             if (showDirectory) {
                                 AppFilterBar(
                                     modifiedOnly = uiState.modifiedOnly,

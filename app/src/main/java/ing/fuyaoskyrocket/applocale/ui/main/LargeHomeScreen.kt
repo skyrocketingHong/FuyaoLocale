@@ -1,13 +1,7 @@
 package ing.fuyaoskyrocket.applocale.ui.main
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.*
 import androidx.compose.runtime.getValue
@@ -19,10 +13,7 @@ import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.ui.appinfo.AppInfoScreen
 import androidx.compose.runtime.key
 import ing.fuyaoskyrocket.applocale.ui.appinfo.AppInfoViewModel
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeading
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppListDetailLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppScaffold
 
@@ -67,10 +58,10 @@ fun LargeHomeScreen(
             if (appId == null) {
                 AppScaffold(
                     topLevelNavigation = true,
-                    topBar = { AppPageHeaderInset() },
+                    topBar = { ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar(stringResource(R.string.select_an_app_description)) },
                     containerColor = AppUiTheme.palette.background,
                 ) { innerPadding ->
-                    Box(Modifier.fillMaxSize().padding(innerPadding)) { EmptyDetailPane() }
+                    ing.fuyaoskyrocket.ui.component.FuyaoPage(padding = innerPadding) {}
                 }
             } else {
                 key(appId) {
@@ -84,16 +75,4 @@ fun LargeHomeScreen(
                 }
             }
     })
-}
-
-@Composable
-private fun EmptyDetailPane() {
-    Column(
-        modifier = Modifier.fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = AppUiTheme.spacing.contentInset,
-                vertical = AppUiTheme.spacing.bodyVerticalPadding),
-    ) {
-        AppPageHeading(title = stringResource(R.string.select_an_app_description))
-    }
 }

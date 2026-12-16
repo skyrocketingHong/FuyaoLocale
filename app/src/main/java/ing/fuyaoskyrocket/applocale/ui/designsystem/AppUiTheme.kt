@@ -2,130 +2,14 @@ package ing.fuyaoskyrocket.applocale.ui.designsystem
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
-/**
- * Control-library-neutral colour roles. Every field pairs a container with its
- * matching foreground (for example [error] with [onError]); callers must keep
- * those pairs instead of falling back to [foreground] everywhere. The values are
- * derived per style by the material/, miuix/ and holo/ theme backends — never
- * cached as top-level statics.
- */
-data class AppPalette(
-    val background: Color,
-    val foreground: Color,
-    val surface: Color,
-    val surfaceContent: Color,
-    val secondarySurface: Color,
-    val secondaryContent: Color,
-    val muted: Color,
-    val accent: Color,
-    val onAccent: Color,
-    val selected: Color,
-    val onSelected: Color,
-    /** Quiet container for non-interactive info badges and labels (020-A). */
-    val quietContainer: Color,
-    val quietContent: Color,
-    val error: Color,
-    val onError: Color,
-    val divider: Color,
-)
-
-/**
- * Control-library-neutral text roles resolved from the active theme's native
- * type scale (Material typography, Miuix text styles, or the Holo Roboto
- * TextAppearance inheritance).
- */
-data class AppTextStyles(
-    val pageTitle: TextStyle,
-    val itemTitle: TextStyle,
-    val body: TextStyle,
-    val metadata: TextStyle,
-    val label: TextStyle,
-)
-
-/** A rendering family can have multiple versioned asset providers (for example Holo). */
-enum class AppControlFamily { Material3, Material2, Miuix, Holo, Eclair, Lollipop }
-
-/** How the top-level destinations are presented by the active style. */
-enum class AppNavigationPresentation {
-    /** Modern adaptive scheme: compact bottom bar / wide NavigationRail. */
-    AdaptiveBottomOrRail,
-
-    /** Holo ICS: top tabs stacked under the Action Bar, no bottom dock. */
-    ActionBarTabs,
-
-    /** Android 2.0 title strip and TabWidget. */
-    ClassicTabs,
-
-    /** Android 5.0 Toolbar and versioned top tabs. */
-    ToolbarTabs,
-}
-
-/** How catalog-style pickers (language lists) are presented. */
-enum class AppPickerPresentation {
-    /** Modern ModalBottomSheet window. */
-    NativeBottomSheet,
-
-    /** Holo ICS floating list dialog. */
-    HoloDialog,
-
-    ClassicDialog,
-
-    HoneycombDialog,
-
-    Material2014Dialog,
-}
-
-/**
- * Era-dependent presentation decisions shared by chrome, overlays and pages.
- * Derived by the active theme backend — business code never hard-codes these.
- */
-data class AppPresentationPolicy(
-    val controls: AppControlFamily,
-    val navigation: AppNavigationPresentation,
-    val picker: AppPickerPresentation,
-    /** Whether backdrop effects (glass dock, more blur) may render at all. */
-    val supportsBackdropEffects: Boolean,
-    /** Whether the about page shows the modern effect preference rows. */
-    val showsModernEffectSettings: Boolean,
-    /** Whether selection modes surface through a contextual action bar. */
-    val usesContextualActions: Boolean,
-    /** Versioned list rows occupy a continuous surface instead of separate cards. */
-    val continuousLists: Boolean = false,
-    /** Classic settings use CheckBoxPreference; public Switch arrived later. */
-    val toggleUsesCheckbox: Boolean = false,
-)
-
-/**
- * List metrics of the active style. The modern backends fill their current
- * values; the Holo backend resolves the AOSP dimens (48/64/80dp rows, 8dp list
- * padding, 16dp dialog padding) from the qualifier-aware resources.
- */
-data class AppUiMetrics(
-    val listPreferredItemHeightSmall: Dp,
-    val listPreferredItemHeight: Dp,
-    val listPreferredItemHeightLarge: Dp,
-    val listPreferredItemPaddingHorizontal: Dp,
-    val dialogListPreferredItemPaddingHorizontal: Dp,
-    val toolbarHeight: Dp = 48.dp,
-    val tabHeight: Dp = toolbarHeight,
-    val iconButtonSize: Dp = 48.dp,
-) {
-    companion object {
-        /** Modern themes keep their existing row anatomy; rows size themselves. */
-        val Modern = AppUiMetrics(
-            listPreferredItemHeightSmall = 56.dp,
-            listPreferredItemHeight = 64.dp,
-            listPreferredItemHeightLarge = 72.dp,
-            listPreferredItemPaddingHorizontal = 20.dp,
-            dialogListPreferredItemPaddingHorizontal = 16.dp,
-        )
-    }
-}
+typealias AppPalette = ing.fuyaoskyrocket.ui.AppPalette
+typealias AppTextStyles = ing.fuyaoskyrocket.ui.AppTextStyles
+typealias AppControlFamily = ing.fuyaoskyrocket.ui.AppControlFamily
+typealias AppNavigationPresentation = ing.fuyaoskyrocket.ui.AppNavigationPresentation
+typealias AppPickerPresentation = ing.fuyaoskyrocket.ui.AppPickerPresentation
+typealias AppPresentationPolicy = ing.fuyaoskyrocket.ui.AppPresentationPolicy
+typealias AppUiMetrics = ing.fuyaoskyrocket.ui.AppUiMetrics
 
 /** The values installed by the active theme backend; treat as read-only. */
 class AppUiThemeValues internal constructor(

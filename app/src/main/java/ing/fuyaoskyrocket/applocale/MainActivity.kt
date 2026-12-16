@@ -1,5 +1,6 @@
 package ing.fuyaoskyrocket.applocale
 
+import ing.fuyaoskyrocket.ui.FuyaoSplashScreen
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -18,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.ipc.RootService
 import dagger.hilt.android.AndroidEntryPoint
@@ -30,7 +30,7 @@ import ing.fuyaoskyrocket.applocale.service.UserService
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAppearanceHost
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAppearanceTransitionViewModel
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSurface
+import ing.fuyaoskyrocket.ui.component.FuyaoSurface
 import ing.fuyaoskyrocket.applocale.ui.screen.Navigation
 import javax.inject.Inject
 
@@ -164,6 +164,8 @@ class MainActivity : ComponentActivity(), Shizuku.OnRequestPermissionResultListe
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val appearance = getSharedPreferences("app_theme", MODE_PRIVATE)
+        FuyaoSplashScreen(if (savedInstanceState == null) ing.fuyaoskyrocket.ui.LaunchDuration.read(appearance) else 0)
         super.onCreate(savedInstanceState)
         pendingTargetPackage = if (savedInstanceState != null) {
             savedInstanceState.getString(PENDING_TARGET_PACKAGE)
@@ -174,28 +176,27 @@ class MainActivity : ComponentActivity(), Shizuku.OnRequestPermissionResultListe
         Shizuku.addRequestPermissionResultListener(requestPermissionResultListener)
         refreshShizukuPermissionState()
         setContent {
-            // Single movable runtime tree: its composition identity survives the
-            // theme-provider switch inside the appearance host.
+            // The surface is theme-specific. Keep only the runtime graph in the
+            // movable subtree so swapping surface families cannot recreate its stack.
             val runtimeContent = remember {
                 movableContentOf {
-                    AppSurface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RectangleShape,
-                        color = AppUiTheme.palette.background,
-                        contentColor = AppUiTheme.palette.foreground,
-                    ) {
-                        Navigation(
-                            hasGrantedShizukuPermission = hasGrantedShizukuPermission,
-                            onRequestShizukuPermission = { requestShizukuPermission() },
-                            onOpenShizuku = ::openShizuku,
-                            pendingAppPackage = pendingTargetPackage,
-                            onAppPackageConsumed = { pendingTargetPackage = null },
-                        )
-                    }
+                    Navigation(
+                        hasGrantedShizukuPermission = hasGrantedShizukuPermission,
+                        onRequestShizukuPermission = { requestShizukuPermission() },
+                        onOpenShizuku = ::openShizuku,
+                        pendingAppPackage = pendingTargetPackage,
+                        onAppPackageConsumed = { pendingTargetPackage = null },
+                    )
                 }
             }
             AppAppearanceHost(viewModel = appearanceViewModel) {
-                runtimeContent()
+                FuyaoSurface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RectangleShape,
+                    color = AppUiTheme.palette.background,
+                    contentColor = AppUiTheme.palette.foreground,
+                    content = runtimeContent,
+                )
             }
         }
 

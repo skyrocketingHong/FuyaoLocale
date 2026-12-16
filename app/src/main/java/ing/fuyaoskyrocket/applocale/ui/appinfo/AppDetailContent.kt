@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.data.system.AppIconLoader
 import ing.fuyaoskyrocket.applocale.model.LocaleOption
@@ -55,9 +56,11 @@ fun AppDetailContent(
         // Each animated layer projects its own group; never feed the outgoing
         // layer the incoming directory. Their scroll states are independently owned.
         val visibleState = pickerState.copy(selectedGroupId = groupId)
+        val list = listStates.forState(visibleState)
         LazyColumn(
-            state = listStates.forState(visibleState),
-            modifier = Modifier.fillMaxSize().consumeWindowInsets(contentPadding),
+            state = list,
+            modifier = Modifier.fillMaxSize().consumeWindowInsets(contentPadding)
+                .FuyaoScrollEdge(contentPadding.calculateTopPadding(), list, safe = groupId == pickerState.selectedGroupId),
             // Text and choice rows frame themselves using the same theme inset;
             // the list consumes only its real top and bottom chrome.
             contentPadding = PaddingValues(

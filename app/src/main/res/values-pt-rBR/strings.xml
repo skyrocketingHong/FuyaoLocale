@@ -254,7 +254,7 @@
     <string name="settings_region_flags">Mostrar bandeiras regionais</string>
     <string name="settings_region_flags_summary">Usa bandeiras para variantes de idioma. Desative para mostrar códigos de região ou escrita.</string>
     <string name="settings_swipe_pages">Deslizar entre páginas</string>
-    <string name="settings_swipe_pages_summary">Deslize o conteúdo para os lados para alternar entre idiomas de apps, idiomas do sistema, configurações, ajustes e sobre.</string>
+    <string name="settings_swipe_pages_summary">Deslize para alternar entre apps, idiomas do sistema, perfis e ajustes.</string>
     <string name="settings_double_tap">Tocar duas vezes para ir ao topo</string>
     <string name="settings_double_tap_summary">Toque duas vezes na aba atual para voltar ao início da página.</string>
     <string name="settings_remember_page">Lembrar última página</string>

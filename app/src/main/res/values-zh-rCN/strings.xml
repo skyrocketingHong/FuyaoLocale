@@ -254,7 +254,7 @@
     <string name="settings_region_flags">显示地区旗帜</string>
     <string name="settings_region_flags_summary">语言变体使用地区旗帜；关闭后显示地区或文字代码。</string>
     <string name="settings_swipe_pages">横滑切换页面</string>
-    <string name="settings_swipe_pages_summary">左右滑动页面内容，切换应用、系统语言、配置、设置和关于。</string>
+    <string name="settings_swipe_pages_summary">左右滑动可切换应用、系统语言、配置和设置。</string>
     <string name="settings_double_tap">双击标签回到顶部</string>
     <string name="settings_double_tap_summary">双击当前导航标签，回到该页顶部。</string>
     <string name="settings_remember_page">记住上次页面</string>

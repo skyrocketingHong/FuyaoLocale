@@ -1,6 +1,6 @@
 [versions]
-agp = "9.2.1"
-kotlin = "2.4.10"
+agp = "9.5.3"
+kotlin = "2.4.21"
 ksp = "2.3.10"
 compose-bom = "2026.06.01"
 # Public Expressive theme, shape and navigation APIs (official AndroidX release).
@@ -16,7 +16,7 @@ material3-adaptive = "1.2.0"
 shizuku = "13.1.5"
 libsu = "6.0.0"
 hiddenapibypass = "4.3"
-miuix = "0.9.3"
+miuix = "0.9.5-rc06"
 
 # Unit tests (round-8 039)
 junit = "4.13.2"
@@ -66,8 +66,7 @@ hiddenapibypass = { group = "org.lsposed.hiddenapibypass", name = "hiddenapibypa
 # Miuix colour system (github.com/compose-miuix-ui/miuix)
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui-android", version.ref = "miuix" }
 miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur-android", version.ref = "miuix" }
-miuix-shader = { group = "top.yukonga.miuix.kmp", name = "miuix-shader-android", version.ref = "miuix" }
-miuix-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-android", version.ref = "miuix" }
+miuix-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-symbol-android", version.ref = "miuix" }
 
 # Unit tests (round-8 039)
 junit = { group = "junit", name = "junit", version.ref = "junit" }

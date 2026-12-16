@@ -17,7 +17,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 13 或更高版本">
   <img src="https://img.shields.io/badge/version-27.3-4F6B00" alt="版本 27.3">
-  <img src="https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&amp;logoColor=white" alt="Kotlin 2.4.10">
+  <img src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&amp;logoColor=white" alt="Kotlin 2.4.21">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" alt="AGPL-3.0-only 许可证"></a>
 </p>
 
@@ -37,7 +37,7 @@ Fuyao Locale and its developer uphold the One-China principle. If references to 
 - **动态语言目录**：运行时直接从 Android 的 `Locale.getAvailableLocales()` 生成，按语言分组并展开文字/地区 BCP 47 变体（如 `zh`、`zh-CN`、`zh-Hans`、`zh-Hans-CN`）。同时显示当前界面语言名称与语言自称，支持常用置顶与可选地区旗帜；系统更新新增 Locale 后无需更新内置词库即可生效。
 - **保存配置与语言守护**：把当前所有非默认语言保存为可复用配置，应用前先看差异，可在草稿里编辑而不立即改动真实应用语言，并通过系统文件选择器导入/导出 JSON。开启**语言守护**后，由 Shizuku 或 Root 守护进程每 30 秒核对一次，不挂常驻通知。详见[配置文件格式与语言守护说明](docs/CONFIGURATION_FORMAT_ZH.md)。
 - **快捷设置磁贴**：点击控制中心磁贴直接跳进当前前台应用的语言设置页。
-- **多年代主题与自适应布局**：提供 8 个主题家族、11 个变体——经典 Android（Eclair / Froyo / Gingerbread）、Honeycomb、Holo（Ice Cream Sandwich / KitKat）、Material Design、Material Design 2 Rounded、Material You（Material 3）、Material 3 Expressive 与 miuix；浅色/深色/跟随系统独立切换，支持年代原版字体开关、宽屏列表—详情布局、全面屏 Edge-to-Edge、预测性返回，并提供英文、简体中文、日文、巴西葡萄牙文界面。详见[Material 系列说明](docs/android-themes/MATERIAL_GENERATIONS.md)和[Android 主题验证记录](docs/android-themes/ACCEPTANCE.md)。
+- **多年代主题与自适应布局**：通过 FuyaoUI 提供 11 套可直接切换的主题，包括经典 Android（Eclair / Froyo / Gingerbread）、Honeycomb、Holo（Ice Cream Sandwich / KitKat）、Material Design、Material Design 2 Rounded、Material You（Material 3）、Material 3 Expressive 与 miuix；浅色/深色/跟随系统独立切换，支持年代原版字体开关、宽屏列表—详情布局、全面屏 Edge-to-Edge、预测性返回，并提供英文、简体中文、日文、巴西葡萄牙文界面。详见[Material 系列说明](docs/android-themes/MATERIAL_GENERATIONS.md)和[Android 主题验证记录](docs/android-themes/ACCEPTANCE.md)。
 
 ## 使用条件
 
@@ -57,9 +57,12 @@ Fuyao Locale and its developer uphold the One-China principle. If references to 
 
 ## 构建与安装
 
-需要 JDK 21 和包含 Platform 37 的 Android SDK：
+构建需要 JDK 21 和 Android SDK 37.0、37.2。
+
+将 FuyaoUI 27.0.0 与本仓库放在同一父目录。首次构建或修改公共库后，先生成本地 Maven 制品，再构建应用。如果已有这组制品，可跳过第一条命令，在应用构建时用 `-PfuyaoRepository=<仓库 URI>` 指定位置。
 
 ```bash
+(cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)
 ./gradlew :app:assembleRelease
 ```
 

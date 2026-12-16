@@ -10,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +50,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
+import ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import ing.fuyaoskyrocket.applocale.ui.screen.pageHiltViewModel as hiltViewModel
@@ -74,7 +78,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTextButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.animateListRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackbarHostState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
@@ -224,7 +227,7 @@ fun ConfigurationsScreen(
     }
     AppScaffold(
         topLevelNavigation = true,
-        topBar = { ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeaderInset() },
+        topBar = { FuyaoTopAppBar(stringResource(R.string.configurations)) },
         bottomBar = {
             // The navigation dock is owned by AppChromeHost.
         },
@@ -264,9 +267,8 @@ fun ConfigurationsScreen(
                     onRetryPendingSave = viewModel::retryPendingSave,
                     onRecheckPendingEdit = viewModel::recheckPendingEdit,
                     onDiscardPendingEdit = viewModel::discardPendingEdit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    insets = innerPadding,
+                    modifier = Modifier.fillMaxSize(),
                 )
             } else if (showInlineDetail) {
                 detailContent(innerPadding)
@@ -350,7 +352,7 @@ private fun CompactConfigurationsContent(
     // content frame.
     LazyColumn(
         state = listState,
-        modifier = modifier,
+        modifier = modifier.FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -387,6 +389,7 @@ private fun CompactConfigurationsContent(
 
 @Composable
 private fun WideConfigurationsContent(
+    insets: PaddingValues,
     uiState: ConfigurationsUiState,
     pageActions: @Composable () -> Unit,
     listState: LazyListState,
@@ -399,8 +402,10 @@ private fun WideConfigurationsContent(
     onDiscardPendingEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val vertical = PaddingValues(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding())
     Box(
-        modifier = modifier,
+        modifier = modifier.padding(start = insets.calculateStartPadding(direction), end = insets.calculateEndPadding(direction)),
         contentAlignment = Alignment.TopCenter,
     ) {
         // Round-8 037: no rounded card shells around the panes — a plain row,
@@ -419,20 +424,25 @@ private fun WideConfigurationsContent(
                     .width(AppLayout.listPaneWidth)
                     .fillMaxHeight(),
             ) {
-                PendingEditBannerSlot(
-                    visible = uiState.pendingEdit != null,
-                    outcomeUnknown = uiState.pendingEditOutcomeUnknown,
-                    onRetrySave = onRetryPendingSave,
-                    onRecheck = onRecheckPendingEdit,
-                    onDiscard = onDiscardPendingEdit,
-                    bannerModifier = Modifier.padding(
-                        horizontal = AppLayout.contentFrameMargin,
-                        vertical = AppSpacing.sm,
-                    ),
-                )
                 ConfigurationList(
                     configurations = uiState.configurations,
-                    pageActions = pageActions,
+                    contentPadding = vertical,
+                    pageActions = {
+                        Column {
+                            PendingEditBannerSlot(
+                                visible = uiState.pendingEdit != null,
+                                outcomeUnknown = uiState.pendingEditOutcomeUnknown,
+                                onRetrySave = onRetryPendingSave,
+                                onRecheck = onRecheckPendingEdit,
+                                onDiscard = onDiscardPendingEdit,
+                                bannerModifier = Modifier.padding(
+                                    horizontal = AppLayout.contentFrameMargin,
+                                    vertical = AppSpacing.sm,
+                                ),
+                            )
+                            pageActions()
+                        }
+                    },
                     listState = listState,
                     selectedConfigurationId = uiState.selectedConfigurationId,
                     onOpen = onSelect,
@@ -453,7 +463,7 @@ private fun WideConfigurationsContent(
                     .weight(1f)
                     .fillMaxHeight(),
             ) {
-                detailContent(PaddingValues(0.dp))
+                detailContent(vertical)
             }
         }
     }
@@ -501,6 +511,7 @@ private fun LazyListScope.configurationListItems(
 
 @Composable
 private fun ConfigurationList(
+    contentPadding: PaddingValues,
     configurations: List<SavedLocaleConfiguration>,
     pageActions: @Composable () -> Unit,
     listState: LazyListState,
@@ -519,8 +530,9 @@ private fun ConfigurationList(
     // outer margin — no 840dp box inside a constrained pane, no host inset.
     LazyColumn(
         state = listState,
-        modifier = modifier,
-        contentPadding = PaddingValues(vertical = AppUiTheme.spacing.bodyVerticalPadding),
+        modifier = modifier.FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState),
+        contentPadding = PaddingValues(top = listTopReserve(contentPadding.calculateTopPadding()),
+            bottom = listBottomReserve(contentPadding.calculateBottomPadding())),
         verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
     ) {
         item(key = "configuration_intro", contentType = "intro") {
@@ -547,10 +559,7 @@ private fun ConfigurationList(
 
 @Composable
 private fun ConfigurationPageHeading(modifier: Modifier, actions: @Composable () -> Unit) {
-    ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPageHeading(
-        title = stringResource(R.string.configurations),
-        modifier = modifier.padding(bottom = (AppUiTheme.spacing.sectionGap - AppUiTheme.spacing.listGap).coerceAtLeast(0.dp)),
-    ) {
+    Box(modifier.padding(bottom = (AppUiTheme.spacing.sectionGap - AppUiTheme.spacing.listGap).coerceAtLeast(0.dp))) {
         actions()
     }
 }

@@ -1,5 +1,7 @@
 package ing.fuyaoskyrocket.applocale.ui.languagepicker
 
+import ing.fuyaoskyrocket.applocale.ui.designsystem.component.LocalAppContentPadding
+import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.*
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.focusable
@@ -154,13 +156,17 @@ fun LanguagePickerContent(
         // its frame: 16dp for search/chips/headers, 4dp for the locale/group rows
         // whose selected backgrounds expand into that outer margin. One 840dp box
         // overall.
+        val padding = LocalAppContentPadding.current
+        val list = listStates.forState(visibleState)
         LazyColumn(
-            state = listStates.forState(visibleState),
-            modifier = Modifier.fillMaxWidth(),
+            state = list,
+            modifier = Modifier.fillMaxWidth().FuyaoScrollEdge(padding.calculateTopPadding(), list,
+                safe = visibleGroupId == state.selectedGroupId),
             contentPadding = PaddingValues(
-                top = AppSpacing.sm,
-                bottom = AppSpacing.xl,
+                top = padding.calculateTopPadding() + AppSpacing.sm,
+                bottom = padding.calculateBottomPadding() + AppSpacing.lg,
             ),
+            overscrollEffect = null,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             languagePickerItems(

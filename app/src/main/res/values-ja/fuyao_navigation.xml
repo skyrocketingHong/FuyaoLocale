@@ -1,0 +1,7 @@
+<resources>
+    <string name="fuyao_locale_dock_apps">アプリ</string>
+    <string name="fuyao_locale_dock_system">システム</string>
+    <string name="fuyao_locale_dock_profiles">設定一覧</string>
+    <string name="fuyao_locale_effects_label">視覚効果</string>
+    <string name="fuyao_locale_gestures_label">ページ操作</string>
+</resources>

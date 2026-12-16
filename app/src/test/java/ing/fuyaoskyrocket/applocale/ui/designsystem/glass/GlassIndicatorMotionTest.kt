@@ -1,28 +1,37 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.glass
 
+import ing.fuyaoskyrocket.ui.dockPosition
+import ing.fuyaoskyrocket.ui.navigationCapabilities
+import ing.fuyaoskyrocket.ui.Appearance
+import ing.fuyaoskyrocket.ui.NavigationForm
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/** The library tests release/cancel physics. Exercise the host geometry and sampling boundary here. */
 class GlassIndicatorMotionTest {
-    @Test fun releasedPreviewStartsAtTheFingerAndMeetsThePagerInBothDirections() {
-        assertEquals(2.8f, glassReleasePosition(2.8f, 1f, 1f, 3), 0.0001f)
-        assertEquals(2.9f, glassReleasePosition(2.8f, 1f, 2f, 3), 0.0001f)
-        assertEquals(3f, glassReleasePosition(2.8f, 1f, 3f, 3), 0.0001f)
-        assertEquals(0.2f, glassReleasePosition(0.4f, 3f, 1.5f, 0), 0.0001f)
-        assertEquals(0f, glassReleasePosition(0.4f, 3f, -0.1f, 0), 0.0001f)
+    @Test fun swipeAndReversedSwipeHaveSymmetricPositions() {
+        for (pixel in 0..307) {
+            val ltr = dockPosition(pixel.toFloat(), 307f, 4, false)
+            val rtl = dockPosition(pixel.toFloat(), 307f, 4, true)
+            assertEquals(3f, ltr + rtl, .0001f)
+        }
     }
 
     @Test fun firstAndLastPillsAlignWithinInsetsAtFractionalDensities() {
         val available = 307f
-        val measuredPill = 61f
-        assertEquals(0f, glassTabOffset(0f, available, 5), 0f)
-        assertEquals(available, glassTabOffset(4f, available, 5) + measuredPill, 0f)
-        assertEquals((available - measuredPill) / 2f, glassTabOffset(2f, available, 5), 0f)
+        for (page in 0..3) {
+            val center = (page + .5f) * available / 4
+            assertEquals(page.toFloat(), dockPosition(center, available, 4, false), .0001f)
+        }
     }
 
-    @Test fun indicatorRestoresItsSizeAtEveryTabAndStretchesReversiblyBetweenTabs() {
-        for (page in 0..4) assertEquals(0f, glassIndicatorStretch(page.toFloat()), 0f)
-        assertEquals(1f, glassIndicatorStretch(2.5f), 0f)
-        assertEquals(glassIndicatorStretch(1.25f), glassIndicatorStretch(1.75f), 0f)
+    @Test fun sharedDockOnlyAppearsForSafeCompactRootPages() {
+        val look = Appearance(glass = true)
+        fun form(active: Boolean = true, rail: Boolean = false, safe: Boolean = true) =
+            navigationCapabilities(look, active, rail, true, safe, true, true).form
+        assertEquals(NavigationForm.Glass, form())
+        assertEquals(NavigationForm.Bar, form(safe = false))
+        assertEquals(NavigationForm.Hidden, form(active = false))
+        assertEquals(NavigationForm.Rail, form(rail = true))
     }
 }
