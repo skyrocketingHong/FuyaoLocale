@@ -18,16 +18,14 @@ class LocaleRepository @Inject constructor(
     private val pinnedStore: PinnedLocaleStore,
     private val appRepository: AppRepository,
 ) {
-    /** Full directory of all available locales, grouped by language. */
-    suspend fun getAllLocaleGroups(): List<LocaleGroup> {
-        val systemLocales = withContext(Dispatchers.IO) {
-            localeDataSource.getSystemLocales()
-        }
-        return withContext(Dispatchers.Default) {
-            localeManager.getLocaleGroups(
-                systemLocales = (0 until systemLocales.size()).map(systemLocales::get),
-            )
-        }
+    /** Picker display reads never require a privileged service. System edits
+     * still read and save the authoritative list through the existing service. */
+    suspend fun getAllLocaleGroups(): List<LocaleGroup> = withContext(Dispatchers.Default) {
+        localeManager.getLocaleGroups(localeManager.systemLanguages())
+    }
+
+    suspend fun pickerSystemLanguages(): List<LocaleOption> = withContext(Dispatchers.Default) {
+        localeManager.systemLanguages().map(localeManager::toOption)
     }
 
     fun currentDisplayLocaleTag(): String = localeManager.currentDisplayLocaleTag()

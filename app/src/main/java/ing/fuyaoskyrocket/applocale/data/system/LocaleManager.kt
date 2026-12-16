@@ -48,6 +48,12 @@ class LocaleManager @Inject constructor(
 
     fun toOption(locale: Locale): LocaleOption = locale.toOption(currentDisplayLocale())
 
+    /** Public Android 13 API, independent of our own language and Shizuku permissions. */
+    fun systemLanguages(): List<Locale> {
+        val system = application.getSystemService(android.app.LocaleManager::class.java).systemLocales
+        return List(system.size()) { system[it] }
+    }
+
     fun currentDisplayLocaleTag(): String = currentDisplayLocale().toLanguageTag()
 
     private fun currentDisplayLocale(): Locale {

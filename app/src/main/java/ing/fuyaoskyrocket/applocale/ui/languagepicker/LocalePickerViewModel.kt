@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 /**
  * Shared state holder for read-only locale selection surfaces.
@@ -32,9 +33,9 @@ class LocalePickerViewModel @Inject constructor(
     // selectedLanguageTag (they copy over it untouched).
     private var activeSessionKey: String? = null
 
-    init {
-        load()
-    }
+    // Composition also creates hidden sheets on adjacent tabs. Only a visible
+    // picker needs the locale directory, and rapid reopen must not start two loads.
+    private var directoryLoad: Job? = null
 
     /**
      * Starts a fresh selection session for a caller-owned surface (round-8
@@ -43,6 +44,7 @@ class LocalePickerViewModel @Inject constructor(
      * recomposition does not clobber an open session.
      */
     fun beginSession(sessionKey: String, selectedLanguageTag: String?) {
+        refreshDisplayLocale()
         if (activeSessionKey == sessionKey) return
         activeSessionKey = sessionKey
         _uiState.update {
@@ -54,38 +56,22 @@ class LocalePickerViewModel @Inject constructor(
         }
     }
 
-    private fun load() {
-        viewModelScope.launch {
+    fun refreshDisplayLocale() {
+        val tag = localeRepository.currentDisplayLocaleTag()
+        if (displayLocaleTag == tag && (directoryLoad?.isActive == true || !_uiState.value.isLoading)) return
+        displayLocaleTag = tag
+        directoryLoad?.cancel()
+        directoryLoad = viewModelScope.launch {
             val groups = localeRepository.getAllLocaleGroups()
-            val system = localeRepository.getSystemLocaleOptions()
+            val system = localeRepository.pickerSystemLanguages()
             val pinned = localeRepository.getPinnedLocales()
-            displayLocaleTag = localeRepository.currentDisplayLocaleTag()
             _uiState.update {
                 it.copy(
                     localeGroups = groups,
                     systemLocales = system,
                     pinnedLocales = pinned,
-                    displayLocaleTag = displayLocaleTag,
+                    displayLocaleTag = tag,
                     isLoading = false,
-                )
-            }
-        }
-    }
-
-    fun refreshDisplayLocale() {
-        val currentDisplayLocaleTag = localeRepository.currentDisplayLocaleTag()
-        if (_uiState.value.isLoading || currentDisplayLocaleTag == displayLocaleTag) return
-        displayLocaleTag = currentDisplayLocaleTag
-        viewModelScope.launch {
-            val groups = localeRepository.getAllLocaleGroups()
-            _uiState.update { current ->
-                current.copy(
-                    localeGroups = groups,
-                    displayLocaleTag = currentDisplayLocaleTag,
-                    systemLocales = localeRepository.localizeLocaleTags(
-                        current.systemLocales.map { option -> option.languageTag },
-                    ),
-                    pinnedLocales = localeRepository.getPinnedLocales(),
                 )
             }
         }
