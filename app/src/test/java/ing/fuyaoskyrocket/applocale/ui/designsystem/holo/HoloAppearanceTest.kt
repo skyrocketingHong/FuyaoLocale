@@ -1,6 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.holo
 
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

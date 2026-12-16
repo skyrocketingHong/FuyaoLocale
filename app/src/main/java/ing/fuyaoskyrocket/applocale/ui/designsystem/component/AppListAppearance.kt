@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.*

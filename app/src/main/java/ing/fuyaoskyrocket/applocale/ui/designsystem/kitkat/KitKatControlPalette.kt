@@ -5,7 +5,7 @@ import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloTextColors

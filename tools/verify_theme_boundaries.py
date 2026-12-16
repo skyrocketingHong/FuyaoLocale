@@ -9,6 +9,11 @@ UI = ROOT / "app/src/main/java/ing/fuyaoskyrocket/applocale/ui"
 
 def main():
     errors = []
+    # Shared era assets belong to FuyaoUI. An app copy shadows the packaged one.
+    prefixes = ("eclair_", "froyo_", "gingerbread_", "honeycomb_", "holo_ics_", "kitkat_", "lollipop_", "material_classic_")
+    for asset in (ROOT / "app/src/main/res").glob("*/*"):
+        if asset.name.startswith(prefixes):
+            errors.append(f"{asset.name}: duplicated shared theme resource")
     for path in UI.rglob("*.kt"):
         relative = path.relative_to(UI)
         source = path.read_text()

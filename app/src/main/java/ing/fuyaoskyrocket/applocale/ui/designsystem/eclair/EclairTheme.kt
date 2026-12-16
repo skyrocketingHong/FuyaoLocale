@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppPalette
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppTextStyles
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiMetrics

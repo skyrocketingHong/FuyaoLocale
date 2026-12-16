@@ -8,7 +8,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.legacyDrawable
 
 /** Original vector geometry, property animators and path interpolators from API 21. */

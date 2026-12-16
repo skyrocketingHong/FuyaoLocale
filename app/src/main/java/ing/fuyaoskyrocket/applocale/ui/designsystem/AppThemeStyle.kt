@@ -18,7 +18,7 @@ enum class AppThemeStyle {
 
     /**
      * Strict-era Holo ICS reproduction backed by the fixed AOSP
-     * android-4.0.4_r2.1 assets (see docs/holo-ics/asset-manifest.json).
+     * android-4.0.4_r2.1 assets (see FuyaoUI docs/assets/manifest.json).
      * Original Light/Dark assets; glass/blur effects are disabled while active but the saved
      * modern preferences are never rewritten.
      */

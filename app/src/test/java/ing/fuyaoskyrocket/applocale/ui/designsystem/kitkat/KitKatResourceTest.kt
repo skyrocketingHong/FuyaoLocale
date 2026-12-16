@@ -1,6 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.kitkat
 
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloDrawables
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloSymbolDrawables
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.resolveHoloDrawableId

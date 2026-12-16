@@ -1,6 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem
 
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.gingerbreadResource
 import org.junit.Assert.*
 import org.junit.Test

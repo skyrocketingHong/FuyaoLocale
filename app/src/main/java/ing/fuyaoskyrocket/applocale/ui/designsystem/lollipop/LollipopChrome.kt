@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R as ThemeR
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAnimatedChromeHeight
 import ing.fuyaoskyrocket.applocale.ui.designsystem.rememberAppPaneChrome
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.*
@@ -34,7 +35,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.revealSelectedTab
 internal fun LollipopToolbar(modifier: Modifier = Modifier, title: @Composable () -> Unit,
     navigation: @Composable () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
     CompositionLocalProvider(LocalLollipopContentColor provides Color.White) {
-    Row(modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.lollipop_action_bar_default_height_material))
+    Row(modifier.fillMaxWidth().heightIn(min = dimensionResource(ThemeR.dimen.lollipop_action_bar_default_height_material))
         .background(LocalLollipopColors.current.primary), verticalAlignment = Alignment.CenterVertically) {
         navigation()
         Box(Modifier.weight(1f).padding(start = 16.dp)) { title() }
@@ -62,8 +63,8 @@ internal fun LollipopTopTabs() {
                 val selected = destination == navigation.currentDestination
                 val interaction = remember { MutableInteractionSource() }
                 val state = legacyControlState(interaction, selected = selected)
-                Box(Modifier.widthIn(min = 88.dp).heightIn(min = dimensionResource(R.dimen.lollipop_action_bar_default_height_material))
-                    .legacyBackground(rememberLollipopDrawable(R.drawable.lollipop_tab_indicator_material, state), state)
+                Box(Modifier.widthIn(min = 88.dp).heightIn(min = dimensionResource(ThemeR.dimen.lollipop_action_bar_default_height_material))
+                    .legacyBackground(rememberLollipopDrawable(ThemeR.drawable.lollipop_tab_indicator_material, state), state)
                     .selectable(selected, interaction, LollipopRipple(Color.White.copy(alpha = .18f)), role = Role.Tab,
                         onClick = { navigation.navigate(destination) })
                     .tabTouchTapObserver(destination, enabled = { true }) { target ->

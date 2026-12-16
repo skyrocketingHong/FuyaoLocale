@@ -1,6 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.kitkat
 
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloAsset
 
 /** Original 4.4 resources resolved directly from semantic widget names. */

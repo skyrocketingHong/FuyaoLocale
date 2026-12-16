@@ -1,6 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.holo
 
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import java.lang.reflect.Modifier
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

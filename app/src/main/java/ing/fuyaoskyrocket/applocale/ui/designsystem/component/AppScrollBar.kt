@@ -27,7 +27,7 @@ fun AppVerticalScrollBar(
         )
 
         AppControlFamily.Eclair -> ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.LegacyVerticalScrollBar(
-            ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.rememberClassicDrawable(ing.fuyaoskyrocket.applocale.R.drawable.eclair_scrollbar_handle_vertical),
+            ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.rememberClassicDrawable(ing.fuyaoskyrocket.ui.R.drawable.eclair_scrollbar_handle_vertical),
             fadeDelayMillis = 300, fadeDurationMillis = 250, listState = listState, modifier = modifier,
         )
         AppControlFamily.Holo ->

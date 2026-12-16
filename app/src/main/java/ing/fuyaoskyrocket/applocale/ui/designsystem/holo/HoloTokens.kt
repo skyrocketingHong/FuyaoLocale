@@ -6,11 +6,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 
 /**
  * Fixed-era Holo ICS tokens resolved from the AOSP android-4.0.4_r2.1
- * resources imported under docs/holo-ics/asset-manifest.json. Every number
+ * resources imported under FuyaoUI docs/assets/manifest.json. Every number
  * here traces to a styles.xml/dimens.xml/colors.xml entry of that commit —
  * see the per-field notes. Nothing may be re-tuned "for taste": changes
  * require re-checking the reference XMLs.

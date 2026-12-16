@@ -96,4 +96,4 @@ PackageManager / Android Locale 服务
 
 - **UI 层不做特权调用**：Binder 通信全部放在数据层。应用基础列表先展示，再用单次批量 Binder 调用补齐语言标签；横竖屏切换或切界面语言时复用进程缓存和特权连接，不重复扫包也不重弹授权。
 - **可控的列表刷新**：搜索、筛选和排序在带稳定 key 的 `LazyColumn` 组合前完成。语言排序使用与 Fuyao Locale 当前界面语言对应的 `Collator`；应用图标使用有界内存缓存，修改语言后只刷新受影响的行。
-- **主题隔离**：通用界面、主题和设置由 FuyaoUI 提供。`ui/designsystem/` 连接应用的外观偏好和专用交互（详见[设计系统契约](android-themes/DESIGN_SYSTEM.md)与[参考移植来源](reference-ports/SOURCE_MAP_ZH.md)）。
+- **主题隔离**：通用界面、主题和设置由 FuyaoUI 提供。`ui/designsystem/` 连接应用的外观偏好和专用交互。年代素材、校验清单和转换工具由 FuyaoUI 维护。应用独有的来源见[参考移植来源](reference-ports/SOURCE_MAP_ZH.md)。

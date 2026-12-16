@@ -38,6 +38,7 @@ val LocalAppUiTheme = staticCompositionLocalOf<AppUiThemeValues> {
 
 /** Read-only access to the neutral palette and text roles of the current theme. */
 object AppUiTheme {
+    val usesTopTabs: Boolean @Composable get() = policy.continuousLists
     val spec: AppThemeSpec @Composable get() = LocalAppUiTheme.current.spec
     val shapes: AppShapeTokens @Composable get() = spec.shapes
     val spacing: AppSpacingTokens @Composable get() = spec.spacing

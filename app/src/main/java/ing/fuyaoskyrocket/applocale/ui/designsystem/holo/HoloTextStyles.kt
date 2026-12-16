@@ -6,12 +6,12 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppTextStyles
 
 /**
  * The ICS Roboto files imported from AOSP data/fonts (Apache-2.0,
- * docs/holo-ics/asset-manifest.json). ICS shipped no medium/light weights in
+ * FuyaoUI docs/assets/manifest.json). ICS shipped no medium/light weights in
  * this app's scope; hierarchy comes from the 22/18/16/14sp TextAppearance
  * ladder and bold, exactly like TextAppearance.Holo.
  */

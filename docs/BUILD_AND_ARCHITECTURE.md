@@ -96,4 +96,4 @@ PackageManager / Android locale services
 
 - **No Binder calls in UI**: Privileged IPC runs outside composables. Installed apps render first, then all locale tags load in a single batched Binder call, and the snapshot stays cached across Activity recreation (rotation or interface language switches).
 - **Predictable list updates**: Search, filtering, and sorting happen before keyed `LazyColumn` composition. Locale ordering uses a `Collator` matched to Fuyao Locale's active interface language. App icons live in a bounded memory cache, and locale edits refresh only the affected rows.
-- **Theme isolation**: FuyaoUI supplies shared views, themes and settings. The adapters in `ui/designsystem/` connect the app’s preferences and specialized interactions (see [Design system contract](android-themes/DESIGN_SYSTEM.md) and [Reference source map](reference-ports/SOURCE_MAP.md)).
+- **Theme isolation**: FuyaoUI supplies shared views, themes and settings. The adapters in `ui/designsystem/` connect the app’s preferences and specialized interactions. FuyaoUI owns vintage resources, digests and conversion tools. See [app-specific sources](reference-ports/SOURCE_MAP.md).

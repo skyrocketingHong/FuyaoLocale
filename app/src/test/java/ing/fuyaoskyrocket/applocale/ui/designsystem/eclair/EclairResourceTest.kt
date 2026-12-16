@@ -1,6 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.eclair
 
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import org.junit.Assert.assertTrue
 import org.junit.Test

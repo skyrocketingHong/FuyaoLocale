@@ -37,7 +37,7 @@ Fuyao Locale and its developer uphold the One-China principle. If references to 
 - **动态语言目录**：运行时直接从 Android 的 `Locale.getAvailableLocales()` 生成，按语言分组并展开文字/地区 BCP 47 变体（如 `zh`、`zh-CN`、`zh-Hans`、`zh-Hans-CN`）。同时显示当前界面语言名称与语言自称，支持常用置顶与可选地区旗帜；系统更新新增 Locale 后无需更新内置词库即可生效。
 - **保存配置与语言守护**：把当前所有非默认语言保存为可复用配置，应用前先看差异，可在草稿里编辑而不立即改动真实应用语言，并通过系统文件选择器导入/导出 JSON。开启**语言守护**后，由 Shizuku 或 Root 守护进程每 30 秒核对一次，不挂常驻通知。详见[配置文件格式与语言守护说明](docs/CONFIGURATION_FORMAT_ZH.md)。
 - **快捷设置磁贴**：点击控制中心磁贴直接跳进当前前台应用的语言设置页。
-- **多年代主题与自适应布局**：通过 FuyaoUI 提供 11 套可直接切换的主题，包括经典 Android（Eclair / Froyo / Gingerbread）、Honeycomb、Holo（Ice Cream Sandwich / KitKat）、Material Design、Material Design 2 Rounded、Material You（Material 3）、Material 3 Expressive 与 miuix；浅色/深色/跟随系统独立切换，支持年代原版字体开关、宽屏列表—详情布局、全面屏 Edge-to-Edge、预测性返回，并提供英文、简体中文、日文、巴西葡萄牙文界面。详见[Material 系列说明](docs/android-themes/MATERIAL_GENERATIONS.md)和[Android 主题验证记录](docs/android-themes/ACCEPTANCE.md)。
+- **多年代主题与自适应布局**：通过 FuyaoUI 提供 11 套可直接切换的主题，包括经典 Android（Eclair / Froyo / Gingerbread）、Honeycomb、Holo（Ice Cream Sandwich / KitKat）、Material Design、Material Design 2 Rounded、Material You（Material 3）、Material 3 Expressive 与 miuix；浅色/深色/跟随系统独立切换，支持年代原版字体开关、宽屏列表—详情布局、全面屏 Edge-to-Edge、预测性返回，并提供英文、简体中文、日文、巴西葡萄牙文界面。
 
 ## 使用条件
 
@@ -77,9 +77,6 @@ APK 命名规则、`1D` 构建编号、四种构建变体、按 `output-metadata
 | [配置文件格式与语言守护说明](docs/CONFIGURATION_FORMAT_ZH.md) | JSON v1/v2 格式、校验规则、草稿编辑与语言守护行为 |
 | [构建、打包与架构说明](docs/BUILD_AND_ARCHITECTURE_ZH.md) | APK 命名、`1D` 构建号、签名变体、安装命令、技术栈与架构 |
 | [参考项目与移植来源](docs/reference-ports/SOURCE_MAP_ZH.md) | 审读过的上游项目、移植代码与运行边界 |
-| [主题家族与组件契约](docs/android-themes/DESIGN_SYSTEM.md) | 主题家族、设计规格、组件契约与边界规则 |
-| [Material 系列说明](docs/android-themes/MATERIAL_GENERATIONS.md) | Material 1 / 2 Rounded / 3 / Expressive 与组件库和资源的对应 |
-| [Android 主题验证记录](docs/android-themes/ACCEPTANCE.md) | 资源出处、各年代覆盖矩阵与手动验收清单 |
 | [更新日志](CHANGELOG_ZH.md) | 相对最初 Language Selector 基线的版本变化 |
 
 ```text

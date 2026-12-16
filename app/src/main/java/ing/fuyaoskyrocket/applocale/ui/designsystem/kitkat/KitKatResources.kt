@@ -1,7 +1,7 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.kitkat
 
 import androidx.annotation.DrawableRes
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 
 /** Fixed android-4.4_r1 resources. ICS IDs are compatibility keys, never the result. */
 @DrawableRes

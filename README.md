@@ -37,7 +37,7 @@ Fuyao Locale 及其开发者坚持一个中国原则。应用中如出现台湾�
 - **Runtime language directory**: Built directly from Android's `Locale.getAvailableLocales()`, grouped by language with script/region BCP 47 variants (such as `zh`, `zh-CN`, `zh-Hans`, `zh-Hans-CN`). Shows names in both the UI language and each language's own name, supports pinning and optional emoji flags, and adapts automatically when future Android updates add locales.
 - **Saved configurations and Language Guard**: Save non-default app languages as reusable presets, review differences before applying, edit entries in a safe draft without touching live apps, and import/export portable JSON files via the Android file picker. Turn on **Language Guard** to have the Shizuku or Root daemon re-check guarded apps every 30 seconds without a persistent notification. See [Configuration Format and Language Guard](docs/CONFIGURATION_FORMAT.md).
 - **Quick Settings tile**: Jump straight into the language screen for whichever app is currently on screen.
-- **Themes and adaptive UI**: FuyaoUI provides 11 selectable themes spanning Classic Android (Eclair / Froyo / Gingerbread), Honeycomb, Holo (Ice Cream Sandwich / KitKat), Material Design, Material Design 2 Rounded, Material You (Material 3), Material 3 Expressive, and miuix—with independent light/dark/system modes, optional era fonts, adaptive list-detail layouts, edge-to-edge bars, predictive back, and English / Simplified Chinese / Japanese / Brazilian Portuguese UI. See [Material Generations](docs/android-themes/MATERIAL_GENERATIONS.md) and [Theme Validation](docs/android-themes/ACCEPTANCE.md).
+- **Themes and adaptive UI**: FuyaoUI provides 11 selectable themes spanning Classic Android (Eclair / Froyo / Gingerbread), Honeycomb, Holo (Ice Cream Sandwich / KitKat), Material Design, Material Design 2 Rounded, Material You (Material 3), Material 3 Expressive, and miuix—with independent light/dark/system modes, optional era fonts, adaptive list-detail layouts, edge-to-edge bars, predictive back, and English / Simplified Chinese / Japanese / Brazilian Portuguese UI.
 
 ## Requirements
 
@@ -77,9 +77,6 @@ For APK naming, `1D` build numbers, all four build variants, the `output-metadat
 | [Configuration Format & Language Guard](docs/CONFIGURATION_FORMAT.md) | JSON v1/v2 schema, validation rules, draft editing, and guard behavior |
 | [Build, Packaging & Architecture](docs/BUILD_AND_ARCHITECTURE.md) | APK naming, `1D` build train, signing variants, install command, tech stack, architecture |
 | [Reference Source Map](docs/reference-ports/SOURCE_MAP.md) | Upstream repositories inspected, ported code, and runtime boundaries |
-| [Theme Design System](docs/android-themes/DESIGN_SYSTEM.md) | Theme families, tokens, component contracts, and boundary rules (Chinese) |
-| [Material Generations](docs/android-themes/MATERIAL_GENERATIONS.md) | How Material 1 / 2 Rounded / 3 / Expressive map to libraries and assets (Chinese) |
-| [Theme Validation](docs/android-themes/ACCEPTANCE.md) | Source provenance, per-era coverage, and manual check checklist (Chinese) |
 | [Changelog](CHANGELOG.md) | Release history since the original Language Selector baseline |
 
 ```text

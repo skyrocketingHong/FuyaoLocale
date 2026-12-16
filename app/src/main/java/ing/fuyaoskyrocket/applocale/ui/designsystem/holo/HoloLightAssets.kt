@@ -1,7 +1,7 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.holo
 
 import androidx.annotation.DrawableRes
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 
 /** Original ICS Light counterparts; shared assets retain their original resource. */
 @DrawableRes

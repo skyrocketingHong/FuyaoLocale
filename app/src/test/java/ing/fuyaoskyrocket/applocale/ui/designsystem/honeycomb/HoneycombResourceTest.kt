@@ -1,6 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.honeycomb
 
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloAsset
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.resolveIcsAsset
 import ing.fuyaoskyrocket.applocale.ui.designsystem.kitkat.resolveKitKatAsset

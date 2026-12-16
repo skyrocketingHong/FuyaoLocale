@@ -8,7 +8,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppNavigationPresentation
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppPickerPresentation

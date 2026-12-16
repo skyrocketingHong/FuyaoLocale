@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R as ThemeR
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppBatchSelectionActions
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.*
 
@@ -21,7 +22,7 @@ internal fun EclairBatchPanel(
     actions: AppBatchSelectionActions, hasSelection: Boolean, isApplying: Boolean,
     onApply: () -> Unit, modifier: Modifier = Modifier, interactive: Boolean = true,
 ) {
-    Column(modifier.fillMaxWidth().legacyBackground(rememberClassicDrawable(R.drawable.eclair_menu_background)).padding(4.dp)) {
+    Column(modifier.fillMaxWidth().legacyBackground(rememberClassicDrawable(ThemeR.drawable.eclair_menu_background)).padding(4.dp)) {
         BasicText(stringResource(R.string.selected_count, actions.count),
             Modifier.padding(horizontal = 6.dp), style = eclairTextStyle(14).copy(color = Color.Black))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

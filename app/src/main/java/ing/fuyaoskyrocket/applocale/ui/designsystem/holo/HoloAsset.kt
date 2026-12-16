@@ -1,7 +1,7 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.holo
 
 import androidx.annotation.DrawableRes
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 
 /** Version-neutral names requested by common Holo layout code. */
 internal enum class HoloAsset {

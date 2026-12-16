@@ -34,6 +34,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAnimatedChromeHeight
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.revealSelectedTab
 import ing.fuyaoskyrocket.applocale.ui.designsystem.rememberAppPaneChrome
 import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R as ThemeR
 import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.*
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelNavigation
@@ -47,7 +48,7 @@ internal fun EclairTitleBar(
     var menuOpen by remember { mutableStateOf(false) }
     BackHandler(menuOpen) { menuOpen = false }
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .legacyBackground(rememberClassicDrawable(R.drawable.eclair_title_bar))
+        .legacyBackground(rememberClassicDrawable(ThemeR.drawable.eclair_title_bar))
         .padding(start = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         navigation()
         BasicText(title, Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 6.dp),
@@ -60,7 +61,7 @@ internal fun EclairTitleBar(
                     val configuration = LocalConfiguration.current
                     Popup(alignment = Alignment.TopEnd, onDismissRequest = { menuOpen = false },
                         properties = PopupProperties(focusable = true)) {
-                        LegacyDialogSurface(rememberClassicDrawable(R.drawable.eclair_menu_background), classicMenuFace,
+                        LegacyDialogSurface(rememberClassicDrawable(ThemeR.drawable.eclair_menu_background), classicMenuFace,
                             Modifier.widthIn(min = 196.dp, max = minOf(360.dp, configuration.screenWidthDp.dp - 24.dp))
                                 .heightIn(max = configuration.screenHeightDp.dp * .7f), face = LegacyFrameFace.ArtworkEdges) {
                             CompositionLocalProvider(LocalEclairMenuContent provides true,
@@ -90,13 +91,13 @@ internal fun EclairTopTabs() {
                 // amber focus artwork for the active tab on today's touch-only devices.
                 val state = interactionState.copy(focused = interactionState.focused || selected)
                 val icon = when (destination) {
-                    AppNavigationDestination.Home -> R.drawable.eclair_ic_menu_view
-                    AppNavigationDestination.SystemLanguages -> R.drawable.eclair_ic_menu_mapmode
-                    AppNavigationDestination.Configurations -> R.drawable.eclair_ic_menu_manage
-                    AppNavigationDestination.Settings -> R.drawable.eclair_ic_menu_preferences
+                    AppNavigationDestination.Home -> ThemeR.drawable.eclair_ic_menu_view
+                    AppNavigationDestination.SystemLanguages -> ThemeR.drawable.eclair_ic_menu_mapmode
+                    AppNavigationDestination.Configurations -> ThemeR.drawable.eclair_ic_menu_manage
+                    AppNavigationDestination.Settings -> ThemeR.drawable.eclair_ic_menu_preferences
                 }
                 Column(Modifier.widthIn(min = 80.dp).heightIn(min = 64.dp)
-                    .legacyBackground(rememberClassicDrawable(R.drawable.eclair_tab_indicator), state)
+                    .legacyBackground(rememberClassicDrawable(ThemeR.drawable.eclair_tab_indicator), state)
                     .selectable(selected, interaction, indication = null, role = Role.Tab,
                         onClick = { navigation.navigate(destination) })
                     .tabTouchTapObserver(destination, enabled = { true }) { target ->
@@ -113,7 +114,7 @@ internal fun EclairTopTabs() {
                 ) {
                     Box(Modifier.size(ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme.icons.tabSize).legacyDrawable(rememberClassicDrawable(icon),
                         boundsMode = LegacyDrawableBounds.Intrinsic, alignment = Alignment.Center))
-                    BasicText(stringResource(label), style = eclairTextStyle(14).copy(color = eclairColor(R.color.eclair_tab_indicator_text, state)), maxLines = 1, softWrap = false)
+                    BasicText(stringResource(label), style = eclairTextStyle(14).copy(color = eclairColor(ThemeR.color.eclair_tab_indicator_text, state)), maxLines = 1, softWrap = false)
                 }
             }
         }

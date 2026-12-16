@@ -3,7 +3,7 @@ package ing.fuyaoskyrocket.applocale.ui.designsystem.holo
 import androidx.compose.runtime.Immutable
 import androidx.annotation.ColorRes
 import androidx.compose.ui.graphics.Color
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppPalette
 
 /**

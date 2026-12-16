@@ -225,7 +225,7 @@ fun Navigation(
 
     // Only historical top tabs consume the host presentation. A modern swipe must
     // not replace the entire NavHost when the finger crosses the halfway point.
-    val topLevelNavigation = if (ing.fuyaoskyrocket.ui.AppUiTheme.policy.continuousLists) {
+    val topLevelNavigation = if (ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme.usesTopTabs) {
         val destinations = topLevelDestinations()
         val displayed = if (currentNavRoute == Destinations.HOME) {
             destinations[topLevelPageIndex(pagerState.currentPage)].first

@@ -2,7 +2,7 @@ package ing.fuyaoskyrocket.applocale.ui.designsystem.eclair
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import ing.fuyaoskyrocket.applocale.R
+import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.ThemeVariant
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.rememberLegacyDrawable
 

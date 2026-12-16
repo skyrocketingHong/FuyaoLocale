@@ -1,7 +1,7 @@
 /*
  * Portions adapted from AOSP android-5.0.0_r1 Ripple.java / RippleBackground.java.
  * Copyright (C) 2014 The Android Open Source Project. Apache License 2.0.
- * Source and notices: docs/android-themes/lollipop/reference/framework/.
+ * Source and notices: FuyaoUI docs/assets/lollipop/framework-sources.json.
  */
 package ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop
 
