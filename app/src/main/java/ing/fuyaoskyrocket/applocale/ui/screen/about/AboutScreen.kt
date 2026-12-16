@@ -32,7 +32,7 @@ internal fun localeAbout(): About {
     return About(
         description = stringResource(R.string.about_summary),
         author = "扶摇skyrocketing",
-        version = stringResource(R.string.version, BuildConfig.MARKETING_VERSION, BuildConfig.BUILD_NUMBER),
+        version = BuildConfig.MARKETING_VERSION,
         projectUrl = PROJECT_REPOSITORY_URL,
         features = listOf(
             feature("filters", R.string.about_feature_filters, R.string.about_feature_filters_summary),

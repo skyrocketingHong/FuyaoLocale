@@ -13,6 +13,7 @@ class FuyaoLocaleApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG && getProcessName() == "$packageName:fuyao_error") return
         AppThemePreferences.initialize(this)
         ing.fuyaoskyrocket.applocale.data.preferences.AppUserPreferences.initialize(this)
         localeGuardController.initialize()
