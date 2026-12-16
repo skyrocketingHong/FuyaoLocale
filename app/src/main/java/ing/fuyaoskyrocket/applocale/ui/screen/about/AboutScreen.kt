@@ -6,7 +6,7 @@ import ing.fuyaoskyrocket.applocale.BuildConfig
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.ui.app.About
 import ing.fuyaoskyrocket.ui.app.AppRow
-import ing.fuyaoskyrocket.ui.app.AppSection
+import ing.fuyaoskyrocket.ui.app.Credit
 
 private const val PROJECT_REPOSITORY_URL =
     "https://github.com/skyrocketingHong/FuyaoLocale"
@@ -27,33 +27,33 @@ internal fun localeAbout(): About {
 
     @Composable
     fun reference(url: String, name: Int, summary: Int) =
-        AppRow.Link(url, stringResource(name), url, stringResource(summary))
+        Credit(stringResource(name), stringResource(summary), url)
 
     return About(
         description = stringResource(R.string.about_summary),
         author = "扶摇skyrocketing",
         version = stringResource(R.string.version, BuildConfig.MARKETING_VERSION, BuildConfig.BUILD_NUMBER),
         projectUrl = PROJECT_REPOSITORY_URL,
-        sections = listOf(
-            AppSection(stringResource(R.string.about_features), listOf(
-                feature("apps", R.string.about_feature_per_app, R.string.about_feature_per_app_summary),
-                feature("system", R.string.about_feature_system_languages, R.string.about_feature_system_languages_summary),
-                feature("profiles", R.string.about_feature_batch, R.string.about_feature_batch_summary),
-            )),
-            AppSection(stringResource(R.string.about_usage_notes), listOf(
-                AppRow.Info("requirements", stringResource(R.string.about_requirements),
-                    listOf(stringResource(R.string.about_requirement_android), stringResource(R.string.about_requirement_shizuku),
-                        stringResource(R.string.about_usage_note)).joinToString("\n")),
-                feature("region", R.string.about_regional_display_statement, R.string.about_regional_display_statement_body),
-            )),
-            AppSection(stringResource(R.string.about_credits_and_references), listOf(
-                feature("license", R.string.about_this_project, R.string.about_license),
-                feature("credits", R.string.about_reference_projects, R.string.about_credits),
-                reference(LIQUID_GLASS_URL, R.string.credit_liquidglass, R.string.credit_liquidglass_summary),
-                reference(MIUIX_URL, R.string.credit_miuix, R.string.credit_miuix_summary),
-                reference(ORIGINAL_PROJECT_URL, R.string.original_project, R.string.original_project_summary),
-                reference(MULTILOCALE_URL, R.string.credit_multilocale, R.string.credit_multilocale_summary),
-            )),
+        features = listOf(
+            feature("filters", R.string.about_feature_filters, R.string.about_feature_filters_summary),
+            feature("quick", R.string.about_feature_quick_settings, R.string.about_feature_quick_settings_summary),
+        ),
+        usage = listOf(
+            feature("apps", R.string.about_feature_per_app, R.string.about_feature_per_app_summary),
+            feature("system", R.string.about_feature_system_languages, R.string.about_feature_system_languages_summary),
+            feature("profiles", R.string.about_feature_batch, R.string.about_feature_batch_summary),
+            AppRow.Info("requirements", stringResource(R.string.about_requirements),
+                listOf(stringResource(R.string.about_requirement_android), stringResource(R.string.about_requirement_shizuku),
+                    stringResource(R.string.about_usage_note)).joinToString("\n")),
+            feature("region", R.string.about_regional_display_statement, R.string.about_regional_display_statement_body),
+        ),
+        credits = listOf(
+            Credit(stringResource(R.string.about_this_project), stringResource(R.string.about_license)),
+            Credit(stringResource(R.string.about_reference_projects), stringResource(R.string.about_credits)),
+            reference(LIQUID_GLASS_URL, R.string.credit_liquidglass, R.string.credit_liquidglass_summary),
+            reference(MIUIX_URL, R.string.credit_miuix, R.string.credit_miuix_summary),
+            reference(ORIGINAL_PROJECT_URL, R.string.original_project, R.string.original_project_summary),
+            reference(MULTILOCALE_URL, R.string.credit_multilocale, R.string.credit_multilocale_summary),
         ),
     )
 }
