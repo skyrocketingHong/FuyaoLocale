@@ -80,7 +80,7 @@ private fun ConfigurationAppStatusText(
             val target = row.savedLocaleTag?.let { localeLabel(it, systemLocaleTag) }
             AppText(
                 text = stringResource(R.string.configuration_state_not_installed) +
-                    (target?.let { " · $it" } ?: ""),
+                    (target?.let { " ($it)" } ?: ""),
                 style = AppUiTheme.textStyles.label,
                 color = muted,
             )
@@ -96,7 +96,7 @@ private fun ConfigurationAppStatusText(
             text = stringResource(
                 R.string.configuration_current_only_line,
                 localeLabel(row.currentLocaleTag, systemLocaleTag),
-            ) + " · " + stringResource(R.string.difference_current_only),
+            ) + " (" + stringResource(R.string.difference_current_only) + ")",
             style = AppUiTheme.textStyles.label,
             color = muted,
         )

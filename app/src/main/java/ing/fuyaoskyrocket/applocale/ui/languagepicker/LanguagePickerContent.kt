@@ -607,7 +607,7 @@ internal fun LanguageSortFilterBar(
 
     AppFilterControls(
         currentLabel = labels.firstOrNull { it.second == currentOption }?.first?.let {
-            it + " · " + if (currentAscending) ascending else descending
+            "$it (${if (currentAscending) ascending else descending})"
         } ?: none,
         modifier = modifier,
         options = labels.map { (label, option) ->
@@ -763,6 +763,6 @@ private fun LocaleSelectionRow(
 
 @Composable
 private fun LocaleGroup.supportingLabel(): String =
-    "$language · ${stringResource(R.string.locale_variant_count, options.size)}"
+    "$language (${stringResource(R.string.locale_variant_count, options.size)})"
 
-private fun LocaleOption.supportingLabel(): String = "$languageTag · $displayName"
+private fun LocaleOption.supportingLabel(): String = "$displayName ($languageTag)"

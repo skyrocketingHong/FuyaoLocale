@@ -4,7 +4,7 @@
     <string name="choose_app_language">Escolher idioma do app</string>
     <string name="follow_system_language">Seguir o sistema</string>
     <string name="system_default">Padrão do sistema</string>
-    <string name="system_default_with_locale">Padrão do sistema · %1$s</string>
+    <string name="system_default_with_locale">Padrão do sistema (%1$s)</string>
     <string name="user_languages">Idiomas do usuário</string>
     <string name="pinned">Fixados</string>
     <string name="region">Região</string>
@@ -55,12 +55,12 @@
     <string name="about_reference_projects">Projetos de referência</string>
     <string name="about_cited_projects">Projetos citados</string>
     <string name="about_theme">Tema</string>
-    <string name="theme_material_you_summary">Android 12–15 · Material You e Material Design 3, com cores do papel de parede e superfícies tonais.</string>
-    <string name="theme_miuix_summary">Controles e movimentos nativos do miuix. Android 13+ é o requisito deste app, não uma versão histórica do design.</string>
-    <string name="theme_holo_ics_summary">Android 4.0 Ice Cream Sandwich · Linhas Holo e detalhes em azul clássico.</string>
+    <string name="theme_material_you_summary">Android 12–15: Material You e Material Design 3, com cores do papel de parede e superfícies tonais.</string>
+    <string name="theme_miuix_summary">Controles e movimentos nativos do Miuix. Android 13+ é o requisito deste app, não uma versão histórica do design.</string>
+    <string name="theme_holo_ics_summary">Android 4.0 Ice Cream Sandwich: Linhas Holo e detalhes em azul clássico.</string>
     <string name="theme_liquid_glass_navigation_bar">Barra de guias flutuante</string>
     <string name="theme_liquid_glass_navigation_bar_summary">Exibe a barra de guias acima da página com efeito de vidro.</string>
-    <string name="about_credits">O Fuyao Locale partiu do Language Selector de VegaBobo e reescreveu sua implementação principal. Os recursos de idiomas do sistema se inspiram no MultiLocale de Nightdavisao. A barra de abas de vidro flutuante se baseia no AndroidLiquidGlass e no miuix, que também fornece componentes de interface. Agradecemos aos autores e colaboradores desses projetos.</string>
+    <string name="about_credits">O Fuyao Locale partiu do Language Selector de VegaBobo e reescreveu sua implementação principal. Os recursos de idiomas do sistema se inspiram no MultiLocale de Nightdavisao. A barra de abas de vidro flutuante se baseia no AndroidLiquidGlass e no Miuix, que também fornece componentes de interface. Agradecemos aos autores e colaboradores desses projetos.</string>
     <string name="about_license">AGPL-3.0-only. Códigos e recursos de terceiros mantêm suas licenças e atribuições; consulte o NOTICE do repositório.</string>
     <string name="loading">Carregando…</string>
     <string name="unavailable">Indisponível</string>
@@ -232,11 +232,11 @@
     <string name="theme_modern">Temas modernos</string>
     <string name="theme_retro">Temas retrô</string>
     <string name="visual_effect_theme_unavailable">Este efeito não é usado pelo tema atual</string>
-    <string name="theme_holo_kitkat_summary">Android 4.4 KitKat · Holo com indicadores brancos e tons neutros.</string>
+    <string name="theme_holo_kitkat_summary">Android 4.4 KitKat: Holo com indicadores brancos e tons neutros.</string>
     <string name="legacy_menu">Menu</string>
-    <string name="theme_eclair_summary">Android 2.0 Eclair · Controles com textura do Android clássico.</string>
-    <string name="theme_holo_honeycomb_summary">Android 3.0–3.2 Honeycomb · Camadas Holo em azul profundo e design para tablets.</string>
-    <string name="theme_lollipop_summary">Base Android 5.0 Lollipop · Material Design da época do Android 5.0–8.1, com camadas de papel e ondulações.</string>
+    <string name="theme_eclair_summary">Android 2.0 Eclair: Controles com textura do Android clássico.</string>
+    <string name="theme_holo_honeycomb_summary">Android 3.0–3.2 Honeycomb: Camadas Holo em azul profundo e design para tablets.</string>
+    <string name="theme_lollipop_summary">Base Android 5.0 Lollipop: Material Design da época do Android 5.0–8.1, com camadas de papel e ondulações.</string>
 
     <!-- Display and navigation preferences. -->
     <string name="settings_appearance">Aparência</string>
@@ -259,8 +259,8 @@
     <string name="settings_double_tap_summary">Toque duas vezes na aba atual para voltar ao início da página.</string>
     <string name="settings_remember_page">Lembrar última página</string>
     <string name="settings_remember_page_summary">Abre a última página principal visitada na próxima vez que você iniciar o app.</string>
-    <string name="theme_material3_expressive_summary">Android 16 ou posterior · Material Design 3 Expressive, com movimentos elásticos e controles que mudam de forma.</string>
-    <string name="theme_froyo_summary">Android 2.2 Froyo · Controles clássicos, abas âmbar e estados atualizados de menus e progresso.</string>
+    <string name="theme_material3_expressive_summary">Android 16 ou posterior: Material Design 3 Expressive, com movimentos elásticos e controles que mudam de forma.</string>
+    <string name="theme_froyo_summary">Android 2.2 Froyo: Controles clássicos, abas âmbar e estados atualizados de menus e progresso.</string>
 
     <!-- Design-language families and variants. -->
     <string name="theme_family_preference">Estilo do tema</string>
@@ -271,10 +271,10 @@
     <string name="theme_family_classic">Android clássico (Android 2.0–2.3)</string>
     <string name="theme_family_classic_summary">Android 2.0 Eclair, Android 2.2 Froyo e Android 2.3 Gingerbread, com controles do Android clássico.</string>
     <string name="theme_family_holo_summary">Android 4.0 Ice Cream Sandwich e Android 4.4 KitKat, com Holo azul ou neutro.</string>
-    <string name="theme_gingerbread_summary">Android 2.3 Gingerbread · Camadas escuras, controles verdes e textura clássica.</string>
-    <string name="theme_material_rounded_summary">Android 9–11 · Material Design 2 com superfícies neutras e controles arredondados.</string>
-    <string name="theme_variant_ics">Android 4.0 Ice Cream Sandwich · Azul clássico</string>
-    <string name="theme_variant_kitkat">Android 4.4 KitKat · Neutro</string>
+    <string name="theme_gingerbread_summary">Android 2.3 Gingerbread: Camadas escuras, controles verdes e textura clássica.</string>
+    <string name="theme_material_rounded_summary">Android 9–11: Material Design 2 com superfícies neutras e controles arredondados.</string>
+    <string name="theme_variant_ics">Android 4.0 Ice Cream Sandwich (Azul clássico)</string>
+    <string name="theme_variant_kitkat">Android 4.4 KitKat (Neutro)</string>
     <string name="settings_motion">Movimento</string>
     <string name="settings_animations">Animações da interface</string>
     <string name="settings_animations_summary">Anima transições e respostas às ações. Respeita a configuração do sistema.</string>

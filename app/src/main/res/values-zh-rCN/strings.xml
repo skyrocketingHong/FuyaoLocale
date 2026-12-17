@@ -4,7 +4,7 @@
     <string name="choose_app_language">选择应用语言</string>
     <string name="follow_system_language">跟随系统</string>
     <string name="system_default">系统默认</string>
-    <string name="system_default_with_locale">系统默认 · %1$s</string>
+    <string name="system_default_with_locale">系统默认（%1$s）</string>
     <string name="user_languages">用户语言</string>
     <string name="pinned">已置顶</string>
     <string name="region">地区</string>
@@ -52,12 +52,12 @@
     <string name="about_reference_projects">参考项目</string>
     <string name="about_cited_projects">引用项目</string>
     <string name="about_theme">主题</string>
-    <string name="theme_material_you_summary">Android 12–15 · Material You 与 Material Design 3，采用壁纸配色和色调表面。</string>
-    <string name="theme_miuix_summary">miuix 原生控件与动效。Android 13 及以上是本应用的运行要求，不代表单一历史设计版本。</string>
-    <string name="theme_holo_ics_summary">Android 4.0 Ice Cream Sandwich · Holo 线条与经典蓝色强调。</string>
+    <string name="theme_material_you_summary">Android 12–15：Material You 与 Material Design 3，采用壁纸配色和色调表面。</string>
+    <string name="theme_miuix_summary">Miuix 原生控件与动效。Android 13 及以上是本应用的运行要求，不代表单一历史设计版本。</string>
+    <string name="theme_holo_ics_summary">Android 4.0 Ice Cream Sandwich：Holo 线条与经典蓝色强调。</string>
     <string name="theme_liquid_glass_navigation_bar">悬浮底栏</string>
     <string name="theme_liquid_glass_navigation_bar_summary">悬浮于页面上方，呈现玻璃效果。</string>
-    <string name="about_credits">Fuyao Locale 从 VegaBobo 的 Language Selector 出发，重写了主要实现；系统语言功能参考 Nightdavisao 的 MultiLocale。液态玻璃标签栏基于 AndroidLiquidGlass 与 miuix 的实现，miuix 同时提供界面组件。感谢这些项目的作者与贡献者。</string>
+    <string name="about_credits">Fuyao Locale 从 VegaBobo 的 Language Selector 出发，重写了主要实现；系统语言功能参考 Nightdavisao 的 MultiLocale。液态玻璃标签栏基于 AndroidLiquidGlass 与 Miuix 的实现，Miuix 同时提供界面组件。感谢这些项目的作者与贡献者。</string>
     <string name="about_license">本项目采用 AGPL-3.0-only；上游代码与资源保留各自许可和署名，详见仓库 NOTICE。</string>
     <string name="loading">加载中…</string>
     <string name="unavailable">不可用</string>
@@ -232,10 +232,10 @@
     <string name="theme_modern">现代主题</string>
     <string name="theme_retro">复古主题</string>
     <string name="visual_effect_theme_unavailable">当前主题不使用此效果</string>
-    <string name="theme_holo_kitkat_summary">Android 4.4 KitKat · Holo 界面，白色指示与灰阶强调。</string>
+    <string name="theme_holo_kitkat_summary">Android 4.4 KitKat：Holo 界面，白色指示与灰阶强调。</string>
     <string name="legacy_menu">菜单</string>
-    <string name="theme_eclair_summary">Android 2.0 Eclair · 带有材质感的早期 Android 控件。</string>
-    <string name="theme_holo_honeycomb_summary">Android 3.0–3.2 Honeycomb · 深蓝色 Holo 层次与平板设计。</string>
+    <string name="theme_eclair_summary">Android 2.0 Eclair：带有材质感的早期 Android 控件。</string>
+    <string name="theme_holo_honeycomb_summary">Android 3.0–3.2 Honeycomb：深蓝色 Holo 层次与平板设计。</string>
     <string name="theme_lollipop_summary">以 Android 5.0 Lollipop 为基准，呈现 Android 5.0–8.1 时期的 Material Design、纸面层次与涟漪。</string>
 
     <!-- Display and navigation preferences. -->
@@ -259,8 +259,8 @@
     <string name="settings_double_tap_summary">双击当前导航标签，回到该页顶部。</string>
     <string name="settings_remember_page">记住上次页面</string>
     <string name="settings_remember_page_summary">下次启动时，打开上次浏览的主页面。</string>
-    <string name="theme_material3_expressive_summary">Android 16 及以后 · Material Design 3 Expressive，采用弹性动效与形变控件。</string>
-    <string name="theme_froyo_summary">Android 2.2 Froyo · 经典控件、橙黄标签，以及更新的下拉和进度状态。</string>
+    <string name="theme_material3_expressive_summary">Android 16 及以后：Material Design 3 Expressive，采用弹性动效与形变控件。</string>
+    <string name="theme_froyo_summary">Android 2.2 Froyo：经典控件、橙黄标签，以及更新的下拉和进度状态。</string>
 
     <!-- Design-language families and variants. -->
     <string name="theme_family_preference">主题风格</string>
@@ -271,10 +271,10 @@
     <string name="theme_family_classic">经典 Android（Android 2.0–2.3）</string>
     <string name="theme_family_classic_summary">Android 2.0 Eclair、Android 2.2 Froyo、Android 2.3 Gingerbread，保留早期 Android 控件。</string>
     <string name="theme_family_holo_summary">Android 4.0 Ice Cream Sandwich 与 Android 4.4 KitKat，可选蓝色或灰白 Holo 风格。</string>
-    <string name="theme_gingerbread_summary">Android 2.3 Gingerbread · 黑灰层次、绿色控件与经典质感。</string>
-    <string name="theme_material_rounded_summary">Android 9–11 · Material Design 2，中性表面与圆润控件。</string>
-    <string name="theme_variant_ics">Android 4.0 Ice Cream Sandwich · 经典蓝色</string>
-    <string name="theme_variant_kitkat">Android 4.4 KitKat · 灰白</string>
+    <string name="theme_gingerbread_summary">Android 2.3 Gingerbread：黑灰层次、绿色控件与经典质感。</string>
+    <string name="theme_material_rounded_summary">Android 9–11：Material Design 2，中性表面与圆润控件。</string>
+    <string name="theme_variant_ics">Android 4.0 Ice Cream Sandwich（经典蓝色）</string>
+    <string name="theme_variant_kitkat">Android 4.4 KitKat（灰白）</string>
     <string name="settings_motion">动态效果</string>
     <string name="settings_animations">界面动画</string>
     <string name="settings_animations_summary">为切换和操作反馈添加动画，遵循系统动画设置。</string>

@@ -4,7 +4,7 @@
     <string name="choose_app_language">アプリの表示言語を選択</string>
     <string name="follow_system_language">システム設定に従う</string>
     <string name="system_default">システムのデフォルト</string>
-    <string name="system_default_with_locale">システムのデフォルト · %1$s</string>
+    <string name="system_default_with_locale">システムのデフォルト（%1$s）</string>
     <string name="user_languages">ユーザーの言語</string>
     <string name="pinned">ピン留め</string>
     <string name="region">地域</string>
@@ -55,12 +55,12 @@
     <string name="about_reference_projects">参考プロジェクト</string>
     <string name="about_cited_projects">引用プロジェクト</string>
     <string name="about_theme">テーマ</string>
-    <string name="theme_material_you_summary">Android 12–15 · Material You と Material Design 3。壁紙の色とトーンを生かした表面。</string>
-    <string name="theme_miuix_summary">miuix 本来の部品と動き。Android 13 以降は本アプリの動作要件であり、特定時代のデザインを指すものではありません。</string>
-    <string name="theme_holo_ics_summary">Android 4.0 Ice Cream Sandwich · Holo の線とクラシックブルー。</string>
+    <string name="theme_material_you_summary">Android 12–15：Material You と Material Design 3。壁紙の色とトーンを生かした表面。</string>
+    <string name="theme_miuix_summary">Miuix 本来の部品と動き。Android 13 以降は本アプリの動作要件であり、特定時代のデザインを指すものではありません。</string>
+    <string name="theme_holo_ics_summary">Android 4.0 Ice Cream Sandwich：Holo の線とクラシックブルー。</string>
     <string name="theme_liquid_glass_navigation_bar">フローティングタブバー</string>
     <string name="theme_liquid_glass_navigation_bar_summary">ガラス効果のタブバーをページの上に浮かべます。</string>
-    <string name="about_credits">Fuyao Locale は VegaBobo の Language Selector を出発点に、主要な実装を書き直しました。システム言語機能は Nightdavisao の MultiLocale を参考にしています。フローティングガラスタブバーは AndroidLiquidGlass と miuix の実装に基づき、miuix は UI コンポーネントも提供しています。作者と貢献者の皆さまに感謝します。</string>
+    <string name="about_credits">Fuyao Locale は VegaBobo の Language Selector を出発点に、主要な実装を書き直しました。システム言語機能は Nightdavisao の MultiLocale を参考にしています。フローティングガラスタブバーは AndroidLiquidGlass と Miuix の実装に基づき、Miuix は UI コンポーネントも提供しています。作者と貢献者の皆さまに感謝します。</string>
     <string name="about_license">AGPL-3.0-only。上流コードと資源のライセンス・帰属は保持されています。詳細はリポジトリの NOTICE を参照してください。</string>
     <string name="loading">読み込み中…</string>
     <string name="unavailable">利用できません</string>
@@ -232,10 +232,10 @@
     <string name="theme_modern">モダンなテーマ</string>
     <string name="theme_retro">レトロなテーマ</string>
     <string name="visual_effect_theme_unavailable">現在のテーマではこの効果を使用しません</string>
-    <string name="theme_holo_kitkat_summary">Android 4.4 KitKat · 白いインジケーターとグレーの Holo。</string>
+    <string name="theme_holo_kitkat_summary">Android 4.4 KitKat：白いインジケーターとグレーの Holo。</string>
     <string name="legacy_menu">メニュー</string>
-    <string name="theme_eclair_summary">Android 2.0 Eclair · 質感のある初期 Android のコントロール。</string>
-    <string name="theme_holo_honeycomb_summary">Android 3.0–3.2 Honeycomb · 深い青の Holo とタブレット向けデザイン。</string>
+    <string name="theme_eclair_summary">Android 2.0 Eclair：質感のある初期 Android のコントロール。</string>
+    <string name="theme_holo_honeycomb_summary">Android 3.0–3.2 Honeycomb：深い青の Holo とタブレット向けデザイン。</string>
     <string name="theme_lollipop_summary">Android 5.0 Lollipop を基準に、Android 5.0–8.1 時代の Material Design、紙の重なりと波紋を再現。</string>
 
     <!-- Display and navigation preferences. -->
@@ -259,8 +259,8 @@
     <string name="settings_double_tap_summary">現在のナビゲーションタブをダブルタップすると、その画面の先頭に戻ります。</string>
     <string name="settings_remember_page">前回の画面を記憶</string>
     <string name="settings_remember_page_summary">次の起動時に、最後に開いていたメイン画面を表示します。</string>
-    <string name="theme_material3_expressive_summary">Android 16 以降 · Material Design 3 Expressive。弾む動きと形が変わるコントロール。</string>
-    <string name="theme_froyo_summary">Android 2.2 Froyo · クラシックな部品、琥珀色のタブ、更新された選択・進捗表示。</string>
+    <string name="theme_material3_expressive_summary">Android 16 以降：Material Design 3 Expressive。弾む動きと形が変わるコントロール。</string>
+    <string name="theme_froyo_summary">Android 2.2 Froyo：クラシックな部品、琥珀色のタブ、更新された選択・進捗表示。</string>
 
     <!-- Design-language families and variants. -->
     <string name="theme_family_preference">テーマスタイル</string>
@@ -271,10 +271,10 @@
     <string name="theme_family_classic">クラシック Android（Android 2.0–2.3）</string>
     <string name="theme_family_classic_summary">Android 2.0 Eclair、Android 2.2 Froyo、Android 2.3 Gingerbread の初期 Android デザイン。</string>
     <string name="theme_family_holo_summary">Android 4.0 Ice Cream Sandwich と Android 4.4 KitKat。青またはグレーの Holo。</string>
-    <string name="theme_gingerbread_summary">Android 2.3 Gingerbread · 黒とグレーの階層、緑のコントロールと質感。</string>
-    <string name="theme_material_rounded_summary">Android 9–11 · Material Design 2。中立色の表面と丸みのある部品。</string>
-    <string name="theme_variant_ics">Android 4.0 Ice Cream Sandwich · クラシックブルー</string>
-    <string name="theme_variant_kitkat">Android 4.4 KitKat · ニュートラル</string>
+    <string name="theme_gingerbread_summary">Android 2.3 Gingerbread：黒とグレーの階層、緑のコントロールと質感。</string>
+    <string name="theme_material_rounded_summary">Android 9–11：Material Design 2。中立色の表面と丸みのある部品。</string>
+    <string name="theme_variant_ics">Android 4.0 Ice Cream Sandwich（クラシックブルー）</string>
+    <string name="theme_variant_kitkat">Android 4.4 KitKat（ニュートラル）</string>
     <string name="settings_motion">動きの効果</string>
     <string name="settings_animations">画面アニメーション</string>
     <string name="settings_animations_summary">画面の切り替えや操作をアニメーション表示します。システムの設定に従います。</string>

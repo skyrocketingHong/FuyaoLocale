@@ -37,7 +37,7 @@ fun AppLocaleStatusBadge(
 ) {
     val isModified = !localeTag.isNullOrBlank()
     val text = if (isModified) {
-        "${stringResource(R.string.modified)} · $localeTag"
+        "${stringResource(R.string.modified)} ($localeTag)"
     } else if (systemLocaleTag.isBlank()) {
         stringResource(R.string.system_default)
     } else {

@@ -45,7 +45,7 @@ fun AppFilterBar(
     val modifiedLabelWidthSample = stringResource(R.string.modified_count, maxOf(appCount, modifiedCount))
     val systemLabel = stringResource(R.string.show_system_apps)
     val sortLabels = AppListSortOption.entries.associateWith { stringResource(it.labelRes()) }
-    val current = sortOption?.let { sortLabels.getValue(it) + " · " + if (sortAscending) ascending else descending } ?: none
+    val current = sortOption?.let { "${sortLabels.getValue(it)} (${if (sortAscending) ascending else descending})" } ?: none
     AppFilterControls(
         currentLabel = current,
         modifier = modifier,

@@ -561,7 +561,7 @@ private fun SystemLocaleRowContent(
     locale: LocaleOption,
     trailing: @Composable () -> Unit,
 ) {
-    AppReorderRow(locale.localizedDisplayName, "${locale.languageTag} · ${locale.displayName}",
+    AppReorderRow(locale.localizedDisplayName, "${locale.displayName} (${locale.languageTag})",
         leading = { LocaleBadge(locale.languageTag, preferRegion = true) }, trailing = trailing)
 }
 
