@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity(), Shizuku.OnRequestPermissionResultListe
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val appearance = getSharedPreferences("app_theme", MODE_PRIVATE)
-        FuyaoSplashScreen(if (savedInstanceState == null) ing.fuyaoskyrocket.ui.LaunchDuration.read(appearance) else 0)
+        FuyaoSplashScreen(appearance, savedInstanceState)
         super.onCreate(savedInstanceState)
         pendingTargetPackage = if (savedInstanceState != null) {
             savedInstanceState.getString(PENDING_TARGET_PACKAGE)
