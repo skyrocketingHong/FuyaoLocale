@@ -2,7 +2,6 @@ package ing.fuyaoskyrocket.applocale.ui.screen.about
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import ing.fuyaoskyrocket.applocale.BuildConfig
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.ui.app.About
 import ing.fuyaoskyrocket.ui.app.AppRow
@@ -32,7 +31,6 @@ internal fun localeAbout(): About {
     return About(
         description = stringResource(R.string.about_summary),
         author = "扶摇skyrocketing",
-        version = BuildConfig.MARKETING_VERSION,
         projectUrl = PROJECT_REPOSITORY_URL,
         features = listOf(
             feature("filters", R.string.about_feature_filters, R.string.about_feature_filters_summary),

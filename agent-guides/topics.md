@@ -84,7 +84,7 @@ FuyaoLocale 的处理方式：
 
 - `app/build.gradle.kts` 内不要声明顶层 `fun`：脚本顶层函数会把脚本内声明的任务类（如 ReserveBuildNumber）编译成非静态内部类，`tasks.register` 抛 `Could not create task ... non-static inner class`；需要复用的表达式在各使用点内联。
 - `:app` 的自定义构建类型（debugUnsigned/releaseUnsigned）必须带 `matchingFallbacks`（debug/release）：`hidden_api` 等纯库模块只发布内置构建类型，否则多变体同调时依赖解析失败（No matching variant）。
-- `versionCode` 由营销基数与至少三位的序号拼接。累计计数上限为 `1_000_000`，调整公式时一并核对任务内的上限检查和 Android 整数范围。
+- APK 的 `versionName` 保存 Build Number。使用 FuyaoUI 核验版本码数字后缀与渠道、构建号相符，按同一 applicationId 检查升级顺序和平台上限。
 - 本项目不要用 `const val Alias = R.drawable.xxx` 或 `R.color.xxx` 建立资源别名：已确认 Holo 的编译产物会把编译期 R 桩的 0 内联，运行时报 `Resources$NotFoundException: Resource ID #0x0`。使用带 `@get:DrawableRes`/`@get:ColorRes` 的 `val ...: Int get() = R...` 保留链接后的字段读取；普通动画时长常量不受此限制。`HoloResourceIdsTest` 覆盖图像、命名图标和颜色别名，既检查字段也检查getter，防止退回const后漏测。
 
 ## APK 命名、构建与历史版本
@@ -92,7 +92,7 @@ FuyaoLocale 的处理方式：
 ### 22. APK文件命名（2026-09-08）
 
 - 四种构建类型统一为 `<应用名>-<实际包名>-<营销版本>(<BuildNumber>)-<ABI>-<variant>.apk`，版本段如 `27.2(1C82)`，字段分隔使用连字符。版本合并展示，不再在文件名重复列bn/vn/vc；APK内部versionName/versionCode规则不变。应用名前缀取rootProject.name（FuyaoLocale），包名保留变体自身后缀。
-- 通过AGP公开 `VariantOutput.outputFileName` 和惰性Provider设置；metadata与打包任务共享文件名，不用doLast/mv事后改名。包名来自variant.applicationId，营销版本来自appMarketingVersion，BuildNumber使用既有同次构建序号；help/配置不能分配新编号。
+- 通过 AGP 的 VariantOutput.outputFileName 和惰性 Provider 同步文件名与元数据。包名取 variant.applicationId，产品版本与构建号由共享插件派生。help 和同步不分配序号。
 - 使用android.splits.abi生成arm64-v8a、armeabi-v7a、x86、x86_64四个独立APK并保留universal；每种构建类型5包，四种类型共20包。output.filters保留Android正式ABI标识；文件名也保留x86_64正式拼写；字段分隔符使用连字符，ABI名称中的下划线不替换。其他split过滤条件追加标识以避免文件名冲突。
 - 取产物或安装时读取当前output-metadata.json；需要通用包时按空filters选择universal，不能默认取elements[0]。不用固定app-release.apk或可能匹配多个旧包的glob；含括号的路径在shell中加引号。四变体及其ABI包在同次构建中共用编号，不单独分配ABI版本码。
 

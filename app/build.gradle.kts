@@ -1,5 +1,4 @@
 import java.util.Properties
-import com.android.build.api.variant.BuildConfigField
 
 plugins {
     alias(libs.plugins.agp.application)
@@ -10,18 +9,8 @@ plugins {
 }
 
 val appVersion = "27.3.0"
-val appMarketingVersion = appVersion.removeSuffix(".0")
-val appBuildTrain = "1D"
-// The last committed release closed at cumulative build 137 (27.2 / 1C101).
-// Keep the lifetime counter intact; 1D counts every later build reservation.
-val appBuildSequenceOffset = 137
-val androidVersionBase = appMarketingVersion.replace(".", "").toInt()
-
 fuyaoApk {
-    marketingVersion.set(appMarketingVersion)
-    train.set(appBuildTrain)
-    codeBase.set(androidVersionBase)
-    sequenceOffset.set(appBuildSequenceOffset)
+    productVersion.set(appVersion)
 }
 
 private val signingProperties = Properties()
@@ -41,10 +30,6 @@ android {
         applicationId = "ing.fuyaoskyrocket.applocale"
         minSdk = 33
         targetSdk = 37
-        // Static IDE defaults; actual artifacts use the shared build-number task.
-        versionCode = "$androidVersionBase${"%03d".format(1)}".toInt()
-        versionName = "${appBuildTrain}1"
-        buildConfigField("String", "MARKETING_VERSION", "\"$appMarketingVersion\"")
         manifestPlaceholders["appLabel"] = "Fuyao Locale"
     }
 
@@ -62,20 +47,7 @@ android {
     }
 
     buildTypes {
-        getByName("debug") {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-            signingConfig = signingConfigs.getByName("debug")
-            manifestPlaceholders["appLabel"] = "Fuyao Locale Debug"
-            if (providers.gradleProperty("fuyaoOptimizedPreview").orNull == "true") {
-                isDebuggable = false
-                isMinifyEnabled = true
-                isShrinkResources = true
-                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            }
-        }
-
-        getByName("release") {
+        release {
             // Preserve the publication id and name.
             signingConfig = releaseSigningConfig
             isMinifyEnabled = true
@@ -85,24 +57,25 @@ android {
                 "proguard-rules.pro"
             )
         }
-
-        create("debugUnsigned") {
-            isDebuggable = true
-            signingConfig = null
-            applicationIdSuffix = ".debug.unsigned"
-            versionNameSuffix = "-debug-unsigned"
-            manifestPlaceholders["appLabel"] = "Fuyao Locale Debug Unsigned"
-            // :hidden_api only publishes the built-in build types.
-            matchingFallbacks += listOf("debug")
+        debug {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".beta"
+            manifestPlaceholders["appLabel"] = "Fuyao Locale Beta"
         }
-
+        create("debugUnsigned") {
+            initWith(getByName("debug"))
+            signingConfig = null
+            applicationIdSuffix = ".beta.unsigned"
+            manifestPlaceholders["appLabel"] = "Fuyao Locale Beta Unsigned"
+            matchingFallbacks += "release"
+        }
         create("releaseUnsigned") {
             initWith(getByName("release"))
             signingConfig = null
             applicationIdSuffix = ".unsigned"
-            versionNameSuffix = "-unsigned"
             manifestPlaceholders["appLabel"] = "Fuyao Locale Release Unsigned"
-            matchingFallbacks += listOf("release")
+            matchingFallbacks += "release"
         }
     }
     compileOptions {
@@ -121,22 +94,12 @@ android {
     }
 }
 
-androidComponents.onVariants { variant ->
-    val build = variant.outputs.first().versionName.map { it.substringBefore('-') }
-    checkNotNull(variant.buildConfigFields).put("BUILD_NUMBER", build.map {
-        BuildConfigField("String", "\"$it\"", "Build train and invocation sequence")
-    })
-}
-
 dependencies {
-    debugImplementation("ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
-    add("debugUnsignedImplementation", "ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
     implementation("ing.fuyaoskyrocket.ui:liquidglass:27.0.0")
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.json)
 
-    debugImplementation(libs.ui.tooling)
 
     implementation(libs.libsu.core)
     implementation(libs.libsu.service)

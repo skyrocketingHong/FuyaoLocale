@@ -68,6 +68,8 @@ Place FuyaoUI 27.0.0 next to this checkout. Publish its local Maven artifacts be
 
 APKs are written to `app/build/outputs/apk/release/` (one `universal` APK plus four ABI splits). To sign Release builds with your own key, copy `signing.properties.example` to the gitignored `signing.properties` and fill in your keystore values; without it, local Release builds fall back to the debug keystore for testing only.
 
+Run `./gradlew :app:assembleRelease :app:assembleDebug` for a paired Release and Beta build. Beta adds `.beta` to the application ID so both apps can coexist. They share Release optimizations. FuyaoUI About shows the product version and installed build number.
+
 For APK naming, `1D` build numbers, all four build variants, the `output-metadata.json` install command, tech stack, and architecture details, see [Build, Packaging, and Architecture](docs/BUILD_AND_ARCHITECTURE.md).
 
 ## Documentation and Project Structure

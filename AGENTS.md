@@ -14,9 +14,12 @@
 - 第 1 节的版本与构建规则、第 22 节的打包细则及第 30 至 34 节的最新约定优先于历史实现记录。
 
 ## 版本号与升级规则
-Verify baseline, batch & repo exceptions. Explicit target wins. Unpadded decimal Y.M.P. New Y=(target year+1)%100. Existing Y changes only by explicit annual/target request. Annual +1 resets M,P. Judge maturity, cumulative unreleased behavior, architecture/data compatibility, impact, risk & checks, never counts/labels.
-M: present reviewable changes, old/new, basis & impact. Ask unless preapproved. Only with approval M+1,P=0. Pending: continue authorized work without bump or patch substitution. Small deliverable fix: auto P+1. Highest bump once/batch, higher fields unchanged, 9→10. No bumps for builds, retries, commits or non-product changes.
-Sync manifests/locks via canonical tools. Flag conflicting automation, never bypass approval. Keep build counters/trains, versionCode, protocol/API, content and dependency versions independent. Align new release titles/commits/logs and tags. Display may omit only zero P. Preserve history. Report before/after or unchanged, authority/rationale & verification.
+- 核对最近正式发布、当前批次、指定目标、冻结与项目特例。声明公开 API，按 [SemVer 2.0.0](https://semver.org/) 校验 `Y.M.P[-预发布][+元数据]`，首段改用年度，首个稳定版确立公开 API。沿用传统 SemVer 的项目以 0.y.z 为初期开发，1.0.0 确立公开 API。新建或获准换年按目标发布日期取 Y，1–5 月取当年末两位，6–12 月取次年末两位。既有 Y 仅明确换年或指定目标才改，换年清零 M、P。破坏兼容须说明影响与迁移方案，确认新年度或保持兼容，不得降作 M/P。
+- 三段非负十进制，不补零、不进位。后缀由非空标识以点分隔，仅含 ASCII 字母、数字、连字符，纯数字预发布段禁前导零。三段逐项按数值比较，同版本预发布低于正式，预发布逐段比较，数字按值且低于非数字，其余按 ASCII，同前缀段多者高，忽略元数据。仅无后缀的展示值逐级省略末尾零段，至少保留 Y。已发布内容不可覆盖。
+- 按成熟度、累计未发布行为变化、架构与数据兼容性、影响、风险及验证定级，不按数量或标签。每批只升最高一级一次。兼容新增或弃用公开功能升 M，重大内部改进可提议升 M。先给可审查变更、前后版本、依据与影响，获准才 M+1、P 清零。已授权不重问，待批继续授权工作，保持原版，禁改升 P。仅兼容修复在发版或获准升版时自动 P+1。提交、构建、重试及非产品改动不触发升版。
+- 发布后未要求发版或升版，修复、开发及提交只推进适用的构建编号。上次正式 Build Train T、序号 r，后续第 k 批（从 1 起，同批只计一次）n=r+k−1。Beta 的 Build Number 拼接 T、标记 9、n。正式版去标记，升 P 沿用 T 和 n（至少 r+1），升 M 字母递增（Z 后 AA），换年数字加一并回到 A，升 M 或换年序号为 n−r+1（至少 1）。
+- 按渠道识别标记，不凭数字含 9 判断。Beta 用独立包名后缀 `.beta` 和应用名后缀 ` Beta`，替代 Debug，保留正式标识和签名隔离。末版 Beta 与正式版用同一源码及发布配置，仅版本、标识和名称等分发信息不同。Android versionCode 后缀对应构建号数字部分（含 Beta 标记 9），同包递增，跨包不强求递增。
+- 用项目权威工具同步清单、锁与派生文件，核对新发布标题、日志、提交与标签。项目特例优先，自动化冲突先说明。协议、API、数据、内容与依赖版本独立。交代前后版本或未改、依据与验证。
 
 ## 1. 项目身份与发布约定
 
@@ -24,7 +27,7 @@ Sync manifests/locks via canonical tools. Flag conflicting automation, never byp
 - 应用名：`Fuyao Locale`
 - 正式包名：`ing.fuyaoskyrocket.applocale`
 - 品牌类名：`FuyaoLocaleApplication`、`LocaleQuickSettingsTile`；`MainActivity` 保留。
-- 产品版本以 `app/build.gradle.kts` 的三段式 `appVersion` 为准，`appMarketingVersion` 仅省略为零的补丁段。例如 `27.3.0` 对外显示为 `27.3`。下述为 `1D` 的计数约定。以累计构建 137（27.2 / 1C101）为基线，根 `.build-counter` 保留累计计数，序号为累计次数减 137。每次真实 Gradle 构建增加累计次数，各变体及 ABI 共用同一序号。失败或中断不退号，help、同步、dry-run 不计数。新工作区没有计数文件时从基线初始化再分配序号 1。`versionName` 为 `1D` 拼接不补零的序号（非 Release 保留后缀），`versionCode` 为营销基数 `273` 拼接至少三位序号，如 1D2 对应 `273002`。没有明确迁移要求时保留 `appBuildTrain` 和 `appBuildSequenceOffset`。
+- 产品版本取自 `app/build.gradle.kts` 的 `appVersion`。FuyaoUI 插件读取 `build-baseline.properties`，按同批次分配各 ABI 和渠道编号，公共关于页展示版本和构建号。保留根 `.build-counter`，失败不退号，help、同步和 dry-run 不计数。确认正式发布后按实际回执同步基线。
 - 更新启动图标时按 Android 资源名和限定符检查旧文件，避免同密度 PNG 与 WebP 重名或旧矢量前景残留。商店图标沿用 `app/src/main/ic_launcher-playstore.png`，中英文 README 共用 `docs/icon_light_512.png` 和 `docs/icon_dark_512.png`。
 - 许可证：`AGPL-3.0-only`。原 VegaBobo/Language-Selector 的 Apache-2.0 条款必须继续保留在 `LICENSES/Apache-2.0.txt` 和 `NOTICE` 中，不要删除上游归属。
 - 上游参考：<https://github.com/VegaBobo/Language-Selector>
@@ -40,8 +43,8 @@ Sync manifests/locks via canonical tools. Flag conflicting automation, never byp
 
 - `release`：正式包名和正式应用名，不加后缀，用于发布。
 - `releaseUnsigned`：正式包名加 `.unsigned`，应用名/版本名带 unsigned，用于无签名产物。
-- `debug`：包名加 `.debug`，应用名为 Debug，用于开发。
-- `debugUnsigned`：包名加 `.debug.unsigned`，应用名为 Debug Unsigned。
+- `debug` 产出使用 Release 优化的 Beta 包，包名加 `.beta`，应用名为 Fuyao Locale Beta。
+- `debugUnsigned` 使用 `.beta.unsigned` 和 Fuyao Locale Beta Unsigned。
 
 真实签名信息只放在被忽略的 `signing.properties`；仓库只保留 `signing.properties.example`。不要把私钥路径、密码、别名或令牌写进源码、文档、日志或记忆。
 
@@ -75,7 +78,6 @@ Release APK位于 `app/build/outputs/apk/release/`，实际文件名以该目录
 
 - Android 应用独立语言管理工具，沿用项目许可证和上游归属，仅请求系统设置目标应用已支持的语言，不翻译应用内容。
 - 对外发布仓库 README 惯例：英文 `README.md` + 简体中文 `README_ZH.md`，顶部语言切换行、居中标题、shields.io 徽章行；中英文信息范围、章节结构和技术结论必须一致。
-- Android `versionName` 按第 1 节使用 Build Number，由 Build Train 拼接十进制构建序号，不补前导零。产品版本和构建编号独立。
 - 安全红线：私钥路径、密码、别名、令牌等敏感信息不得写进源码、文档、日志或长期记忆。
 - 顶栏与过滤栏以同级 `FuyaoColorPicker` 为参照基线，修改时注意两项目一致性。
 
