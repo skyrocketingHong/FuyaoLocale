@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Upper-left sculpted 'A' ceramic tile (28..62) -->
+    <path android:pathData="M 36.20,28.00 L 53.80,28.00 A 8.20,8.20 0 0 1 62.00,36.20 L 62.00,53.80 A 8.20,8.20 0 0 1 53.80,62.00 L 36.20,62.00 A 8.20,8.20 0 0 1 28.00,53.80 L 28.00,36.20 A 8.20,8.20 0 0 1 36.20,28.00 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="28" android:startY="28" android:endX="62" android:endY="62">
+                <item android:color="@color/fuyao_ic_azu_back_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_azu_back_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M 36.30,28.50 L 53.70,28.50 A 7.80,7.80 0 0 1 61.50,36.30 L 61.50,53.70 A 7.80,7.80 0 0 1 53.70,61.50 L 36.30,61.50 A 7.80,7.80 0 0 1 28.50,53.70 L 28.50,36.30 A 7.80,7.80 0 0 1 36.30,28.50 Z"
+        android:strokeColor="@color/fuyao_ic_azu_rim" android:strokeWidth="0.8" />
+    <path android:pathData="M 36.60,30.20 L 53.40,30.20 A 6.00,6.00 0 0 1 59.40,36.20 L 59.40,51.80 A 6.00,6.00 0 0 1 53.40,57.80 L 36.60,57.80 A 6.00,6.00 0 0 1 30.60,51.80 L 30.60,36.20 A 6.00,6.00 0 0 1 36.60,30.20 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="31" android:startY="30" android:endX="59" android:endY="58">
+                <item android:color="@color/fuyao_ic_azu_back_face_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_azu_back_face_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Cast shadow of elevated front tile onto back tile -->
+    <path android:pathData="M 53.20,44.80 L 71.40,44.80 A 9.00,9.00 0 0 1 80.40,53.80 L 80.40,72.00 A 9.00,9.00 0 0 1 71.40,81.00 L 53.20,81.00 A 9.00,9.00 0 0 1 44.20,72.00 L 44.20,53.80 A 9.00,9.00 0 0 1 53.20,44.80 Z" android:fillColor="#3A000000" />
+
+    <!-- Lower-right elevated '文' ceramic tile (46..80) -->
+    <path android:pathData="M 54.20,46.00 L 71.80,46.00 A 8.20,8.20 0 0 1 80.00,54.20 L 80.00,71.80 A 8.20,8.20 0 0 1 71.80,80.00 L 54.20,80.00 A 8.20,8.20 0 0 1 46.00,71.80 L 46.00,54.20 A 8.20,8.20 0 0 1 54.20,46.00 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="46" android:startY="46" android:endX="80" android:endY="80">
+                <item android:color="@color/fuyao_ic_azu_front_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_azu_front_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M 54.30,46.50 L 71.70,46.50 A 7.80,7.80 0 0 1 79.50,54.30 L 79.50,71.70 A 7.80,7.80 0 0 1 71.70,79.50 L 54.30,79.50 A 7.80,7.80 0 0 1 46.50,71.70 L 46.50,54.30 A 7.80,7.80 0 0 1 54.30,46.50 Z"
+        android:strokeColor="@color/fuyao_ic_azu_rim" android:strokeWidth="0.9" />
+    <path android:pathData="M 54.60,48.20 L 71.40,48.20 A 6.00,6.00 0 0 1 77.40,54.20 L 77.40,69.80 A 6.00,6.00 0 0 1 71.40,75.80 L 54.60,75.80 A 6.00,6.00 0 0 1 48.60,69.80 L 48.60,54.20 A 6.00,6.00 0 0 1 54.60,48.20 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="49" android:startY="48" android:endX="77" android:endY="76">
+                <item android:color="@color/fuyao_ic_azu_front_face_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_azu_front_face_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

@@ -319,4 +319,12 @@
     <string name="configuration_saving">Salvando…</string>
     <string name="configuration_importing">Importando…</string>
     <string name="configuration_draft_scope">A edição altera apenas o rascunho. Salve uma nova cópia para manter as alterações; a configuração original e os idiomas dos apps permanecem iguais.</string>
+    <string name="app_icon_ceramic_label">Cerâmica (Padrão)</string>
+    <string name="app_icon_ceramic_summary">Blocos de idioma em cerâmica fosca sobre bandeja anodizada escura</string>
+    <string name="app_icon_azure_label">Azul Celeste</string>
+    <string name="app_icon_azure_summary">Blocos azuis em camadas com indicador luminoso de idioma</string>
+    <string name="app_icon_obsidian_label">Obsidiana</string>
+    <string name="app_icon_obsidian_summary">Blocos em grafite fosco com indicador ciano luminoso</string>
+    <string name="app_icon_monet_label">Monet Dinâmico</string>
+    <string name="app_icon_monet_summary">Adapta as cores dos blocos e da bandeja ao papel de parede</string>
 </resources>

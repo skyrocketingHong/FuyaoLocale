@@ -4,14 +4,18 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 地球外圈与经纬线 -->
-    <path
-        android:pathData="M54,31 A23,23 0 1,0 54,77 A23,23 0 1,0 54,31 Z"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="3.4" />
-    <path
-        android:pathData="M32,54 L76,54 M54,31 C45,39 45,69 54,77 M54,31 C63,39 63,69 54,77 M36,42.5 C46,45.5 62,45.5 72,42.5 M36,65.5 C46,62.5 62,62.5 72,65.5"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.6"
-        android:strokeLineCap="round" />
+    <!-- Back A tile visible outline -->
+    <path android:pathData="M46,61.5 L36.5,61.5 A7.5,7.5 0 0 1 29,54 L29,36.5 A7.5,7.5 0 0 1 36.5,29 L54,29 A7.5,7.5 0 0 1 61.5,36.5 L61.5,46"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <!-- Front 文 tile outline -->
+    <path android:pathData="M 53.50,46.00 L 71.50,46.00 A 7.50,7.50 0 0 1 79.00,53.50 L 79.00,71.50 A 7.50,7.50 0 0 1 71.50,79.00 L 53.50,79.00 A 7.50,7.50 0 0 1 46.00,71.50 L 46.00,53.50 A 7.50,7.50 0 0 1 53.50,46.00 Z"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="3.2" android:strokeLineJoin="round" />
+    <!-- A glyph -->
+    <path android:pathData="M 41.2,36.2 L 44.4,36.2 L 49.6,50.0 L 46.8,50.0 L 45.6,46.6 L 40.0,46.6 L 38.8,50.0 L 36.0,50.0 Z M 40.7,44.2 L 44.9,44.2 L 42.8,38.7 Z"
+        android:fillColor="#FFFFFFFF" />
+    <!-- 文 glyph -->
+    <path android:pathData="M 62.5,52.8 L 62.5,55.6 M 55.2,56.0 L 69.8,56.0 M 66.8,56.4 C 65.4,62.2 61.8,66.6 55.6,69.2 M 58.2,58.4 C 60.6,63.4 64.0,67.0 69.4,69.2"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="2.5" android:strokeLineCap="round" />
+    <!-- Active locale pill -->
+    <path android:pathData="M 32.50,71.00 L 38.50,71.00 A 2.00,2.00 0 0 1 40.50,73.00 L 40.50,73.00 A 2.00,2.00 0 0 1 38.50,75.00 L 32.50,75.00 A 2.00,2.00 0 0 1 30.50,73.00 L 30.50,73.00 A 2.00,2.00 0 0 1 32.50,71.00 Z" android:fillColor="#FFFFFFFF" />
 </vector>

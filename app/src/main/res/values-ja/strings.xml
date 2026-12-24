@@ -319,4 +319,12 @@
     <string name="configuration_saving">保存中…</string>
     <string name="configuration_importing">インポート中…</string>
     <string name="configuration_draft_scope">編集は下書きにのみ反映されます。新しい設定として保存すると変更が残り、元の設定とアプリの言語は変わりません。</string>
+    <string name="app_icon_ceramic_label">セラミックタイル（既定）</string>
+    <string name="app_icon_ceramic_summary">ダークアルマイトトレイに収めたマットセラミック文字タイル</string>
+    <string name="app_icon_azure_label">アジュール</string>
+    <string name="app_icon_azure_summary">鮮やかなブルーの二層文字タイルとインジケーター</string>
+    <string name="app_icon_obsidian_label">オブシディアン</string>
+    <string name="app_icon_obsidian_summary">ダークマット文字タイルとシアン発光のインジケーター</string>
+    <string name="app_icon_monet_label">ダイナミックモネ</string>
+    <string name="app_icon_monet_summary">壁紙の色に合わせてタイルとトレイの配色を調整</string>
 </resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crisp geometric 'A' engraved on upper-left tile (center ~43.5, 43.8) -->
+    <path android:pathData="M 41.5,35.6 L 45.1,35.6 L 51.0,51.6 L 47.8,51.6 L 46.4,47.6 L 40.2,47.6 L 38.8,51.6 L 35.6,51.6 Z M 41.0,45.0 L 45.6,45.0 L 43.3,38.5 Z"
+        android:fillColor="@color/fuyao_ic_monet_glyph_a" />
+
+    <!-- Crisp geometric '文' engraved on lower-right elevated tile (center ~63.0, 62.0) -->
+    <path android:pathData="M 63.0,52.8 L 63.0,56.0 M 54.6,56.4 L 71.4,56.4"
+        android:strokeColor="@color/fuyao_ic_monet_glyph_zh"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+    <path android:pathData="M 67.8,56.8 C 66.2,63.2 62.2,68.0 55.2,70.6"
+        android:strokeColor="@color/fuyao_ic_monet_glyph_zh"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+    <path android:pathData="M 58.2,58.8 C 60.8,64.4 64.6,68.2 70.8,70.6"
+        android:strokeColor="@color/fuyao_ic_monet_glyph_zh"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+
+    <!-- Bottom-left recessed azure locale-active indicator pill (balances stepped silhouette!) -->
+    <path android:pathData="M 32.20,70.80 L 38.80,70.80 A 2.40,2.40 0 0 1 41.20,73.20 L 41.20,73.20 A 2.40,2.40 0 0 1 38.80,75.60 L 32.20,75.60 A 2.40,2.40 0 0 1 29.80,73.20 L 29.80,73.20 A 2.40,2.40 0 0 1 32.20,70.80 Z" android:fillColor="#38000000" />
+    <path android:pathData="M 32.20,71.40 L 38.80,71.40 A 1.80,1.80 0 0 1 40.60,73.20 L 40.60,73.20 A 1.80,1.80 0 0 1 38.80,75.00 L 32.20,75.00 A 1.80,1.80 0 0 1 30.40,73.20 L 30.40,73.20 A 1.80,1.80 0 0 1 32.20,71.40 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="35.5" android:startY="71.4" android:endX="35.5" android:endY="75.0">
+                <item android:color="@color/fuyao_ic_monet_dot_start" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_monet_dot_end" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M 32.30,72.00 L 38.70,72.00 A 0.50,0.50 0 0 1 39.20,72.50 L 39.20,72.50 A 0.50,0.50 0 0 1 38.70,73.00 L 32.30,73.00 A 0.50,0.50 0 0 1 31.80,72.50 L 31.80,72.50 A 0.50,0.50 0 0 1 32.30,72.00 Z" android:fillColor="#66FFFFFF" />
+</vector>

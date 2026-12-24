@@ -319,4 +319,12 @@
     <string name="configuration_saving">正在保存…</string>
     <string name="configuration_importing">正在导入…</string>
     <string name="configuration_draft_scope">当前编辑仅修改草稿。另存后保留更改，原配置和应用语言保持不变。</string>
+    <string name="app_icon_ceramic_label">陶白双语块（默认）</string>
+    <string name="app_icon_ceramic_summary">错落叠放的哑光陶白字块，嵌入深灰阳极氧化托盘</string>
+    <string name="app_icon_azure_label">晴空蓝釉</string>
+    <string name="app_icon_azure_summary">经典晴空蓝双层字块与激活指示条</string>
+    <string name="app_icon_obsidian_label">暗夜碳黑</string>
+    <string name="app_icon_obsidian_summary">深炭黑哑光双语字块，搭配天青发光指示条</string>
+    <string name="app_icon_monet_label">动态莫奈</string>
+    <string name="app_icon_monet_summary">字块与托盘自动跟随系统壁纸配色</string>
 </resources>

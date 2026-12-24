@@ -351,4 +351,12 @@
     <string name="configuration_saving">Saving…</string>
     <string name="configuration_importing">Importing…</string>
     <string name="configuration_draft_scope">These edits only change the draft. Save a new copy to keep them; the original configuration and app languages stay unchanged.</string>
+    <string name="app_icon_ceramic_label">Ceramic Tiles (Default)</string>
+    <string name="app_icon_ceramic_summary">Stepped matte ceramic script tiles set in a dark anodized tray</string>
+    <string name="app_icon_azure_label">Azure Enamel</string>
+    <string name="app_icon_azure_summary">Signature sky-blue layered script tiles with active status pill</string>
+    <string name="app_icon_obsidian_label">Obsidian Tiles</string>
+    <string name="app_icon_obsidian_summary">Dark charcoal matte script tiles with cyan active indicator</string>
+    <string name="app_icon_monet_label">Dynamic Monet</string>
+    <string name="app_icon_monet_summary">Adapts script tile and tray colors to your wallpaper</string>
 </resources>

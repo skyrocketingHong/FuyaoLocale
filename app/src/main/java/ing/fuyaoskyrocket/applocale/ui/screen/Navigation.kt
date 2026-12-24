@@ -357,7 +357,7 @@ private fun LocaleGraph(
         if (next.blur != current.blur && !store.contains("transparent_navigation")) {
             store.edit().putBoolean("transparent_navigation", next.transparentBar).apply()
         }
-    }, destinations, glass, about, motionOptions = localeMotionOptions())
+    }, destinations, glass, about, motionOptions = localeMotionOptions(), appIcons = localeAppIcons())
     SharedTransitionLayout(modifier.clipToBounds()) {
         val identityLayout = this
         ing.fuyaoskyrocket.ui.app.FuyaoNavHost(navController, Destinations.HOME, transition = { from, to ->
