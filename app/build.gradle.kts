@@ -58,7 +58,7 @@ android {
             )
         }
         debug {
-            initWith(getByName("release"))
+            isDebuggable = true
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".beta"
             manifestPlaceholders["appLabel"] = "Fuyao Locale Beta"
@@ -68,7 +68,7 @@ android {
             signingConfig = null
             applicationIdSuffix = ".beta.unsigned"
             manifestPlaceholders["appLabel"] = "Fuyao Locale Beta Unsigned"
-            matchingFallbacks += "release"
+            matchingFallbacks += "debug"
         }
         create("releaseUnsigned") {
             initWith(getByName("release"))
@@ -95,6 +95,9 @@ android {
 }
 
 dependencies {
+    debugImplementation("ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
+    add("debugUnsignedImplementation", "ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
+    debugImplementation(libs.ui.tooling)
     implementation("ing.fuyaoskyrocket.ui:liquidglass:27.0.0")
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
