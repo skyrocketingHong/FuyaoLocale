@@ -63,20 +63,6 @@ android {
             applicationIdSuffix = ".beta"
             manifestPlaceholders["appLabel"] = "Fuyao Locale Beta"
         }
-        create("debugUnsigned") {
-            initWith(getByName("debug"))
-            signingConfig = null
-            applicationIdSuffix = ".beta.unsigned"
-            manifestPlaceholders["appLabel"] = "Fuyao Locale Beta Unsigned"
-            matchingFallbacks += "debug"
-        }
-        create("releaseUnsigned") {
-            initWith(getByName("release"))
-            signingConfig = null
-            applicationIdSuffix = ".unsigned"
-            manifestPlaceholders["appLabel"] = "Fuyao Locale Release Unsigned"
-            matchingFallbacks += "release"
-        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -96,7 +82,6 @@ android {
 
 dependencies {
     debugImplementation("ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
-    add("debugUnsignedImplementation", "ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
     debugImplementation(libs.ui.tooling)
     implementation("ing.fuyaoskyrocket.ui:liquidglass:27.0.0")
     testImplementation(libs.junit)

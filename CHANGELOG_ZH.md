@@ -4,7 +4,7 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
-## 27.3（未发布）
+## 27.3 (2026-12-24)
 
 ### 新增
 

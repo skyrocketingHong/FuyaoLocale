@@ -4,7 +4,7 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## 27.3 (Unreleased)
+## 27.3 (2026-12-24)
 
 ### Added
 

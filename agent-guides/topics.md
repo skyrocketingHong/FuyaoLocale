@@ -83,7 +83,6 @@ FuyaoLocale 的处理方式：
 - HyperOS 手势线、Shizuku 授权窗口和系统语言写回由用户实机验收。缺少对应设备证据时标为“未在设备验证”。
 
 - `app/build.gradle.kts` 内不要声明顶层 `fun`：脚本顶层函数会把脚本内声明的任务类（如 ReserveBuildNumber）编译成非静态内部类，`tasks.register` 抛 `Could not create task ... non-static inner class`；需要复用的表达式在各使用点内联。
-- `:app` 的自定义构建类型（debugUnsigned/releaseUnsigned）必须带 `matchingFallbacks`（debug/release）：`hidden_api` 等纯库模块只发布内置构建类型，否则多变体同调时依赖解析失败（No matching variant）。
 - APK 的 `versionName` 保存 Build Number。使用 FuyaoUI 核验版本码数字后缀与渠道、构建号相符，按同一 applicationId 检查升级顺序和平台上限。
 - 本项目不要用 `const val Alias = R.drawable.xxx` 或 `R.color.xxx` 建立资源别名：已确认 Holo 的编译产物会把编译期 R 桩的 0 内联，运行时报 `Resources$NotFoundException: Resource ID #0x0`。使用带 `@get:DrawableRes`/`@get:ColorRes` 的 `val ...: Int get() = R...` 保留链接后的字段读取；普通动画时长常量不受此限制。`HoloResourceIdsTest` 覆盖图像、命名图标和颜色别名，既检查字段也检查getter，防止退回const后漏测。
 
@@ -91,10 +90,10 @@ FuyaoLocale 的处理方式：
 
 ### 22. APK文件命名（2026-09-08）
 
-- 四种构建类型统一为 `<应用名>-<实际包名>-<营销版本>(<BuildNumber>)-<ABI>-<variant>.apk`，版本段如 `27.2(1C82)`，字段分隔使用连字符。版本合并展示，不再在文件名重复列bn/vn/vc；APK内部versionName/versionCode规则不变。应用名前缀取rootProject.name（FuyaoLocale），包名保留变体自身后缀。
+- 两种签名构建类型统一为 `<应用名>-<实际包名>-<营销版本>(<BuildNumber>)-<ABI>-<variant>.apk`，版本段如 `27.2(1C82)`，字段分隔使用连字符。版本合并展示，不再在文件名重复列bn/vn/vc；APK内部versionName/versionCode规则不变。应用名前缀取rootProject.name（FuyaoLocale），包名保留变体自身后缀。
 - 通过 AGP 的 VariantOutput.outputFileName 和惰性 Provider 同步文件名与元数据。包名取 variant.applicationId，产品版本与构建号由共享插件派生。help 和同步不分配序号。
 - 使用android.splits.abi生成arm64-v8a、armeabi-v7a、x86、x86_64四个独立APK并保留universal；每种构建类型5包，四种类型共20包。output.filters保留Android正式ABI标识；文件名也保留x86_64正式拼写；字段分隔符使用连字符，ABI名称中的下划线不替换。其他split过滤条件追加标识以避免文件名冲突。
-- 取产物或安装时读取当前output-metadata.json；需要通用包时按空filters选择universal，不能默认取elements[0]。不用固定app-release.apk或可能匹配多个旧包的glob；含括号的路径在shell中加引号。四变体及其ABI包在同次构建中共用编号，不单独分配ABI版本码。
+- 取产物或安装时读取当前output-metadata.json；需要通用包时按空filters选择universal，不能默认取elements[0]。不用固定app-release.apk或可能匹配多个旧包的glob；含括号的路径在shell中加引号。两种渠道及其ABI包在同次构建中共用编号，不单独分配ABI版本码。
 
 - 重建历史提交并发布APK时，使用独立detached worktree和该提交自己的构建配置；历史构建计数只在隔离副本中按已核实的版本恢复，不改当前开发工作区或主计数器。发布标签必须指向构建所用完整提交SHA。原始产物可复制为规范下载名称，但必须核对SHA-256一致，不将当前构建脚本回填到历史源码。 GitHub上传会将括号规范化为点，发布附件采用独立的ASCII连字符文件名（如27.1-1B36），保留本地构建文件名并核对两者SHA-256相同。
 - SDK工具输出可能随版本调整：aapt2 37的最低SDK字段为`minSdkVersion`（旧版为`sdkVersion`）；apksigner可用`V2 Signer: certificate SHA-256 digest`，不能固定匹配`Signer #1`。签名检查及证书比较应解析实际字段，不因检查脚本格式不兼容重编APK；不在日志打印签名别名或其他凭据。

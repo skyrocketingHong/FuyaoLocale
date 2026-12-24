@@ -16,29 +16,25 @@ Place FuyaoUI 27.0.0 next to this checkout. Publish its local Maven artifacts be
 ./gradlew :app:assembleRelease
 ```
 
-Each build type produces four ABI splits and one universal APK. Select files using `output-metadata.json`. GitHub tag builds include signed Release and Debug APKs with separate verified certificates. Debug and Debug Unsigned include the ribbon and error dialog. Unsigned APKs are separate build options. See `docs/Integration.md` in FuyaoUI for signing configuration.
+Local builds default to signed Release APKs. Pushes to `main`, `beta`, `beta/**` or `vY.M.P-beta…` tags build only signed, debuggable Beta APKs as Actions artifacts. Only stable `vY.M.P` tags enter the release workflow.
 
 Release outputs are written to `app/build/outputs/apk/release/`.
 
 ## APK Naming and ABI Splits
 
-All four build types follow one filename format:
+Both signed build types follow one filename format:
 
 ```text
 FuyaoLocale-<applicationId>-<marketingVersion>(<buildNumber>)-<abi>-<variant>.apk
 ```
 
 - Example version segment: `27.3(1D2)`. Android `versionName` and `versionCode` stay inside the APK and `output-metadata.json`.
-- Each build type produces five APKs: `universal` (all four ABIs) plus `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`. Building all four build types outputs 20 APKs.
+- Each build type produces five APKs: `universal` (all four ABIs) plus `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`. Building both channels outputs 10 APKs.
 - Fields are separated by hyphens, while ABI names keep their official spelling (including the underscore in `x86_64`).
 
-### Build Numbers (`1D` Train)
+### Build numbers
 
-Version `27.3` uses build train `1D`, counting build reservations after cumulative build `137` (the previous committed release `27.2 / 1C101`):
-
-- Cumulative build `139` becomes sequence `2` -> build number `1D2` and `versionCode` `273002`.
-- The gitignored root file `.build-counter` keeps the lifetime count across trains.
-- All variants built in one Gradle invocation share the same sequence number; failed builds still consume their reserved number.
+The FuyaoUI plugin uses `build-baseline.properties` and the local counter. Beta keeps its 9 marker. The APK stores the build number in versionName and uses versionCode for update ordering.
 
 ## Installing the Current Release APK
 
@@ -61,11 +57,8 @@ Copy `signing.properties.example` to the gitignored root file `signing.propertie
 | Variant | Application ID | App label | Gradle task | Use |
 | --- | --- | --- | --- | --- |
 | `release` | `ing.fuyaoskyrocket.applocale` | Fuyao Locale | `:app:installRelease` | Standard release build (publish only when privately signed) |
-| `releaseUnsigned` | `ing.fuyaoskyrocket.applocale.unsigned` | Fuyao Locale Release Unsigned | `:app:assembleReleaseUnsigned` | Unsigned release inspection build |
-| `debug` | `ing.fuyaoskyrocket.applocale.debug` | Fuyao Locale Debug | `:app:installDebug` | Local development build |
-| `debugUnsigned` | `ing.fuyaoskyrocket.applocale.debug.unsigned` | Fuyao Locale Debug Unsigned | `:app:assembleDebugUnsigned` | Unsigned development inspection build |
+| `debug` | `ing.fuyaoskyrocket.applocale.beta` | Fuyao Locale Beta | `:app:installDebug` | Local development build |
 
-Unsigned APKs cannot be installed directly.
 
 ## Tech Stack
 

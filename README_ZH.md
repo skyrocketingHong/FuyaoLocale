@@ -68,9 +68,9 @@ Fuyao Locale and its developer uphold the One-China principle. If references to 
 
 产物输出在 `app/build/outputs/apk/release/`（包含一个 `universal` 全架构包和四个 ABI 分包）。如需用自己的私钥签名，将 `signing.properties.example` 复制为已被忽略的 `signing.properties` 并填入密钥信息；未配置时，本地 Release 会回退到 debug 密钥，仅供本机测试，不要对外分发。
 
-同一轮执行 `./gradlew :app:assembleRelease :app:assembleDebug` 可生成正式版与 Beta。Beta 使用 `.beta` 包名后缀，可以和正式版同时安装。Beta 保留调试能力、BETA 角标和异常报告，正式版不启用这些功能。FuyaoUI 关于页统一展示产品版本与构建号。
+本地默认打包签名 Release。推送到 `main`、`beta`、`beta/**` 或推送 `vY.M.P-beta…` 标签时，GitHub Actions 仅打包可调试的签名 Beta，产物保存在 Actions，不创建 Release。只有正式版本标签 `vY.M.P` 进入发布流程。
 
-APK 命名规则、`1D` 构建编号、四种构建变体、按 `output-metadata.json` 安装的命令、技术栈与架构说明见[构建、打包与架构说明](docs/BUILD_AND_ARCHITECTURE_ZH.md)。
+APK 命名规则、构建编号、两种签名构建变体、按 `output-metadata.json` 安装的命令、技术栈与架构说明见[构建、打包与架构说明](docs/BUILD_AND_ARCHITECTURE_ZH.md)。
 
 ## 文档与仓库结构
 
