@@ -10,7 +10,7 @@ import ing.fuyaoskyrocket.ui.Destination
 import ing.fuyaoskyrocket.ui.LocalAppearance
 import ing.fuyaoskyrocket.ui.BackAnimation
 import ing.fuyaoskyrocket.applocale.ui.screen.settings.localeMotionOptions
-import ing.fuyaoskyrocket.ui.ThemeCatalog
+import ing.fuyaoskyrocket.applocale.ui.designsystem.localeThemeCatalog
 import ing.fuyaoskyrocket.applocale.ui.screen.about.localeAbout
 import ing.fuyaoskyrocket.ui.app.LocalTabAnimation
 import ing.fuyaoskyrocket.ui.app.SettingsPages
@@ -336,12 +336,14 @@ private fun LocaleGraph(
     val store = remember(context) { context.getSharedPreferences("app_theme", 0) }
     val current = LocalAppearance.current
     val request = LocalAppearanceRequester.current
-    val catalog = remember { ThemeCatalog() }
+    val catalog = remember { localeThemeCatalog() }
     val user = LocalUserPreferences.current
     val about = localeAbout()
     val shared = SettingsPages(navController, store, catalog, current, { next ->
         // Keep locale/appearance hand-offs and their failure recovery in the existing transaction.
-        if (next.style != current.style) request?.requestTheme(AppThemeStyle.valueOf(next.style.name))
+        if (next.style != current.style) {
+            AppThemeStyle.entries.firstOrNull { it.name == next.style.name }?.let { request?.requestTheme(it) }
+        }
         if (next.mode != current.mode) request?.requestColorMode(AppColorMode.valueOf(next.mode.name))
         if (next.glass != current.glass) request?.requestGlass(next.glass)
         if (next.blur != current.blur) request?.requestMoreBlur(next.blur)

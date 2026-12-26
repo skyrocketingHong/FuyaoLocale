@@ -44,6 +44,8 @@ enum class AppThemeStyle {
 
     /** Original Android 5.0 Material resources and fixed ripple equations. */
     MATERIAL_LOLLIPOP,
+
+    MOCHI,
 }
 
 /**
@@ -79,7 +81,7 @@ object AppThemePreferences {
     fun initialize(context: Context) {
         val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
         val stored = preferences.getString(KEY_STYLE, null)
-        style = variantFromStored(stored)
+        style = variantFromStored(stored).takeIf { it.sharedStyle != null } ?: AppThemeStyle.MATERIAL_YOU
         lastVariants = ThemeFamily.entries.mapNotNull { family ->
             val raw = preferences.getString(LAST_VARIANT_PREFIX + family.name, null)
             AppThemeStyle.entries.firstOrNull { it.name == raw && it.family == family }?.let { family to it }

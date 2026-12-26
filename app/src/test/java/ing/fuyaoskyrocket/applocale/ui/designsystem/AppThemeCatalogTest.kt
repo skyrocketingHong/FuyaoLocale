@@ -13,6 +13,13 @@ class AppThemeCatalogTest {
     }
 
     @Test
+    fun sharedChoicesRoundTripByStableId() {
+        val catalog = localeThemeCatalog()
+        assertEquals(ing.fuyaoskyrocket.ui.FuyaoStyle.entries.toList(), catalog.styles)
+        catalog.styles.forEach { assertEquals(it, variantFromStored(it.name).sharedStyle) }
+    }
+
+    @Test
     fun everyStoredStyleHasOneLocalizedSelectionEntry() {
         assertEquals(AppThemeStyle.entries.toSet(), AppThemeCatalog.options.map { it.style }.toSet())
         assertEquals(AppThemeStyle.entries.size, AppThemeCatalog.options.size)

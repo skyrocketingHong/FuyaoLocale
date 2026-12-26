@@ -12,7 +12,7 @@ class ThemeFamilyTest {
             "HOLO_HONEYCOMB" to ThemeFamily.HONEYCOMB, "HOLO_ICS" to ThemeFamily.HOLO,
             "HOLO_KITKAT" to ThemeFamily.HOLO, "MATERIAL_LOLLIPOP" to ThemeFamily.MATERIAL,
             "MATERIAL_YOU" to ThemeFamily.MATERIAL_YOU, "MATERIAL3_EXPRESSIVE" to ThemeFamily.EXPRESSIVE,
-            "MIUIX" to ThemeFamily.MIUIX,
+            "MIUIX" to ThemeFamily.MIUIX, "MOCHI" to ThemeFamily.MOCHI,
         )
         oldValues.forEach { (stored, family) ->
             assertEquals(stored, variantFromStored(stored).name)
@@ -22,10 +22,10 @@ class ThemeFamilyTest {
         assertEquals(ThemeVariant.MATERIAL_YOU, variantFromStored("future-variant"))
     }
 
-    @Test fun familyPickerHasEightChoicesAndOnlyTwoVariantPickers() {
-        assertEquals(8, AppThemeCatalog.families.size)
+    @Test fun familyPickerHasNineChoicesAndOnlyTwoVariantPickers() {
+        assertEquals(9, AppThemeCatalog.families.size)
         assertEquals(ThemeFamily.entries.toSet(), AppThemeCatalog.families.map { it.family }.toSet())
-        assertEquals(11, AppThemeCatalog.families.sumOf { AppThemeCatalog.variants(it.family).size })
+        assertEquals(12, AppThemeCatalog.families.sumOf { AppThemeCatalog.variants(it.family).size })
         assertEquals(setOf(ThemeFamily.CLASSIC_ANDROID, ThemeFamily.HOLO),
             ThemeFamily.entries.filter { AppThemeCatalog.variants(it).size > 1 }.toSet())
         AppThemeCatalog.families.forEach {

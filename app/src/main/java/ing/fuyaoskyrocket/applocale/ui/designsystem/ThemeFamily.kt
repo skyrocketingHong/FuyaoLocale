@@ -1,8 +1,11 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem
 
+import ing.fuyaoskyrocket.ui.FuyaoStyle
+import ing.fuyaoskyrocket.ui.ThemeCatalog
+
 /** User-facing design languages; several variants may share one rendering backend. */
 enum class ThemeFamily {
-    CLASSIC_ANDROID, HONEYCOMB, HOLO, MATERIAL, MATERIAL_ROUNDED, MATERIAL_YOU, EXPRESSIVE, MIUIX,
+    CLASSIC_ANDROID, HONEYCOMB, HOLO, MATERIAL, MATERIAL_ROUNDED, MATERIAL_YOU, EXPRESSIVE, MIUIX, MOCHI,
 }
 
 enum class ThemeGroup { EARLY_ANDROID, MATERIAL, EXTENDED }
@@ -21,7 +24,14 @@ val ThemeVariant.family: ThemeFamily
         ThemeVariant.MATERIAL_YOU -> ThemeFamily.MATERIAL_YOU
         ThemeVariant.MATERIAL3_EXPRESSIVE -> ThemeFamily.EXPRESSIVE
         ThemeVariant.MIUIX -> ThemeFamily.MIUIX
+        ThemeVariant.MOCHI -> ThemeFamily.MOCHI
     }
+
+// Locale and FuyaoUI ship independently. Only offer IDs known to both.
+internal val AppThemeStyle.sharedStyle: FuyaoStyle?
+    get() = FuyaoStyle.entries.firstOrNull { it.name == name }
+
+internal fun localeThemeCatalog() = ThemeCatalog(AppThemeStyle.entries.mapNotNull { it.sharedStyle })
 
 internal fun variantFromStored(raw: String?): ThemeVariant =
     ThemeVariant.entries.firstOrNull { it.name == raw } ?: ThemeVariant.MATERIAL_YOU
@@ -52,5 +62,5 @@ internal val ThemeFamily.androidVersionOrder: Int?
         ThemeFamily.MATERIAL_ROUNDED -> 90
         ThemeFamily.MATERIAL_YOU -> 120
         ThemeFamily.EXPRESSIVE -> 160
-        ThemeFamily.MIUIX -> null
+        ThemeFamily.MIUIX, ThemeFamily.MOCHI -> null
     }

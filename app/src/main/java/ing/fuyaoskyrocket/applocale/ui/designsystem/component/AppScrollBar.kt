@@ -37,6 +37,6 @@ fun AppVerticalScrollBar(
             )
 
         AppControlFamily.Lollipop -> ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.LollipopVerticalScrollBar(listState, modifier)
-        AppControlFamily.Material2, AppControlFamily.Material3 -> Unit
+        else -> Unit
     }
 }

@@ -28,7 +28,7 @@ internal fun Modifier.appContinuousRow(state: LegacyControlState, interaction: a
             base.holoBackground(rememberHoloDrawable(HoloAsset.ItemBackground), state).holoListDivider()
         }
         AppControlFamily.Eclair -> legacyBackground(rememberClassicDrawable(R.drawable.eclair_list_selector_background), state).eclairListDivider()
-        AppControlFamily.Material2, AppControlFamily.Material3, AppControlFamily.Miuix -> error("Continuous row requested by a modern provider")
+        else -> error("Continuous row requested by a modern provider")
     }
 
 @Composable
@@ -36,7 +36,7 @@ internal fun Modifier.appListDivider(): Modifier = when (AppUiTheme.policy.contr
     AppControlFamily.Lollipop -> lollipopListDivider()
     AppControlFamily.Holo -> holoListDivider()
     AppControlFamily.Eclair -> eclairListDivider()
-    AppControlFamily.Material2, AppControlFamily.Material3, AppControlFamily.Miuix -> this
+    else -> this
 }
 
 @Composable
@@ -45,7 +45,7 @@ internal fun AppPreferenceCategory(title: String, modifier: Modifier = Modifier)
         AppControlFamily.Lollipop -> LollipopCategory(title, modifier)
         AppControlFamily.Holo -> HoloPreferenceCategory(title, modifier)
         AppControlFamily.Eclair -> EclairCategory(title, modifier)
-        AppControlFamily.Material2, AppControlFamily.Material3, AppControlFamily.Miuix -> AppText(title,
+        else -> AppText(title,
             modifier.padding(horizontal = AppUiTheme.spacing.contentInset, vertical = AppSpacing.sm).semantics { heading() },
             style = AppUiTheme.textStyles.label, color = AppUiTheme.palette.muted)
     }
@@ -57,7 +57,7 @@ internal fun AppDropdownButton(text: String, onClick: () -> Unit, modifier: Modi
         AppControlFamily.Lollipop -> LollipopDropdownButton(text, onClick, modifier)
         AppControlFamily.Holo -> HoloDropdownButton(text, onClick, modifier)
         AppControlFamily.Eclair -> EclairDropdownButton(text, onClick, modifier)
-        AppControlFamily.Material2, AppControlFamily.Material3, AppControlFamily.Miuix -> AppButton(text, onClick, modifier)
+        else -> AppButton(text, onClick, modifier)
     }
 }
 
@@ -65,7 +65,7 @@ internal fun AppDropdownButton(text: String, onClick: () -> Unit, modifier: Modi
 internal fun appListContentInset(): androidx.compose.ui.unit.Dp = when (AppUiTheme.policy.controls) {
     AppControlFamily.Holo -> LocalHoloListPadding.current
     AppControlFamily.Lollipop, AppControlFamily.Eclair -> AppUiTheme.metrics.listPreferredItemPaddingHorizontal
-    AppControlFamily.Material2, AppControlFamily.Material3, AppControlFamily.Miuix -> AppLayout.contentFrameMargin
+    else -> AppLayout.contentFrameMargin
 }
 
 @Composable

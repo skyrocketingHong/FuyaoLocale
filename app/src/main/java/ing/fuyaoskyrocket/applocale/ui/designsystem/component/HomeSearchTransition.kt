@@ -199,14 +199,15 @@ internal fun HomeSearchTransitionHost(active: Boolean, modifier: Modifier = Modi
     val shapes = AppUiTheme.shapes
     val controls = AppUiTheme.policy.controls
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val mochi = AppUiTheme.style == ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle.MOCHI
     val buttonRadius = if (controls == AppControlFamily.Miuix) {
         with(density) { top.yukonga.miuix.kmp.basic.IconButtonDefaults.CornerRadius.toPx() }
-    } else if (controls == AppControlFamily.Material2 || controls == AppControlFamily.Material3) {
+    } else if (mochi || controls == AppControlFamily.Material2 || controls == AppControlFamily.Material3) {
         if (shapes.button.geometry == CornerGeometry.Capsule) Float.POSITIVE_INFINITY
         else with(density) { shapes.button.radius.toPx() }
     } else 0f
     // The miuix InputField and the Material 3 toolbar use CircleShape. M2 uses its input token.
-    val fieldRadius = when (controls) {
+    val fieldRadius = if (mochi) Float.POSITIVE_INFINITY else when (controls) {
         AppControlFamily.Miuix, AppControlFamily.Material3 -> Float.POSITIVE_INFINITY
         AppControlFamily.Material2 -> if (shapes.input.geometry == CornerGeometry.Capsule) Float.POSITIVE_INFINITY
             else with(density) { shapes.input.radius.toPx() }

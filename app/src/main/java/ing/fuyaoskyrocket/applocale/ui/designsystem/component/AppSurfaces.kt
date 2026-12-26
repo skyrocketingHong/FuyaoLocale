@@ -1,5 +1,11 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 
+import ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle
+import ing.fuyaoskyrocket.ui.component.FuyaoCard
+import ing.fuyaoskyrocket.ui.component.FuyaoSurface
+import ing.fuyaoskyrocket.ui.component.AppPanel as SharedPanel
+import ing.fuyaoskyrocket.ui.component.AppSectionSurface as SharedSection
+import ing.fuyaoskyrocket.ui.component.AppSectionRole as SharedRole
 import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.LollipopSurface
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
@@ -30,6 +36,10 @@ fun AppCard(
     containerColor: Color = AppUiTheme.palette.secondarySurface,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (AppUiTheme.style == AppThemeStyle.MOCHI) {
+        FuyaoCard(modifier, containerColor, content)
+        return
+    }
     if (AppUiTheme.policy.controls == AppControlFamily.Lollipop) {
         LollipopSurface(modifier, containerColor, AppUiTheme.palette.surfaceContent, elevation = AppUiTheme.elevation.card) {
             androidx.compose.foundation.layout.Column(content = content)
@@ -84,6 +94,10 @@ fun AppSurface(
     contentColor: Color = AppUiTheme.palette.surfaceContent,
     content: @Composable () -> Unit,
 ) {
+    if (AppUiTheme.style == AppThemeStyle.MOCHI) {
+        FuyaoSurface(modifier, shape, color, contentColor, content)
+        return
+    }
     if (AppUiTheme.policy.controls == AppControlFamily.Lollipop) {
         LollipopSurface(modifier, color, contentColor, shape ?: RoundedCornerShape(AppUiTheme.shapes.card.radius), content = content)
         return
@@ -136,6 +150,10 @@ fun AppPanel(
     contentColor: Color = AppUiTheme.palette.surfaceContent,
     content: @Composable () -> Unit,
 ) {
+    if (AppUiTheme.style == AppThemeStyle.MOCHI) {
+        SharedPanel(modifier, cornerRadius, color, contentColor, content)
+        return
+    }
     if (AppUiTheme.policy.controls == AppControlFamily.Lollipop) {
         LollipopSurface(modifier, color, contentColor, RoundedCornerShape(cornerRadius), AppUiTheme.elevation.section, content)
         return
@@ -205,6 +223,10 @@ fun AppSectionSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    if (AppUiTheme.style == AppThemeStyle.MOCHI) {
+        SharedSection(SharedRole.valueOf(role.name), modifier, content)
+        return
+    }
     if (AppUiTheme.policy.controls == AppControlFamily.Lollipop) {
         val warning = role == AppSectionRole.Warning
         LollipopSurface(modifier, if (warning) AppUiTheme.palette.error else AppUiTheme.palette.secondarySurface,

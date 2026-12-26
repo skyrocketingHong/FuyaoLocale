@@ -33,7 +33,7 @@ class AppColorModeTest {
             assertTrue(usesDarkSystemBarSurface(it, false))
             assertTrue(usesDarkSystemBarSurface(it, true))
         }
-        listOf(AppThemeStyle.MATERIAL_YOU, AppThemeStyle.MATERIAL3_EXPRESSIVE, AppThemeStyle.MIUIX).forEach {
+        listOf(AppThemeStyle.MATERIAL_YOU, AppThemeStyle.MATERIAL3_EXPRESSIVE, AppThemeStyle.MIUIX, AppThemeStyle.MOCHI).forEach {
             assertFalse(usesDarkSystemBarSurface(it, false))
             assertTrue(usesDarkSystemBarSurface(it, true))
         }

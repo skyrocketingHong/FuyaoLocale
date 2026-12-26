@@ -1,5 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 
+import ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle
 import ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
@@ -103,6 +104,17 @@ fun AppTopAppBar(
     actions: (@Composable RowScope.() -> Unit)? = null,
     titleAlpha: Float = 1f,
 ) {
+    if (AppUiTheme.style == AppThemeStyle.MOCHI) {
+        Row(modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            navigationIcon()
+            AppText(title, Modifier.weight(1f).padding(horizontal = 8.dp).graphicsLayer {
+                alpha = titleAlpha.coerceIn(0f, 1f)
+            }, style = AppUiTheme.textStyles.pageTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            actions?.invoke(this)
+        }
+        return
+    }
     if (AppUiTheme.policy.controls == AppControlFamily.Material2) {
         androidx.compose.material.TopAppBar(
             title = { androidx.compose.material.Text(title, style = AppUiTheme.textStyles.pageTitle,
@@ -244,6 +256,14 @@ fun AppSearchableTopAppBar(
         focusManager.clearFocus()
     }
 
+    if (AppUiTheme.style == AppThemeStyle.MOCHI) {
+        if (searchActive) Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AppToolbarIconButton(AppSymbol.Back, stringResource(R.string.close_search), onCloseSearch, closeModifier)
+            ing.fuyaoskyrocket.ui.component.FuyaoSearchField(query, onQueryChange, searchLabel,
+                Modifier.weight(1f).then(searchFieldModifier).focusRequester(focusRequester))
+        } else normalBar()
+        return
+    }
     if (AppUiTheme.policy.controls == AppControlFamily.Material2) {
         if (searchActive) androidx.compose.material.TopAppBar(
             title = { ing.fuyaoskyrocket.applocale.ui.designsystem.material2.RoundedSearchField(

@@ -26,6 +26,7 @@ internal fun systemBarAppearance(style: AppThemeStyle, darkTheme: Boolean): AppS
         AppThemeStyle.MATERIAL_YOU,
         AppThemeStyle.MATERIAL3_EXPRESSIVE,
         AppThemeStyle.MATERIAL_ROUNDED,
+        AppThemeStyle.MOCHI,
         AppThemeStyle.MIUIX,
         -> AppSystemBarAppearance(Color.TRANSPARENT, darkTheme)
     }

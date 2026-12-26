@@ -20,6 +20,7 @@ object AppComponentDefaults {
     /** Reuse the row silhouette for its fill, interaction feedback and lifted shadow. */
     val rowShape: Shape
         @Composable get() {
+            if (AppUiTheme.style == AppThemeStyle.MOCHI) return ing.fuyaoskyrocket.ui.AppComponentDefaults.rowShape
             val token = AppUiTheme.shapes.row
             if (token.geometry != CornerGeometry.Squircle || !isSquircleEnabled()) return token.roundedShape()
             val radiusPx = with(LocalDensity.current) { token.radius.toPx() }

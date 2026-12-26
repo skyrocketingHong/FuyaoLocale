@@ -100,6 +100,6 @@ fun AppPullToRefresh(
 
 @Composable
 internal fun supportsPullToRefresh(): Boolean = when (AppUiTheme.policy.controls) {
-    AppControlFamily.Material2, AppControlFamily.Material3, AppControlFamily.Miuix -> true
     AppControlFamily.Eclair, AppControlFamily.Holo, AppControlFamily.Lollipop -> false
+    else -> true
 }

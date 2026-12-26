@@ -83,6 +83,7 @@ private fun protectiveBackground(appliedStyle: AppThemeStyle, darkTheme: Boolean
             AppThemeStyle.ECLAIR, AppThemeStyle.FROYO, AppThemeStyle.GINGERBREAD -> if (darkTheme) Color.Black else Color.White
             AppThemeStyle.MATERIAL_ROUNDED -> if (darkTheme) Color(0xff121212) else Color(0xfffafafa)
             AppThemeStyle.HOLO_HONEYCOMB -> if (darkTheme) Color.Black else Color(0xfff3f3f3)
+            AppThemeStyle.MOCHI -> if (darkTheme) Color(0xff101413) else Color(0xfff2f5f3)
             AppThemeStyle.MIUIX -> {
                 if (darkTheme) {
                     top.yukonga.miuix.kmp.theme.darkColorScheme().background

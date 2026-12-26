@@ -1,0 +1,4 @@
+<resources>
+    <string name="theme_mochi" translatable="false">Mochi</string>
+    <string name="theme_mochi_summary">Grouped lists, continuous corners and native Mochi controls.</string>
+</resources>

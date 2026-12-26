@@ -78,7 +78,8 @@ fun BatchBottomAppBar(
             BatchBarContent(hasSelection, isApplying, canInteract, onClick,
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = AppSpacing.lg, vertical = AppSpacing.sm))
         }
-    } else if (AppUiTheme.policy.controls == AppControlFamily.Miuix) {
+    } else if (AppUiTheme.policy.controls == AppControlFamily.Miuix ||
+        AppUiTheme.style == ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle.MOCHI) {
         AppSurface(modifier = presentationModifier) {
             BatchBarContent(
                 hasSelection = hasSelection,

@@ -26,6 +26,7 @@ object AppThemeCatalog {
         AppThemeOption(AppThemeStyle.MATERIAL_YOU, R.string.theme_material_you, R.string.theme_material_you_summary),
         AppThemeOption(AppThemeStyle.MATERIAL3_EXPRESSIVE, R.string.theme_material3_expressive, R.string.theme_material3_expressive_summary),
         AppThemeOption(AppThemeStyle.MIUIX, R.string.theme_miuix, R.string.theme_miuix_summary),
+        AppThemeOption(AppThemeStyle.MOCHI, R.string.theme_mochi, R.string.theme_mochi_summary),
         AppThemeOption(AppThemeStyle.ECLAIR, R.string.theme_eclair, R.string.theme_eclair_summary, 20),
         AppThemeOption(AppThemeStyle.FROYO, R.string.theme_froyo, R.string.theme_froyo_summary, 22),
         AppThemeOption(AppThemeStyle.GINGERBREAD, R.string.theme_gingerbread, R.string.theme_gingerbread_summary, 23),
@@ -53,6 +54,7 @@ object AppThemeCatalog {
         AppThemeFamilyOption(ThemeFamily.MATERIAL_YOU, R.string.theme_material_you, R.string.theme_material_you_summary, ThemeVariant.MATERIAL_YOU, ThemeGroup.MATERIAL),
         AppThemeFamilyOption(ThemeFamily.EXPRESSIVE, R.string.theme_family_expressive, R.string.theme_material3_expressive_summary, ThemeVariant.MATERIAL3_EXPRESSIVE, ThemeGroup.MATERIAL),
         AppThemeFamilyOption(ThemeFamily.MIUIX, R.string.theme_miuix, R.string.theme_miuix_summary, ThemeVariant.MIUIX, ThemeGroup.EXTENDED),
+        AppThemeFamilyOption(ThemeFamily.MOCHI, R.string.theme_mochi, R.string.theme_mochi_summary, ThemeVariant.MOCHI, ThemeGroup.EXTENDED),
     ).sortedBy { it.family.androidVersionOrder ?: Int.MAX_VALUE }
 
     fun family(family: ThemeFamily): AppThemeFamilyOption = families.first { it.family == family }

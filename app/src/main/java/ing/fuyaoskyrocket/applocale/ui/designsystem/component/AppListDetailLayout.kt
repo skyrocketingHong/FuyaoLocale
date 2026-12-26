@@ -55,7 +55,7 @@ fun AppListDetailLayout(contextual: Boolean, list: @Composable () -> Unit, detai
                     AppControlFamily.Holo -> LocalTopLevelNavigation.current?.let {
                         HoloTopTabs(it.currentDestination, it.navigate, it.onTabDoubleTap, it.destinations)
                     }
-                    AppControlFamily.Material2, AppControlFamily.Material3, AppControlFamily.Miuix -> Unit
+                    else -> Unit
                 }
             }
         }
