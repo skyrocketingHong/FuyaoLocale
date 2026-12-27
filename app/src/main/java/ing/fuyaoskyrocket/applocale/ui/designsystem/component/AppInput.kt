@@ -2,7 +2,6 @@ package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 
 import ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.*
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -99,7 +98,4 @@ fun AppPullToRefresh(
 }
 
 @Composable
-internal fun supportsPullToRefresh(): Boolean = when (AppUiTheme.policy.controls) {
-    AppControlFamily.Eclair, AppControlFamily.Holo, AppControlFamily.Lollipop -> false
-    else -> true
-}
+internal fun supportsPullToRefresh(): Boolean = !AppUiTheme.policy.continuousLists
