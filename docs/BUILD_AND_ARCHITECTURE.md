@@ -36,6 +36,17 @@ FuyaoLocale-<applicationId>-<marketingVersion>(<buildNumber>)-<abi>-<variant>.ap
 
 The FuyaoUI plugin uses `build-baseline.properties` and the local counter. Beta keeps its 9 marker. The APK stores the build number in versionName and uses versionCode for update ordering.
 
+### Release baseline checks
+
+From the repository root, use the FuyaoUI revision pinned in the workflow. Sign in with GitHub CLI. The first command checks the latest stable release tag, both sets of assets and their SHA-256 manifest. After building signed Beta and Release APKs together, run the second command to check identities, build numbers, signatures and debug flags across ABIs.
+
+```bash
+python3 ../FuyaoUI/tools/android_ci.py baseline FuyaoLocale .
+python3 ../FuyaoUI/tools/android_ci.py check FuyaoLocale . both
+```
+
+The minor version selects the release letter (0 = A, 25 = Z, 26 = AA). Correcting the letter preserves patch numbering. Require a strictly higher versionCode for each package ID. On failure, stop publication and keep the local counter. After publication, verify the certificates and asset digests, then append `--write` to the first command. Review and commit the four fields for version, build number, counter and versionCode. A tag or a local build alone cannot establish a release baseline.
+
 ## Installing the Current Release APK
 
 Select the current `universal` Release APK from `output-metadata.json` so older APKs in the output directory are ignored:

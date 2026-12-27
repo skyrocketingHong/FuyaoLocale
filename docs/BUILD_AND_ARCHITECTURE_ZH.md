@@ -36,6 +36,17 @@ FuyaoLocale-<包名>-<营销版本>(<BuildNumber>)-<架构>-<构建类型>.apk
 
 FuyaoUI 插件以 `build-baseline.properties` 和本机累计计数分配构建号。Beta 保留数字标记 9，APK 的 versionName 保存构建号，versionCode 仅用于判断升级顺序。
 
+### 发布基线校验
+
+在仓库根目录使用工作流固定的 FuyaoUI 版本。用 GitHub CLI 登录后，第一条命令读取最近一次正式发布的标签、两种渠道的附件及 SHA-256 清单。完成同一批签名 Beta 和 Release 构建后，运行第二条命令核对各 ABI 的包名、构建号、签名和调试状态。
+
+```bash
+python3 ../FuyaoUI/tools/android_ci.py baseline FuyaoLocale .
+python3 ../FuyaoUI/tools/android_ci.py check FuyaoLocale . both
+```
+
+次版本号决定正式构建字母（0 对应 A，25 对应 Z，26 对应 AA）。校正字母时保留补丁序号。按包名分别检查 versionCode 严格递增。核验不通过时停止发布，保留本地计数器。新版本正式发布后，确认签名和附件摘要，再给第一条命令追加 `--write`，复查版本、构建号、累计计数和安装版本码的差异后提交。单独的标签或试包不能作为发布回执。
+
 ## 安装当前 Release APK
 
 直接从 `output-metadata.json` 取出当前构建的 `universal` 包并安装，避免目录里残留的旧 APK 干扰：
