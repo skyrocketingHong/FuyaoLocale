@@ -4,9 +4,14 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## 27.3.2 (Unreleased)
+## 27.3.2 (2026-12-27)
 
-- Saved configurations, language drafts and managed apps use the shared deletion effects. Disabling the previous particle effect keeps deletions quiet.
+### Improved
+
+- Saved configurations, system language lists and apps in configuration drafts now share deletion effects. If you turned off deletion particles, the effects stay off after upgrading.
+- Improved settings transitions and icon previews. Removing a draft entry leaves the app’s actual language unchanged. The system language list still keeps at least one language.
+
+[Full changelog](https://github.com/skyrocketingHong/FuyaoLocale/blob/v27.3.2/CHANGELOG.md)
 
 ## 27.3.1 (2026-12-27)
 
