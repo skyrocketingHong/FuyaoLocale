@@ -63,12 +63,12 @@ Fuyao Locale and its developer uphold the One-China principle. If references to 
 
 ```bash
 (cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)
-./gradlew :app:assembleRelease
+./gradlew :app:assembleDebug
 ```
 
-产物输出在 `app/build/outputs/apk/release/`（包含一个 `universal` 全架构包和四个 ABI 分包）。如需用自己的私钥签名，将 `signing.properties.example` 复制为已被忽略的 `signing.properties` 并填入密钥信息；未配置时，本地 Release 会回退到 debug 密钥，仅供本机测试，不要对外分发。
+产物输出在 `app/build/outputs/apk/debug/`（包含一个 `universal` 全架构包和四个 ABI 分包）。如需用自己的私钥签名，将 `signing.properties.example` 复制为已被忽略的 `signing.properties` 并填入密钥信息；未配置时，本地 Release 会回退到 debug 密钥，仅供本机测试，不要对外分发。
 
-本地默认打包签名 Release。推送到 `main`、`beta`、`beta/**` 或推送 `vY.M.P-beta…` 标签时，GitHub Actions 仅打包可调试的签名 Beta，产物保存在 Actions，不创建 Release。只有正式版本标签 `vY.M.P` 进入发布流程。
+本地默认打包签名 Beta（Gradle 的 debug 变体），仅按明确要求或正式发布流程构建 Release。推送到 `main`、`beta`、`beta/**` 或推送 `vY.M.P-beta…` 标签时，GitHub Actions 仅打包可调试的签名 Beta，产物保存在 Actions，不创建 Release。只有正式版本标签 `vY.M.P` 进入发布流程。
 
 APK 命名规则、构建编号、两种签名构建变体、按 `output-metadata.json` 安装的命令、技术栈与架构说明见[构建、打包与架构说明](docs/BUILD_AND_ARCHITECTURE_ZH.md)。
 

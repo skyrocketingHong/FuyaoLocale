@@ -13,12 +13,12 @@ Place FuyaoUI 27.2.0 next to this checkout. Publish its local Maven artifacts be
 
 ```bash
 (cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)
-./gradlew :app:assembleRelease
+./gradlew :app:assembleDebug
 ```
 
-Local builds default to signed Release APKs. Pushes to `main`, `beta`, `beta/**` or `vY.M.P-beta…` tags build only signed, debuggable Beta APKs as Actions artifacts. Only stable `vY.M.P` tags enter the release workflow.
+Use signed Beta APKs (the Gradle debug variant) for local development. Select Release explicitly for production builds. Pushes to `main`, `beta`, `beta/**` or `vY.M.P-beta…` tags build only signed, debuggable Beta APKs as Actions artifacts. Only stable `vY.M.P` tags enter the release workflow.
 
-Release outputs are written to `app/build/outputs/apk/release/`.
+Beta APKs are written to `app/build/outputs/apk/debug/`. For a production package, run `./gradlew :app:assembleRelease`.
 
 ## APK Naming and ABI Splits
 

@@ -14,7 +14,7 @@
 - 第 1 节的版本与构建规则、第 22 节的打包细则及第 30 至 34 节的最新约定优先于历史实现记录。
 
 ## 版本号与升级规则
-- 本地默认打包签名 Release。推送到 `main`、`beta`、`beta/**` 或推送 `vY.M.P-beta…` 标签时，GitHub Actions 仅打包可调试的签名 Beta，产物保存在 Actions，不创建 Release。只有正式版本标签 `vY.M.P` 进入发布流程。
+- 本地默认打包签名 Beta（Gradle 的 debug 变体），仅按明确要求或正式发布流程构建 Release。推送到 `main`、`beta`、`beta/**` 或推送 `vY.M.P-beta…` 标签时，GitHub Actions 仅打包可调试的签名 Beta，产物保存在 Actions，不创建 Release。只有正式版本标签 `vY.M.P` 进入发布流程。
 - 核对最近正式发布、当前批次、指定目标、冻结与项目特例。声明公开 API，按 [SemVer 2.0.0](https://semver.org/) 校验 `Y.M.P[-预发布][+元数据]`，首段改用年度，首个稳定版确立公开 API。沿用传统 SemVer 的项目以 0.y.z 为初期开发，1.0.0 确立公开 API。新建或获准换年按目标发布日期取 Y，1–5 月取当年末两位，6–12 月取次年末两位。既有 Y 仅明确换年或指定目标才改，换年清零 M、P。破坏兼容须说明影响与迁移方案，确认新年度或保持兼容，不得降作 M/P。
 - 三段非负十进制，不补零、不进位。后缀由非空标识以点分隔，仅含 ASCII 字母、数字、连字符，纯数字预发布段禁前导零。三段逐项按数值比较，同版本预发布低于正式，预发布逐段比较，数字按值且低于非数字，其余按 ASCII，同前缀段多者高，忽略元数据。仅无后缀的展示值逐级省略末尾零段，至少保留 Y。已发布内容不可覆盖。
 - 按成熟度、累计未发布行为变化、架构与数据兼容性、影响、风险及验证定级，不按数量或标签。每批只升最高一级一次。兼容新增或弃用公开功能升 M，重大内部改进可提议升 M。先给可审查变更、前后版本、依据与影响，获准才 M+1、P 清零。已授权不重问，待批继续授权工作，保持原版，禁改升 P。仅兼容修复在发版或获准升版时自动 P+1。提交、构建、重试及非产品改动不触发升版。
@@ -52,11 +52,11 @@
 避免与改动无关的扫描或测试。默认执行与改动风险匹配的检查：
 
 ```bash
-./gradlew :app:assembleRelease --no-daemon
+./gradlew :app:assembleDebug --no-daemon
 git diff --check
 ```
 
-Release APK位于 `app/build/outputs/apk/release/`，实际文件名以该目录 `output-metadata.json` 的 `elements[].outputFile` 为准，不再使用固定 `app-release.apk`。构建成功只证明源码、AIDL、资源和 Release 打包通过，不等于 HyperOS 真机行为已验证。
+Beta APK 位于 `app/build/outputs/apk/debug/`，实际文件名以该目录 `output-metadata.json` 的 `elements[].outputFile` 为准，不再使用固定 `app-release.apk`。构建成功只证明源码、AIDL、资源和 Release 打包通过，不等于 HyperOS 真机行为已验证。
 
 真机回归重点：
 
