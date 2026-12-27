@@ -9,7 +9,7 @@
 - JDK 21
 - 包含 Platform 37.0、37.2 的 Android SDK（`compileSdk = 37`, `compileSdkMinor = 2`、`targetSdk = 37`、`minSdk = 33`）
 
-将 FuyaoUI 27.0.0 与本仓库放在同一父目录。首次构建或修改公共库后，先生成本地 Maven 制品，再构建应用。如果已有这组制品，可跳过第一条命令，在应用构建时用 `-PfuyaoRepository=<仓库 URI>` 指定位置。
+将 FuyaoUI 27.1.1 与本仓库放在同一父目录。首次构建或修改公共库后，先生成本地 Maven 制品，再构建应用。如果已有这组制品，可跳过第一条命令，在应用构建时用 `-PfuyaoRepository=<仓库 URI>` 指定位置。
 
 ```bash
 (cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)
@@ -65,7 +65,7 @@ adb install -r "$FUYAO_LOCALE_APK"
 | 模块 | 主要技术 |
 | --- | --- |
 | 语言与构建 | Kotlin 2.4.21、Java 21、AGP 9.5.3、KSP 2.3.10 |
-| 界面 | FuyaoUI 27.0.0、Jetpack Compose、Material 3、Material 2、Material 3 Adaptive、miuix（`0.9.5-rc06`）、Edge-to-Edge 系统栏 |
+| 界面 | FuyaoUI 27.1.1、Jetpack Compose、Material 3、Material 2、Material 3 Adaptive、miuix（`0.9.5-rc06`）、Edge-to-Edge 系统栏 |
 | 状态与导航 | ViewModel、Kotlin Flow、Navigation Compose、预测性返回 |
 | 依赖注入 | Hilt |
 | 特权桥接 | Shizuku UserService、`libsu` Root 服务、AIDL、`hidden_api` stubs、HiddenApiBypass |

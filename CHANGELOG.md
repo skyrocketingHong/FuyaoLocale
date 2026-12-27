@@ -4,6 +4,20 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.3.1 (2026-12-27)
+
+### Added
+
+- Added Mochi and descriptions of all 12 design styles. Compare list layouts, typography and interactions before choosing.
+- Added five launcher icons including Classic. Preview light and dark artwork and splash animations before applying.
+- Added a Soft light dock preset and toolbar lens options for Mochi.
+
+### Improved
+
+- App lists, settings groups and scrollbars now share skin renderers. Toolbar lenses sample blurred content to reduce text ghosting while scrolling.
+
+[Full changelog](https://github.com/skyrocketingHong/FuyaoLocale/blob/v27.3.1/CHANGELOG.md)
+
 ## 27.3 (2026-12-24)
 
 ### Added
