@@ -16,7 +16,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 13 or later">
-  <img src="https://img.shields.io/badge/version-27.3.2-4F6B00" alt="Version 27.3.2">
+  <img src="https://img.shields.io/badge/version-27.3.3-4F6B00" alt="Version 27.3.3">
   <img src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&amp;logoColor=white" alt="Kotlin 2.4.21">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" alt="AGPL-3.0-only license"></a>
 </p>
@@ -59,7 +59,7 @@ Changing system apps or picking an unsupported locale can cause unexpected app b
 
 Install JDK 21 and Android SDK platforms 37.0 and 37.2.
 
-Place FuyaoUI 27.2.0 next to this checkout. Publish its local Maven artifacts before the first build and after library changes. If the artifacts already exist, skip the first command and pass `-PfuyaoRepository=<repository URI>` to the app build.
+Place FuyaoUI 27.2.1 next to this checkout. Publish its local Maven artifacts before the first build and after library changes. If the artifacts already exist, skip the first command and pass `-PfuyaoRepository=<repository URI>` to the app build.
 
 ```bash
 (cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)

@@ -1,5 +1,7 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 
+import ing.fuyaoskyrocket.ui.component.AppSelectionSlot
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -7,14 +9,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppComponentDefaults
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
-import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
+import ing.fuyaoskyrocket.ui.animateLayoutSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import ing.fuyaoskyrocket.ui.component.DisclosureArrow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -105,6 +107,6 @@ fun AppRowAffordance(processing: Boolean = false, navigable: Boolean = true, exp
     if (!processing && (!navigable || AppUiTheme.policy.continuousLists)) return
     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
         if (processing) AppCircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-        else AppSymbolIcon(AppSymbol.Forward, contentDescription = null, tint = AppUiTheme.palette.muted, modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = if (expanded) 90f else 0f })
+        else DisclosureArrow(expanded)
     }
 }

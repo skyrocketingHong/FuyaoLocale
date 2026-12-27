@@ -1,5 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop
 
+import ing.fuyaoskyrocket.ui.lollipop.LollipopRipple
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -17,15 +18,8 @@ import ing.fuyaoskyrocket.ui.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.*
 
-internal val LocalLollipopDialogContent = staticCompositionLocalOf { false }
-
 @Composable
-internal fun LollipopVerticalScrollBar(listState: androidx.compose.foundation.lazy.LazyListState, modifier: Modifier = Modifier) {
-    LegacyVerticalScrollBar(rememberLollipopDrawable(R.drawable.lollipop_scrollbar_handle_material), fadeDelayMillis = 300, fadeDurationMillis = 250, listState = listState, modifier = modifier)
-}
-
-@Composable
-internal fun Modifier.lollipopListDivider(): Modifier = if (LocalLollipopDialogContent.current) this else
+internal fun Modifier.lollipopListDivider(): Modifier =
     legacyDrawable(rememberLollipopDrawable(R.drawable.lollipop_list_divider_material),
         boundsMode = LegacyDrawableBounds.Horizontal, alignment = Alignment.BottomCenter)
 
@@ -76,6 +70,6 @@ internal fun LollipopChoiceRow(title: String, subtitle: String?, selected: Boole
             if (subtitle != null) BasicText(subtitle, style = lollipopTextStyle(14).copy(color = colors.secondary), maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
         }
         trailingAction?.invoke()
-        LollipopRadioButton(selected, null)
+        ing.fuyaoskyrocket.ui.component.FuyaoRadioButton(selected, null)
     }
 }

@@ -4,6 +4,13 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.3.3 (Unreleased)
+
+### Fixed
+
+- The App list and Language guard settings now use the same title transition and predictive back effect as the built-in settings on phones and wide screens.
+- Language groups, app details, search, selection and system language reordering now use shared motion settings. Cancelling a back gesture keeps the current group or draft in place.
+
 ## 27.3.2 (2026-12-27)
 
 ### Improved

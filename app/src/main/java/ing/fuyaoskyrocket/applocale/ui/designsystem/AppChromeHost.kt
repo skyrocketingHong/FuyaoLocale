@@ -1,6 +1,5 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem
 
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.only
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -45,32 +44,9 @@ val LocalBottomDockMetrics = compositionLocalOf {
  */
 val LocalSceneBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
-/**
- * Shared presence state of the host's bottom dock (glass or standard form).
- * The host writes [isRouteAllowed] from its top-level-destination check; a
- * screen whose own bottom surface takes over the edge (for example selection
- * mode) sets [isSuppressed]. [isVisible] is the derived target;
- * [isPresent] stays true while the exit transition still runs, and is what
- * bottom reservations wait for.
- */
-class GlassNavigationBarVisibility(initialPresent: Boolean = false) {
-    var isRouteAllowed by mutableStateOf(false)
+/** Selection temporarily replaces the dock. FuyaoNavigationHost owns its actual presence. */
+class GlassNavigationBarVisibility {
     var isSuppressed by mutableStateOf(false)
-    val isVisible: Boolean get() = isRouteAllowed && !isSuppressed
-
-    /**
-     * The single transition source for the dock's presence. Only the host
-     * retargets it, from [isVisible]; consumers read [isPresent] instead of
-     * writing animation state of their own.
-     */
-    internal val presence = MutableTransitionState(initialPresent)
-
-    /** True while the dock still occupies the bottom edge, including its exits. */
-    val isPresent: Boolean get() = presence.currentState || presence.targetState
-
-    /** Whether the dock may accept interaction right now. */
-    internal var isPresentationReady by mutableStateOf(true)
-    val canInteract: Boolean get() = isVisible && isPresentationReady
 }
 
 val LocalGlassNavigationBarVisibility =

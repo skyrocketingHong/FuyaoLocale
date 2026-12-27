@@ -17,6 +17,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.LollipopTopTabs
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.*
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalPagerPageScaffold
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelNavigation
+import ing.fuyaoskyrocket.ui.app.UnlinkedTitle
 
 /** Owns geometry and aligned fixed chrome; page models and navigation stay in the supplied slots. */
 @Composable
@@ -42,7 +43,9 @@ fun AppListDetailLayout(contextual: Boolean, list: @Composable () -> Unit, detai
             },
             separator = { Box(Modifier.fillMaxSize().background(AppUiTheme.palette.divider)) },
             detail = {
-                CompositionLocalProvider(LocalAppPaneChrome provides if (provideChrome) AppPaneChrome(chrome, 1, tabsVisible) else null, content = detail)
+                UnlinkedTitle {
+                    CompositionLocalProvider(LocalAppPaneChrome provides if (provideChrome) AppPaneChrome(chrome, 1, tabsVisible) else null, content = detail)
+                }
             },
         )
         if (tabsVisible) {

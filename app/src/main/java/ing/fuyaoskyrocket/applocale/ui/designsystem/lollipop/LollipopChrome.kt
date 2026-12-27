@@ -1,5 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop
 
+import ing.fuyaoskyrocket.ui.lollipop.LollipopRipple
 import androidx.compose.foundation.*
 import androidx.compose.foundation.selection.selectable
 import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
@@ -24,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.ui.R as ThemeR
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAnimatedChromeHeight
+import ing.fuyaoskyrocket.ui.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.rememberAppPaneChrome
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.*
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelNavigation
@@ -97,7 +98,7 @@ internal fun LollipopScaffold(modifier: Modifier = Modifier, topLevelNavigation:
     Box(modifier.fillMaxSize().background(containerColor)) {
         Column(Modifier.fillMaxSize().padding(horizontal)) {
             Spacer(Modifier.fillMaxWidth().height(top).background(colors.primaryDark))
-            AppAnimatedChromeHeight(Modifier.zIndex(1f)) {
+            Box(Modifier.fillMaxWidth().zIndex(1f).animateLayoutSize()) {
                 Column {
                     Column(Modifier.shadow(if (pane == null) ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme.elevation.toolbar else 0.dp)) {
                         Box(Modifier.onSizeChanged { pane?.state?.reportTitle(pane.pane, it.height) }) { topBar() }

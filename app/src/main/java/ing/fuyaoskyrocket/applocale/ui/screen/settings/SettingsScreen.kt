@@ -2,9 +2,9 @@ package ing.fuyaoskyrocket.applocale.ui.screen.settings
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +33,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
@@ -63,7 +65,6 @@ import ing.fuyaoskyrocket.applocale.ui.screen.tabScrollToTopKeyAction
 internal fun SettingsScreen(
     sharedSettings: SettingsScope,
     pane: SettingsPaneState,
-    shared: SharedTransitionScope,
     route: AnimatedVisibilityScope,
     onOpenCategory: (SettingsCategory) -> Unit,
     category: SettingsCategory? = null,
@@ -100,7 +101,13 @@ internal fun SettingsScreen(
                     }
                 }
             }
-            val indexState = if (wide && activePage) pane.overview else overviewState
+            // During a back preview each entry owns a real, independently measured list.
+            // The outgoing copy freezes at the index position handed to the new entry.
+            val indexState = if (wide && activePage) {
+                if (routeVisible) pane.overview else remember(pane) {
+                    LazyListState(pane.overview.firstVisibleItemIndex, pane.overview.firstVisibleItemScrollOffset)
+                }
+            } else overviewState
             if (tabScrollCoordinator != null && routeVisible) {
                 TabScrollToTopConsumer(tabScrollCoordinator, AppNavigationDestination.Settings, indexState)
             }
@@ -132,29 +139,12 @@ internal fun SettingsScreen(
             }
             when {
                 wide -> Row(Modifier.widthIn(max = 1120.dp).fillMaxSize().align(Alignment.TopCenter)) {
-                    val paneBounds = with(shared) { rememberSharedContentState("wide-settings-detail") }
-                    val indexModifier = Modifier.width(280.dp)
-                    if (!activePage || routeVisible) {
-                        overview(with(shared) {
-                            indexModifier.renderInSharedTransitionScopeOverlay(
-                                zIndexInOverlay = 1f,
-                                renderInOverlay = {
-                                    activePage && paneBounds.isMatchFound && route.transition.currentState != route.transition.targetState
-                                },
-                            )
-                        })
-                    } else Spacer(indexModifier)
+                    overview(Modifier.width(280.dp))
                     Spacer(
                         Modifier.padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
                             .fillMaxHeight().width(1.dp).background(AppUiTheme.palette.divider),
                     )
-                    if (activePage) {
-                        with(shared) {
-                            SettingsDetailPane(route, paneBounds, stringResource(selectedCategory.title), Modifier.weight(1f).fillMaxSize()) {
-                                detail(selectedCategory, Modifier.fillMaxSize())
-                            }
-                        }
-                    } else detail(selectedCategory, Modifier.weight(1f))
+                    detail(selectedCategory, Modifier.weight(1f))
                 }
                 category != null -> detail(category, Modifier.readableContentWidth().align(Alignment.TopCenter))
                 else -> overview(Modifier.readableContentWidth().align(Alignment.TopCenter))
@@ -180,32 +170,25 @@ private fun SettingsIndex(
                     val focus = remember(option) { FocusRequester() }
                     if (option == restoreFocus) LaunchedEffect(focus) { focus.requestFocus() }
                     val summary = if (selectedCategory == null) stringResource(option.description) else null
-                    if (selectedCategory == null) {
-                        val icon = when (option) {
-                            SettingsCategory.LanguageGuard -> Icons.TwoTone.Shield
-                            SettingsCategory.AppList -> Icons.TwoTone.Apps
-                        }
-                        androidx.compose.foundation.layout.Box(Modifier.focusRequester(focus)) {
-                            ing.fuyaoskyrocket.ui.component.FuyaoNavigationPreference(
-                                stringResource(option.title), { onOpenCategory(option) }, summary, icon)
-                        }
-                    } else AppSettingsCategoryItem(
-                        modifier = Modifier.focusRequester(focus),
-                        title = stringResource(option.title),
-                        summary = summary,
-                        symbol = option.symbol,
-                        selected = selectedCategory == option,
-                        onClick = { onOpenCategory(option) },
-                    )
+                    val selected = selectedCategory == option
+                    val icon = when {
+                        selected -> Icons.TwoTone.Check
+                        option == SettingsCategory.LanguageGuard -> Icons.TwoTone.Shield
+                        else -> Icons.TwoTone.Apps
+                    }
+                    val selection = if (selectedCategory == null) Modifier else Modifier.semantics {
+                        this.selected = selected
+                    }
+                    Box(Modifier.focusRequester(focus).then(selection)) {
+                        ing.fuyaoskyrocket.ui.component.FuyaoNavigationPreference(
+                            stringResource(option.title), { onOpenCategory(option) }, summary, icon)
+                    }
                 }
             }
             if (selectedCategory == null) {
                 FuyaoSettingsGroup(stringResource(R.string.app_name)) { categories() }
             } else {
-                Column(
-                    Modifier.selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
-                ) { categories() }
+                FuyaoSettingsGroup("", Modifier.selectableGroup()) { categories() }
             }
         }
         item("shared_settings") {

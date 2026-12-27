@@ -1,5 +1,7 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 
+import ing.fuyaoskyrocket.ui.motion.HomeSearchPart
+import ing.fuyaoskyrocket.ui.motion.homeSearchEndpoint
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle
 import ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.*
 import ing.fuyaoskyrocket.applocale.ui.designsystem.eclair.*
@@ -7,7 +9,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.AppControlFamily
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -56,7 +56,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -64,7 +63,6 @@ import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloActionBar
-import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloActionBarTitle
 
 /** Compact top bar content height, following the FuyaoColorPicker app bar design. */
 private val CompactAppBarHeight = 48.dp
@@ -89,106 +87,6 @@ private val CompactAppBarInsets: WindowInsets
 @Composable
 private fun chromeContainerColor(base: androidx.compose.ui.graphics.Color): androidx.compose.ui.graphics.Color =
     if (ing.fuyaoskyrocket.ui.LocalAppearance.current.blur) androidx.compose.ui.graphics.Color.Transparent else base
-
-/**
- * Theme-aware top app bar. The Miuix style renders the native miuix small app bar
- * (String title, miuix typography and colours); the other styles keep Material 3 at
- * the compact FuyaoColorPicker height instead of the default 64dp.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AppTopAppBar(
-    title: String,
-    modifier: Modifier = Modifier,
-    navigationIcon: @Composable () -> Unit = {},
-    actions: (@Composable RowScope.() -> Unit)? = null,
-    titleAlpha: Float = 1f,
-) {
-    if (AppUiTheme.style == AppThemeStyle.MOCHI) {
-        Row(modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            navigationIcon()
-            AppText(title, Modifier.weight(1f).padding(horizontal = 8.dp).graphicsLayer {
-                alpha = titleAlpha.coerceIn(0f, 1f)
-            }, style = AppUiTheme.textStyles.pageTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            actions?.invoke(this)
-        }
-        return
-    }
-    if (AppUiTheme.policy.controls == AppControlFamily.Material2) {
-        androidx.compose.material.TopAppBar(
-            title = { androidx.compose.material.Text(title, style = AppUiTheme.textStyles.pageTitle,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.graphicsLayer { alpha = titleAlpha.coerceIn(0f, 1f) }) },
-            windowInsets = CompactAppBarInsets, modifier = modifier,
-            navigationIcon = navigationIcon, actions = actions ?: {},
-            backgroundColor = AppUiTheme.palette.surface, contentColor = AppUiTheme.palette.foreground,
-            elevation = AppUiTheme.elevation.toolbar,
-        )
-        return
-    }
-    if (AppUiTheme.policy.controls == AppControlFamily.Lollipop) {
-        LollipopToolbar(modifier, title = { LollipopToolbarTitle(title) }, navigation = navigationIcon, actions = actions ?: {})
-        return
-    }
-    if (AppUiTheme.policy.controls == AppControlFamily.Eclair) {
-        EclairTitleBar(title, modifier, navigationIcon, actions)
-        return
-    }
-    if (AppUiTheme.policy.controls == AppControlFamily.Holo) {
-        ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloActionBar(
-            modifier = modifier,
-            title = { HoloActionBarTitle(text = title) },
-            navigation = navigationIcon,
-            actions = actions ?: {},
-        )
-        return
-    }
-    if (AppUiTheme.policy.controls == AppControlFamily.Miuix) {
-        top.yukonga.miuix.kmp.basic.SmallTopAppBar(
-            title = title,
-            modifier = modifier,
-            color = chromeContainerColor(
-                top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
-            ),
-            // The native bar has no composable title slot; the alpha rides the
-            // resolved onSurface title colour instead of a Material Text overlay.
-            titleColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface.copy(
-                alpha = titleAlpha.coerceIn(0f, 1f),
-            ),
-            navigationIcon = navigationIcon,
-            actions = actions ?: {},
-        )
-    } else {
-        androidx.compose.material3.TopAppBar(
-            title = {
-                Text(
-                    text = title,
-                    style = AppUiTheme.textStyles.pageTitle,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.graphicsLayer {
-                        alpha = titleAlpha.coerceIn(0f, 1f)
-                    },
-                )
-            },
-            modifier = modifier,
-            navigationIcon = navigationIcon,
-            actions = actions ?: {},
-            expandedHeight = maxOf(
-                if (AppUiTheme.style == ing.fuyaoskyrocket.applocale.ui.designsystem.AppThemeStyle.MATERIAL3_EXPRESSIVE) 64.dp else CompactAppBarHeight,
-                with(LocalDensity.current) { AppUiTheme.textStyles.pageTitle.lineHeight.toDp() } + 8.dp,
-            ),
-            windowInsets = CompactAppBarInsets,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = chromeContainerColor(MaterialTheme.colorScheme.surface),
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-        )
-    }
-}
 
 /** Search owns temporary chrome; the ordinary page title and actions live in its card. */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -18,10 +18,9 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIconButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolVector
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTextButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppToolbarIconButton
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTopAppBar
+import ing.fuyaoskyrocket.ui.component.FuyaoSelectionBar
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.HoloContextualBar
 
 /**
@@ -59,15 +58,8 @@ fun SelectionTopAppBar(
         )
         return
     }
-    AppTopAppBar(
-        navigationIcon = {
-            AppIconButton(onClick = onClose) {
-                AppSymbolIcon(
-                    symbol = AppSymbol.Close,
-                    contentDescription = stringResource(R.string.exit_selection),
-                )
-            }
-        },
+    FuyaoSelectionBar(
+        onClose = onClose,
         title = stringResource(R.string.selected_count, selectedCount),
         actions = {
             AppIconButton(onClick = onSelectAll) {

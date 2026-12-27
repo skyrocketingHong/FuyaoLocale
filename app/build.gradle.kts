@@ -5,10 +5,10 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
-    id("ing.fuyaoskyrocket.ui.apk") version "27.2.0"
+    id("ing.fuyaoskyrocket.ui.apk") version "27.2.1"
 }
 
-val appVersion = "27.3.2"
+val appVersion = "27.3.3"
 fuyaoApk {
     productVersion.set(appVersion)
 }
@@ -81,9 +81,9 @@ android {
 }
 
 dependencies {
-    debugImplementation("ing.fuyaoskyrocket.ui:diagnostics:27.2.0")
+    debugImplementation("ing.fuyaoskyrocket.ui:diagnostics:27.2.1")
     debugImplementation(libs.ui.tooling)
-    implementation("ing.fuyaoskyrocket.ui:liquidglass:27.2.0")
+    implementation("ing.fuyaoskyrocket.ui:liquidglass:27.2.1")
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.json)

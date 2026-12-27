@@ -1,5 +1,10 @@
 package ing.fuyaoskyrocket.applocale.ui.languagepicker
 
+import ing.fuyaoskyrocket.ui.motion.GroupMotion
+import ing.fuyaoskyrocket.ui.motion.groupFocus
+import ing.fuyaoskyrocket.ui.motion.groupTitle
+import ing.fuyaoskyrocket.ui.component.animateListRow
+
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.LocalAppContentPadding
 import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.*
@@ -115,7 +120,7 @@ internal fun LocalePickerUiState.candidateOptions(
  * language groups. Search results are selectable locales rather than another level of groups.
  * Opening a group replaces the directory with a section heading and radio-style locale choices.
  *
- * Round-8 036: the list is wrapped in the shared [LanguageGroupTransition], so
+ * Round-8 036: the list is wrapped in the shared [GroupMotion], so
  * every directory-style caller gets the same predictive group return. The
  * three scroll states live OUTSIDE the transition so the parent directory
  * position survives the drill-in and back. [backEnabled] must follow the
@@ -142,7 +147,7 @@ fun LanguagePickerContent(
     val rowInset = AppUiTheme.spacing.rowOuterInset
     val contentInset = ing.fuyaoskyrocket.applocale.ui.designsystem.component.appListContentInset()
 
-    LanguageGroupTransition(
+    GroupMotion(
         groupId = state.selectedGroupId,
         onBack = { onAction(LocalePickerAction.BackToGroups) },
         backEnabled = backEnabled,
@@ -433,8 +438,8 @@ private fun LazyListScope.groupLocaleItems(
             AppText(
                 text = group.localizedLanguage,
                 modifier = Modifier
-                    .languageGroupTitle(group.id)
-                    .languageGroupFocus(group.id)
+                    .groupTitle(group.id)
+                    .groupFocus(group.id)
                     .focusable()
                     .semantics { heading() },
                 style = AppUiTheme.textStyles.pageTitle,
@@ -685,7 +690,7 @@ private fun SectionHeader(text: String, modifier: Modifier = Modifier) = AppSect
 @Composable
 private fun LanguageGroupRow(group: LocaleGroup, onClick: () -> Unit, modifier: Modifier = Modifier) {
     AppListRow(title = group.localizedLanguage, subtitle = group.supportingLabel(), onClick = onClick,
-        modifier = modifier.languageGroupFocus(group.id), titleModifier = Modifier.languageGroupTitle(group.id),
+        modifier = modifier.groupFocus(group.id), titleModifier = Modifier.groupTitle(group.id),
         leading = { LocaleBadge(group.id, preferRegion = false, modifier = it) }, leadingSize = AppLayout.localeBadgeSize,
         trailing = { AppRowAffordance() })
 }

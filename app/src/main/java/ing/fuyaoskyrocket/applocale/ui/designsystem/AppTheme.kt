@@ -1,5 +1,8 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem
 
+import ing.fuyaoskyrocket.ui.rememberSystemMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

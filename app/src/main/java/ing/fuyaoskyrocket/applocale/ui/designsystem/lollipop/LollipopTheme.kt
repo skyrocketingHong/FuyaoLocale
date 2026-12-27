@@ -1,5 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop
 
+import ing.fuyaoskyrocket.ui.lollipop.LollipopRipple
 import android.content.Context
 import android.view.ContextThemeWrapper
 import androidx.annotation.DrawableRes

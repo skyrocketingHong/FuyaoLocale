@@ -21,7 +21,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.HomeSearchTransitionHost
+import ing.fuyaoskyrocket.ui.motion.HomeSearchTransitionHost
 
 /** Whether this page, rather than an adjacent preview, owns input and foreground work. */
 val LocalTopLevelPageActive = compositionLocalOf { true }

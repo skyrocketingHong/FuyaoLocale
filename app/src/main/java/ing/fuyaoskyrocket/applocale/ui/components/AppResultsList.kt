@@ -23,7 +23,7 @@ import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
 import ing.fuyaoskyrocket.applocale.data.system.AppIconLoader
 import ing.fuyaoskyrocket.applocale.model.AppModel
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppVerticalScrollBar
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.animateListRow
+import ing.fuyaoskyrocket.ui.component.animateListRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 
 /**

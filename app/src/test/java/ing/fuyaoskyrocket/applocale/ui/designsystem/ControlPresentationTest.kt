@@ -1,6 +1,5 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem
 
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.switchDragFraction
 import ing.fuyaoskyrocket.applocale.ui.designsystem.holo.holoSwitchGeometry
 import org.junit.Assert.*
 import org.junit.Test
@@ -40,15 +39,5 @@ class ControlPresentationTest {
             assertEquals(0f, geometry.thumbLeft(0f, false), .001f)
             assertEquals(geometry.width, geometry.thumbLeft(1f, false) + geometry.thumbWidth, .001f)
         }
-    }
-
-    @Test fun switchMovementTracksPixelsWithoutDependingOnDensityOrDirection() {
-        for (density in listOf(1f, 2f, 3.5f)) {
-            assertEquals(.6f, switchDragFraction(0f, 12f * density, 20f * density, false), .001f)
-            assertEquals(.4f, switchDragFraction(1f, 12f * density, 20f * density, true), .001f)
-        }
-        assertEquals(1f, switchDragFraction(.5f, 100f, 20f, false), .001f)
-        assertEquals(0f, switchDragFraction(.5f, -100f, 20f, false), .001f)
-        assertEquals(.5f, switchDragFraction(.5f, 100f, 0f, false), .001f)
     }
 }

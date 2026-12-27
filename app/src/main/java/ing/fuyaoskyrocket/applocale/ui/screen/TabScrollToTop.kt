@@ -4,6 +4,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -13,7 +15,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
@@ -89,6 +91,7 @@ fun TabScrollToTopConsumer(
     isReady: () -> Boolean = { true },
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    val motion = rememberUpdatedState(LocalAppMotionEnabled.current)
     LaunchedEffect(coordinator, destination, listState) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             coordinator.pendingRequest.collectLatest { request ->
@@ -96,7 +99,7 @@ fun TabScrollToTopConsumer(
                 snapshotFlow { isReady() }.first { it }
                 try {
                     if (listState.layoutInfo.totalItemsCount > 0) {
-                        listState.animateScrollToItem(0, 0)
+                        if (motion.value) listState.animateScrollToItem(0) else listState.scrollToItem(0)
                     }
                 } finally {
                     coordinator.acknowledge(request)

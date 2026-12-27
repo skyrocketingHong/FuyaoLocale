@@ -37,7 +37,7 @@ internal fun EclairBatchPanel(
                 EclairButton(stringResource(R.string.clear_selection), actions.onClear, enabled = interactive && !isApplying)
                 EclairButton(stringResource(R.string.set_language), onApply, enabled = interactive && hasSelection && !isApplying)
             }
-            if (isApplying) EclairProgress(horizontal = true)
+            if (isApplying) ing.fuyaoskyrocket.ui.component.FuyaoLinearProgress()
         }
     }
 }

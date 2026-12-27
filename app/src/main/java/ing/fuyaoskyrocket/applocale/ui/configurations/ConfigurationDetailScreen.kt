@@ -1,11 +1,11 @@
 package ing.fuyaoskyrocket.applocale.ui.configurations
 
+import ing.fuyaoskyrocket.ui.component.animateListRow
 import ing.fuyaoskyrocket.ui.component.deleteRow
 import ing.fuyaoskyrocket.ui.component.deleteViewport
 import ing.fuyaoskyrocket.ui.component.rememberDeleteEffects
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.*
-import androidx.activity.compose.PredictiveBackHandler
-import kotlinx.coroutines.CancellationException
+import ing.fuyaoskyrocket.ui.component.FuyaoBackHandler
 import kotlinx.coroutines.flow.collect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +52,7 @@ import ing.fuyaoskyrocket.applocale.model.SavedLocaleConfiguration
 import ing.fuyaoskyrocket.applocale.ui.components.rememberSystemLocaleTag
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
+import ing.fuyaoskyrocket.ui.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppCircularProgressIndicator
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownItem
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppIconButton
@@ -90,13 +90,9 @@ fun ConfigurationDetailScreen(
     val latestDraftExit by rememberUpdatedState(draftExit)
     val latestOnConfigurationReplaced by rememberUpdatedState(onConfigurationReplaced)
     val lifecycleOwner = LocalLifecycleOwner.current
-    PredictiveBackHandler(enabled = (uiState.isDraftDirty || uiState.isSavingDraft) && editingPackage == null) { progress ->
-        try {
-            progress.collect { }
-            requestExit(navigateBack)
-        } catch (_: CancellationException) {
-            // An aborted gesture keeps the draft and does not open confirmation.
-        }
+    // Only a completed back request can start the draft confirmation flow.
+    FuyaoBackHandler(enabled = (uiState.isDraftDirty || uiState.isSavingDraft) && editingPackage == null) {
+        requestExit(navigateBack)
     }
 
     LaunchedEffect(configurationId) {

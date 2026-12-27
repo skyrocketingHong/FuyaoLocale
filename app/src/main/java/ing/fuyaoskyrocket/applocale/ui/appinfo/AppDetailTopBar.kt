@@ -14,7 +14,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownMenu
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSearchableTopAppBar
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppToolbarIconButton
-import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.LocalIdentityRoute
+import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.LocalDetailRoute
 import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.focusOnRouteEntry
 
 /** Search remains composed so opening it can request focus from the same owner. */
@@ -42,7 +42,7 @@ fun AppDetailTopBar(
     ) {
         ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar(
             title = stringResource(R.string.app_language), modifier = modifier, back = onBack,
-            titleModifier = Modifier, backModifier = Modifier.focusOnRouteEntry(LocalIdentityRoute.current != null),
+            titleModifier = Modifier, backModifier = Modifier.focusOnRouteEntry(LocalDetailRoute.current),
             actions = {
                 AppDetailActions(state.packageName, !state.isLoading, onOpenSearch, onOpen, onForceStop, onSettings)
             },

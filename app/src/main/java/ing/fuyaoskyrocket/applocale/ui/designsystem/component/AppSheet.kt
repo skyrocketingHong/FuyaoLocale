@@ -14,7 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppPickerPresentation
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
+import ing.fuyaoskyrocket.ui.animateLayoutSize
 
 /**
  * Theme-aware modal bottom sheet. The Miuix style shows the native miuix window

@@ -63,7 +63,7 @@ internal fun HoloContextualBar(
                 .padding(start = 4.dp),
         )
         if (isApplying) {
-            HoloCircularProgress(modifier = Modifier.padding(end = 12.dp))
+            ing.fuyaoskyrocket.ui.component.FuyaoCircularProgress(modifier = Modifier.padding(end = 12.dp))
         } else {
             primaryAction?.invoke()
             overflow?.invoke()

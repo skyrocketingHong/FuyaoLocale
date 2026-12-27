@@ -1,10 +1,7 @@
 package ing.fuyaoskyrocket.applocale.ui.systemlanguages
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.spring
+import ing.fuyaoskyrocket.ui.motion.reorderScale
+import ing.fuyaoskyrocket.ui.motion.settleReorder
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -29,7 +26,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import ing.fuyaoskyrocket.applocale.model.LocaleOption
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppMotion
+import ing.fuyaoskyrocket.ui.AppMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
@@ -221,7 +218,7 @@ internal class SystemLocaleReorderState(
         pickupJob?.cancel()
         if (phase == SystemLocaleReorderPhase.Dragging) {
             if (motionEnabled()) {
-                pickupJob = scope.launch { animateScale(0.82f) }
+                pickupJob = scope.launch { setLifted(true) }
             } else {
                 frame = frame.copy(scale = 1f)
             }
@@ -231,11 +228,8 @@ internal class SystemLocaleReorderState(
         }
     }
 
-    private suspend fun animateScale(target: Float) {
-        if (frame.scale == target) return
-        animate(frame.scale, target, animationSpec = tween(150, easing = AppMotion.StateEasing)) { scale, _ ->
-            frame = frame.copy(scale = scale)
-        }
+    private suspend fun setLifted(lifted: Boolean) {
+        reorderScale(frame.scale, lifted) { frame = frame.copy(scale = it) }
     }
 
     fun updatePointer(position: Offset) {
@@ -303,22 +297,13 @@ internal class SystemLocaleReorderState(
             return
         }
         coroutineScope {
-            launch { animateScale(1f) }
+            launch { setLifted(false) }
             var releaseVelocity = Offset(0f, velocityY)
             snapshotFlow { rowBounds[tag]?.topLeft }.mapLatest { target ->
                 if (target != null) {
-                    val offset = Animatable(frame.position, Offset.VectorConverter)
-                    offset.animateTo(
-                        targetValue = target,
-                        animationSpec = spring(
-                            dampingRatio = AppMotion.ReturnDampingRatio,
-                            stiffness = AppMotion.ReturnStiffness,
-                            visibilityThreshold = Offset(AppMotion.PixelThreshold, AppMotion.PixelThreshold),
-                        ),
-                        initialVelocity = releaseVelocity,
-                    ) {
-                        frame = frame.copy(position = value)
-                        releaseVelocity = this.velocity
+                    settleReorder(frame.position, target, releaseVelocity) { position, velocity ->
+                        frame = frame.copy(position = position)
+                        releaseVelocity = velocity
                     }
                 }
                 Unit

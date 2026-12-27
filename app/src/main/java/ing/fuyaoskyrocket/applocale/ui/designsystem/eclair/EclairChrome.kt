@@ -30,7 +30,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppAnimatedChromeHeight
+import ing.fuyaoskyrocket.ui.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.revealSelectedTab
 import ing.fuyaoskyrocket.applocale.ui.designsystem.rememberAppPaneChrome
 import ing.fuyaoskyrocket.applocale.R
@@ -135,7 +135,7 @@ internal fun EclairScaffold(
     Box(modifier.fillMaxSize().background(containerColor)) {
         Column(Modifier.fillMaxSize().padding(horizontal)) {
             Spacer(Modifier.fillMaxWidth().height(top).background(Color.Black))
-            AppAnimatedChromeHeight(Modifier.zIndex(1f)) {
+            Box(Modifier.fillMaxWidth().zIndex(1f).animateLayoutSize()) {
                 Column {
                     Box(Modifier.onSizeChanged { pane?.state?.reportTitle(pane.pane, it.height) }) { topBar() }
                     if (pane != null) Spacer(Modifier.height(with(density) {

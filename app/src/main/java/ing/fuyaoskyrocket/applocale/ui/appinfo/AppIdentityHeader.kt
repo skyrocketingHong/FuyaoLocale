@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
-import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.appIdentity
+import ing.fuyaoskyrocket.applocale.ui.designsystem.motion.identityAnchor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +24,7 @@ import ing.fuyaoskyrocket.applocale.ui.components.LocaleBadge
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
+import ing.fuyaoskyrocket.ui.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
 
 /** App identity and the language actually applied; neither is a directory choice. */
@@ -46,7 +46,7 @@ fun AppIdentityHeader(
             val stacked = maxWidth < 280.dp || LocalDensity.current.fontScale >= 1.5f
             if (stacked) {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-                    AppIcon(packageName, iconLoader, Modifier.appIdentity(packageName, title = false).size(AppLayout.appHeaderIconSize))
+                    AppIcon(packageName, iconLoader, Modifier.identityAnchor(packageName, title = false).size(AppLayout.appHeaderIconSize))
                     IdentityText(label, packageName)
                 }
             } else {
@@ -55,7 +55,7 @@ fun AppIdentityHeader(
                     horizontalArrangement = Arrangement.spacedBy(AppLayout.homeListIconTextGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AppIcon(packageName, iconLoader, Modifier.appIdentity(packageName, title = false).size(AppLayout.appHeaderIconSize))
+                    AppIcon(packageName, iconLoader, Modifier.identityAnchor(packageName, title = false).size(AppLayout.appHeaderIconSize))
                     IdentityText(label, packageName, Modifier.weight(1f))
                 }
             }
@@ -101,7 +101,7 @@ private fun IdentityText(label: String, packageName: String, modifier: Modifier 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         AppText(
             text = label,
-            modifier = Modifier.appIdentity(packageName, title = true).semantics { heading() },
+            modifier = Modifier.identityAnchor(packageName, title = true).semantics { heading() },
             style = AppUiTheme.textStyles.pageTitle,
             maxLines = Int.MAX_VALUE,
         )

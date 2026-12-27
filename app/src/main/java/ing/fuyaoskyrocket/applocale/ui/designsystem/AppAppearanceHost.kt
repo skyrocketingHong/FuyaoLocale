@@ -1,11 +1,9 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem
 
+import ing.fuyaoskyrocket.ui.motion.ThemeRevealHost
+import ing.fuyaoskyrocket.ui.rememberSystemMotionEnabled
 import android.app.LocaleManager
 import android.os.LocaleList
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -24,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -66,9 +63,6 @@ val LocalAppearanceFailures = staticCompositionLocalOf<SharedFlow<Unit>?> { null
 
 /** Phase timings; FastOutSlowIn everywhere for this first implementation. */
 private object AppearanceMotion {
-    const val FadeOutMillis = 90
-    const val FadeInMillis = 150
-    const val BackgroundMillis = 240
     const val FrameTimeoutMillis = 500L
     const val LocaleTimeoutMillis = 2500L
 }
@@ -138,12 +132,12 @@ fun AppAppearanceHost(
     val focusBlocker = remember { FocusRequester() }
     var pendingRestoreFocus by remember { mutableStateOf<FocusRequester?>(null) }
 
-    val alpha = remember {
-        Animatable(if (uiState.phase == AppearancePhase.Idle) 1f else 0f)
-    }
     var revealGeneration by remember { mutableStateOf(-1L) }
 
-    AppThemeReveal(enabled = !snap && preferences.themeRevealAnimation) { reveal ->
+    ThemeRevealHost(
+        enabled = !snap && preferences.themeRevealAnimation,
+        initiallyVisible = uiState.phase == AppearancePhase.Idle,
+    ) { reveal ->
     // Phase driver. Snap mode (duration scale 0) goes straight to each target
     // and still walks the same state machine so preferences commit exactly once.
     LaunchedEffect(uiState.phase, uiState.generation, snap) {
@@ -152,43 +146,28 @@ fun AppAppearanceHost(
             AppearancePhase.Idle -> {
                 reveal.discard()
                 revealGeneration = -1L
-                alpha.snapTo(1f)
+                reveal.fade(visible = true, immediate = true)
             }
             AppearancePhase.FadingOut -> {
                 reveal.discard()
                 // ThemeReveal's snapshot and clipping are ported from FuyaoPhotos;
                 // language changes keep the existing configuration handoff.
                 val wantsReveal = !snap && preferences.themeRevealAnimation && !uiState.hasPendingLocale
-                revealGeneration = if (wantsReveal) generation else -1L
                 val captured = wantsReveal && reveal.capture(generation)
                 revealGeneration = if (captured) generation else -1L
-                if (captured) {
-                    alpha.snapTo(1f)
-                } else if (snap) {
-                    alpha.snapTo(1f)
-                } else {
-                    alpha.animateTo(
-                        0f,
-                        tween(AppearanceMotion.FadeOutMillis, easing = FastOutSlowInEasing),
-                    )
-                }
+                reveal.fade(visible = captured || snap, immediate = captured || snap)
                 viewModel.onFadeOutFinished(generation)
             }
 
             AppearancePhase.Applying, AppearancePhase.AwaitingFrame ->
-                alpha.snapTo(if (snap || revealGeneration == generation) 1f else 0f)
+                reveal.fade(visible = snap || revealGeneration == generation, immediate = true)
 
             AppearancePhase.FadingIn -> {
                 if (revealGeneration == generation) {
-                    alpha.snapTo(1f)
+                    reveal.fade(visible = true, immediate = true)
                     if (snap) reveal.discard(generation) else reveal.reveal(generation)
-                } else if (snap) {
-                    alpha.snapTo(1f)
                 } else {
-                    alpha.animateTo(
-                        1f,
-                        tween(AppearanceMotion.FadeInMillis, easing = FastOutSlowInEasing),
-                    )
+                    reveal.fade(visible = true, immediate = snap)
                 }
                 viewModel.onFadeInFinished(generation)
             }
@@ -314,12 +293,7 @@ fun AppAppearanceHost(
 
     val appliedStyle = uiState.applied.style
     val targetBackground = protectiveBackground(appliedStyle, resolvedDarkTheme)
-    val background by animateColorAsState(
-        targetValue = targetBackground,
-        animationSpec = tween(if (snap) 0 else AppearanceMotion.BackgroundMillis, easing = FastOutSlowInEasing),
-        label = "appearanceBackground",
-    )
-    val contentAlpha = alpha.value
+    val background = reveal.background(targetBackground, immediate = snap)
 
     val requester = remember(viewModel) {
         object : AppearanceRequester {
@@ -353,7 +327,7 @@ fun AppAppearanceHost(
                 // Below half alpha the content stops taking input of any kind:
                 // invisible content must not be clickable, reachable through the
                 // accessibility tree, or keyboard-activatable.
-                val gateInput = contentAlpha < 0.5f ||
+                val gateInput = !reveal.acceptsInput ||
                     ((snap || revealGeneration == uiState.generation) && uiState.phase != AppearancePhase.Idle)
                 val focusManager = LocalFocusManager.current
                 // One-shot per gate transition (not per recomposition): entering
@@ -371,9 +345,7 @@ fun AppAppearanceHost(
                     }
                 }
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { this.alpha = contentAlpha }
+                    modifier = reveal.contentModifier(Modifier.fillMaxSize())
                         .then(
                             if (gateInput) {
                                 Modifier

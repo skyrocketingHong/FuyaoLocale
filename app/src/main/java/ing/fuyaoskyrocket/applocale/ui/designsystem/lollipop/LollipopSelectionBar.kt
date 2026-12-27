@@ -13,13 +13,13 @@ internal fun LollipopSelectionBar(selectedCount: Int, onClose: () -> Unit, onSel
         title = { LollipopToolbarTitle(stringResource(R.string.selected_count, selectedCount)) },
         navigation = { AppToolbarIconButton(AppSymbol.Close, stringResource(R.string.exit_selection), onClose) },
         actions = {
-            if (isApplying) LollipopProgress()
-            else if (onApply != null) LollipopButton(stringResource(R.string.set_language), onApply,
-                enabled = selectedCount > 0, borderless = true)
+            if (isApplying) AppCircularProgressIndicator()
+            else if (onApply != null) AppTextButton(stringResource(R.string.set_language), onApply,
+                enabled = selectedCount > 0)
             Box {
                 var menuOpen by remember { mutableStateOf(false) }
                 AppToolbarIconButton(AppSymbol.Menu, stringResource(R.string.more_actions), { menuOpen = true })
-                LollipopMenu(menuOpen, { menuOpen = false }, listOf(
+                AppDropdownMenu(menuOpen, { menuOpen = false }, listOf(
                     AppDropdownItem(stringResource(R.string.select_all), onClick = onSelectAll),
                     AppDropdownItem(stringResource(R.string.clear_selection), onClick = onClear)))
             }

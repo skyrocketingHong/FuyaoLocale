@@ -1,5 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.appinfo
 
+import ing.fuyaoskyrocket.ui.motion.GroupMotion
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppCircularProgressIndicator
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -19,7 +20,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listTopReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
-import ing.fuyaoskyrocket.applocale.ui.languagepicker.LanguageGroupTransition
 import ing.fuyaoskyrocket.applocale.ui.languagepicker.LanguagePickerListStates
 import ing.fuyaoskyrocket.applocale.ui.languagepicker.LocalePickerAction
 import ing.fuyaoskyrocket.applocale.ui.languagepicker.LocalePickerUiState
@@ -47,7 +47,7 @@ fun AppDetailContent(
         pickerState.localeGroups.asSequence().flatMap { it.options.asSequence() }
             .firstOrNull { it.languageTag == appInfoState.currentLocaleTag }?.localizedDisplayName
     }
-    LanguageGroupTransition(
+    GroupMotion(
         groupId = pickerState.selectedGroupId,
         onBack = { onPickerAction(LocalePickerAction.BackToGroups) },
         backEnabled = backEnabled,

@@ -1,5 +1,7 @@
 package ing.fuyaoskyrocket.applocale.ui.systemlanguages
 
+import ing.fuyaoskyrocket.ui.component.animateListRow
+import ing.fuyaoskyrocket.ui.motion.reorderOverlay
 import ing.fuyaoskyrocket.ui.component.deleteRow
 import ing.fuyaoskyrocket.ui.component.deleteViewport
 import ing.fuyaoskyrocket.ui.component.rememberDeleteEffects
@@ -7,7 +9,6 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppReorderRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDragSurface
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppToolbarAction
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppToolbarActions
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,8 +47,6 @@ import androidx.compose.ui.Modifier
 import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
 import ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -76,8 +75,7 @@ import ing.fuyaoskyrocket.applocale.ui.components.LocaleBadge
 import ing.fuyaoskyrocket.applocale.ui.components.ShizukuRequiredWarning
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppComponentDefaults
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
-import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalAppMotionEnabled
-import ing.fuyaoskyrocket.applocale.ui.designsystem.AppMotion
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
 import ing.fuyaoskyrocket.applocale.ui.designsystem.LocalBottomDockMetrics
@@ -427,14 +425,7 @@ private fun SystemLanguagesList(
                                 // the overlay translates, never the placeholder row.
                                 Modifier
                             } else {
-                                Modifier.animateItem(
-                                    fadeInSpec = null,
-                                    fadeOutSpec = null,
-                                    placementSpec = spring(
-                                        dampingRatio = AppMotion.ReturnDampingRatio,
-                                        stiffness = AppMotion.ReturnStiffness,
-                                    ),
-                                )
+                                animateListRow(fadeIn = false, fadeOut = false)
                             },
                         ),
                 ) {
@@ -591,17 +582,7 @@ private fun SystemLocaleDragOverlay(
     Box(
         modifier = Modifier
             .zIndex(1f)
-            .graphicsLayer {
-                val frame = state.frame
-                transformOrigin = TransformOrigin(
-                    frame.pivot.x / state.overlayWidth,
-                    frame.pivot.y / state.overlayHeight,
-                )
-                translationX = frame.position.x
-                translationY = frame.position.y
-                scaleX = frame.scale
-                scaleY = frame.scale
-            }
+            .reorderOverlay({ state.frame.position }, { state.frame.pivot }, { state.frame.scale })
             .size(width, height),
     ) {
         AppDragSurface(Modifier.fillMaxSize().clearAndSetSemantics { }) {

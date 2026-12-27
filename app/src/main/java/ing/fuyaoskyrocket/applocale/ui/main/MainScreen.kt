@@ -66,7 +66,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppFormSection
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTextButton
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.LocalHomeSearchTransition
+import ing.fuyaoskyrocket.ui.motion.LocalHomeSearchTransition
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackbarHostState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 import ing.fuyaoskyrocket.applocale.ui.languagepicker.BatchLanguageSheet

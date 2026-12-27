@@ -1,5 +1,6 @@
 package ing.fuyaoskyrocket.applocale.ui.designsystem.component
 
+import ing.fuyaoskyrocket.ui.lollipop.LollipopRipple
 import ing.fuyaoskyrocket.applocale.ui.designsystem.lollipop.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.indication
@@ -53,12 +54,7 @@ internal fun AppPreferenceCategory(title: String, modifier: Modifier = Modifier)
 
 @Composable
 internal fun AppDropdownButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    when (AppUiTheme.policy.controls) {
-        AppControlFamily.Lollipop -> LollipopDropdownButton(text, onClick, modifier)
-        AppControlFamily.Holo -> HoloDropdownButton(text, onClick, modifier)
-        AppControlFamily.Eclair -> EclairDropdownButton(text, onClick, modifier)
-        else -> AppButton(text, onClick, modifier)
-    }
+    ing.fuyaoskyrocket.ui.component.FuyaoDropdownButton(text, onClick, modifier)
 }
 
 @Composable

@@ -9,7 +9,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.service.LocaleGuardStatus
-import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
+import ing.fuyaoskyrocket.ui.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppBooleanPreference
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppPreferenceCategory
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSettingsRow

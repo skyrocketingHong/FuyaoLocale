@@ -55,6 +55,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
 import ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar
+import ing.fuyaoskyrocket.ui.app.NavigationTitleSource
+import ing.fuyaoskyrocket.ui.app.linkTitle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import ing.fuyaoskyrocket.applocale.ui.screen.pageHiltViewModel as hiltViewModel
@@ -67,7 +69,7 @@ import ing.fuyaoskyrocket.ui.component.DeleteEffects
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
-import ing.fuyaoskyrocket.applocale.ui.designsystem.animateLayoutSize
+import ing.fuyaoskyrocket.ui.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listBottomReserve
 import ing.fuyaoskyrocket.applocale.ui.designsystem.listTopReserve
 import ing.fuyaoskyrocket.applocale.ui.screen.TabScrollCoordinator
@@ -81,7 +83,7 @@ import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppTextButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbol
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppSymbolIcon
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppText
-import ing.fuyaoskyrocket.applocale.ui.designsystem.component.animateListRow
+import ing.fuyaoskyrocket.ui.component.animateListRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.rememberAppSnackbarHostState
 import ing.fuyaoskyrocket.applocale.ui.designsystem.readableContentWidth
 import ing.fuyaoskyrocket.applocale.ui.designsystem.wideContentWidth
@@ -609,33 +611,36 @@ private fun ConfigurationListItem(
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             .format(Date(configuration.createdAt))
     }
-    AppListRow(
-        title = stringResource(R.string.configuration_saved_at, formattedDate),
-        subtitle = stringResource(R.string.configuration_app_count, configuration.appCount),
-        selected = isSelected, onClick = onOpen, onLongClick = onExport, modifier = modifier,
-        trailing = {
-            Box {
-                var expanded by remember { mutableStateOf(false) }
-                AppIconButton(onClick = { expanded = true }, modifier = Modifier.size(48.dp)) {
-                    AppSymbolIcon(AppSymbol.Menu, stringResource(R.string.more_actions), modifier = Modifier.size(24.dp))
+    NavigationTitleSource(onOpen) { open ->
+        AppListRow(
+            title = stringResource(R.string.configuration_saved_at, formattedDate),
+            subtitle = stringResource(R.string.configuration_app_count, configuration.appCount),
+            titleModifier = Modifier.linkTitle(),
+            selected = isSelected, onClick = open, onLongClick = onExport, modifier = modifier,
+            trailing = {
+                Box {
+                    var expanded by remember { mutableStateOf(false) }
+                    AppIconButton(onClick = { expanded = true }, modifier = Modifier.size(48.dp)) {
+                        AppSymbolIcon(AppSymbol.Menu, stringResource(R.string.more_actions), modifier = Modifier.size(24.dp))
+                    }
+                    AppDropdownMenu(
+                        expanded = expanded,
+                        onDismiss = { expanded = false },
+                        items = listOf(
+                            AppDropdownItem(text = stringResource(R.string.export_configuration)) {
+                                expanded = false
+                                onExport()
+                            },
+                            AppDropdownItem(text = stringResource(R.string.delete_configuration), enabled = deleteEnabled) {
+                                expanded = false
+                                onDelete()
+                            },
+                        ),
+                    )
                 }
-                AppDropdownMenu(
-                    expanded = expanded,
-                    onDismiss = { expanded = false },
-                    items = listOf(
-                        AppDropdownItem(text = stringResource(R.string.export_configuration)) {
-                            expanded = false
-                            onExport()
-                        },
-                        AppDropdownItem(text = stringResource(R.string.delete_configuration), enabled = deleteEnabled) {
-                            expanded = false
-                            onDelete()
-                        },
-                    ),
-                )
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 private fun SavedLocaleConfiguration.exportFileName(): String {

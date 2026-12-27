@@ -107,10 +107,10 @@ eaf3172c1aecdd67df80bdec16f45a6d852bf8e4.
 The Android PhotoMotion, ThemeReveal, DissolvingRow, ParticleMotion and
 PhotoMotionTokens sources provide animation preference observation, circular
 theme reveal, deletion particles and motion constants. EditorScreen supplies
-the Navigation Compose detail transition settings. Package names and local
-preference access are adapted; theme capture/reveal connects to Fuyao Locale's
-existing asynchronous appearance transaction. Particle equations and motion
-tokens are unchanged. The particle regression fixture is retained.
+the original Navigation Compose detail transition settings. FuyaoUI now owns
+runtime motion, including theme capture and reveal. Fuyao Locale retains
+its asynchronous appearance transaction. The original particle equations,
+motion tokens and regression fixture remain in the test source set.
 
 Existing liquid glass navigation
 --------------------------------
