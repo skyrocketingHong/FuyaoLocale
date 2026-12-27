@@ -10,8 +10,9 @@ internal object LocaleLauncherAliases {
     const val Azure = "ing.fuyaoskyrocket.applocale.LauncherAzure"
     const val Obsidian = "ing.fuyaoskyrocket.applocale.LauncherObsidian"
     const val Monet = "ing.fuyaoskyrocket.applocale.LauncherMonet"
+    const val Classic = "ing.fuyaoskyrocket.applocale.LauncherClassic"
 
-    val all = listOf(Default, Azure, Obsidian, Monet)
+    val all = listOf(Default, Azure, Obsidian, Monet, Classic)
 }
 
 @Composable
@@ -44,5 +45,12 @@ internal fun localeAppIcons(): List<AppIconOption> = listOf(
         label = stringResource(R.string.app_icon_monet_label),
         previewRes = R.mipmap.ic_launcher_monet,
         summary = stringResource(R.string.app_icon_monet_summary),
+    ),
+    AppIconOption(
+        id = "classic",
+        aliasName = LocaleLauncherAliases.Classic,
+        label = stringResource(R.string.app_icon_classic_label),
+        previewRes = R.mipmap.ic_launcher_classic,
+        summary = stringResource(R.string.app_icon_classic_summary),
     ),
 )

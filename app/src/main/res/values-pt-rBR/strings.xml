@@ -327,4 +327,6 @@
     <string name="app_icon_obsidian_summary">Blocos em grafite fosco com indicador ciano luminoso</string>
     <string name="app_icon_monet_label">Monet Dinâmico</string>
     <string name="app_icon_monet_summary">Adapta as cores dos blocos e da bandeja ao papel de parede</string>
+    <string name="app_icon_classic_label">Clássico</string>
+    <string name="app_icon_classic_summary">Ícone anterior do aplicativo</string>
 </resources>

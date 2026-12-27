@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Fuyao.Starting.Azure" parent="Theme.Fuyao.Starting">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash_locale_azure</item>
+    </style>
+    <style name="Theme.Fuyao.Starting.Obsidian" parent="Theme.Fuyao.Starting">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash_locale_obsidian</item>
+    </style>
+    <style name="Theme.Fuyao.Starting.Monet" parent="Theme.Fuyao.Starting">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash_locale_monet</item>
+    </style>
+    <style name="Theme.Fuyao.Starting.Classic" parent="Theme.Fuyao.Starting">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash_locale_classic</item>
+    </style>
+</resources>

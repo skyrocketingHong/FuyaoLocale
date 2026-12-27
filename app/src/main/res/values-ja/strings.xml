@@ -327,4 +327,6 @@
     <string name="app_icon_obsidian_summary">ダークマット文字タイルとシアン発光のインジケーター</string>
     <string name="app_icon_monet_label">ダイナミックモネ</string>
     <string name="app_icon_monet_summary">壁紙の色に合わせてタイルとトレイの配色を調整</string>
+    <string name="app_icon_classic_label">クラシック</string>
+    <string name="app_icon_classic_summary">以前のアプリアイコン</string>
 </resources>

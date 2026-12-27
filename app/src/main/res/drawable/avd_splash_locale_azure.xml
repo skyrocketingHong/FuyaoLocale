@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/ic_launcher_azure_artwork">
+    <target android:name="latinTile" android:animation="@animator/splash_latin_tile"/>
+    <target android:name="letter" android:animation="@animator/splash_letter"/>
+    <target android:name="hanTile" android:animation="@animator/splash_han_tile"/>
+    <target android:name="dot" android:animation="@animator/splash_dot"/>
+    <target android:name="crossbar" android:animation="@animator/splash_crossbar"/>
+    <target android:name="leftStroke" android:animation="@animator/splash_left_stroke"/>
+    <target android:name="rightStroke" android:animation="@animator/splash_right_stroke"/>
+    <target android:name="indicator" android:animation="@animator/splash_indicator"/>
+</animated-vector>

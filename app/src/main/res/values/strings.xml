@@ -359,4 +359,6 @@
     <string name="app_icon_obsidian_summary">Dark charcoal matte script tiles with cyan active indicator</string>
     <string name="app_icon_monet_label">Dynamic Monet</string>
     <string name="app_icon_monet_summary">Adapts script tile and tray colors to your wallpaper</string>
+    <string name="app_icon_classic_label">Classic</string>
+    <string name="app_icon_classic_summary">Original launcher artwork</string>
 </resources>
