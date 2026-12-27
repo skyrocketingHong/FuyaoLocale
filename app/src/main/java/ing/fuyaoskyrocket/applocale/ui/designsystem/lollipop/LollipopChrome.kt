@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -29,7 +30,6 @@ import ing.fuyaoskyrocket.ui.animateLayoutSize
 import ing.fuyaoskyrocket.applocale.ui.designsystem.rememberAppPaneChrome
 import ing.fuyaoskyrocket.applocale.ui.designsystem.legacy.*
 import ing.fuyaoskyrocket.applocale.ui.screen.LocalTopLevelNavigation
-import java.util.Locale
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.revealSelectedTab
 
 @Composable
@@ -78,7 +78,7 @@ internal fun LollipopTopTabs() {
                             true
                         })
                     }.revealSelectedTab(selected).padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    BasicText(stringResource(label).uppercase(Locale.getDefault()), style = lollipopTextStyle(12, FontWeight.Bold).copy(color = Color.White), maxLines = 1, softWrap = false)
+                    BasicText(stringResource(label).uppercase(LocalConfiguration.current.locales[0]), style = lollipopTextStyle(12, FontWeight.Bold).copy(color = Color.White), maxLines = 1, softWrap = false)
                 }
             }
         }

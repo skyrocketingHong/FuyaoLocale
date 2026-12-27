@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import ing.fuyaoskyrocket.applocale.ui.screen.pageHiltViewModel as hiltViewModel
 import ing.fuyaoskyrocket.applocale.ui.screen.collectPageUiState
 import ing.fuyaoskyrocket.applocale.R
@@ -50,6 +52,7 @@ fun AppInfoScreen(
     val appInfoState = if (loadedState.packageName == appId) loadedState else initialIdentity ?: AppInfoUiState()
     val pickerState by viewModel.pickerState.collectPageUiState()
     val ctx = LocalContext.current
+    val resources = rememberUpdatedState(LocalResources.current)
     val displayLocaleTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val snackbarHostState = rememberAppSnackbarHostState()
 
@@ -64,11 +67,11 @@ fun AppInfoScreen(
         viewModel.events.collect { event ->
             val msg = when (event) {
                 is LocalePickerEvent.Pinned ->
-                    ctx.getString(R.string.pinned_ok, event.displayName)
+                    resources.value.getString(R.string.pinned_ok, event.displayName)
                 is LocalePickerEvent.Unpinned ->
-                    ctx.getString(R.string.unpinned, event.displayName)
+                    resources.value.getString(R.string.unpinned, event.displayName)
                 LocalePickerEvent.ChangeFailed ->
-                    ctx.getString(R.string.configuration_edit_apply_failed)
+                    resources.value.getString(R.string.configuration_edit_apply_failed)
             }
             snackbarHostState.showSnackbar(msg)
         }

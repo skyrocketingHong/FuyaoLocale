@@ -28,6 +28,7 @@ import ing.fuyaoskyrocket.ui.component.FuyaoTopAppBar
 import ing.fuyaoskyrocket.ui.component.FuyaoScrollEdge
 import ing.fuyaoskyrocket.ui.app.SettingsScope
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -39,7 +40,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -71,7 +72,7 @@ internal fun SettingsScreen(
     navigateBack: (() -> Unit)? = null,
     tabScrollCoordinator: TabScrollCoordinator? = null,
 ) {
-    val context = LocalContext.current
+    val resources = rememberUpdatedState(LocalResources.current)
     val lifecycleOwner = LocalLifecycleOwner.current
     val overviewState = rememberLazyListState()
     val contentState = key(category) { rememberLazyListState() }
@@ -96,7 +97,7 @@ internal fun SettingsScreen(
                 LaunchedEffect(appearanceFailures, lifecycleOwner) {
                     lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                         appearanceFailures?.collect {
-                            snackbarHostState.showSnackbar(context.getString(R.string.appearance_change_failed))
+                            snackbarHostState.showSnackbar(resources.value.getString(R.string.appearance_change_failed))
                         }
                     }
                 }

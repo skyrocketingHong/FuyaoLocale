@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterAltOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +37,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -102,7 +103,7 @@ fun MainScreen(
         viewModel.closeSearch()
     }
     val pageActive = LocalTopLevelPageActive.current
-    val ctx = LocalContext.current
+    val resources = rememberUpdatedState(LocalResources.current)
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val snackbarHostState = rememberAppSnackbarHostState()
@@ -163,9 +164,9 @@ fun MainScreen(
         val batch = uiState.batchState
         if (pageActive && batch is BatchApplyState.Done) {
             val msg = if (batch.result.isAllSuccess) {
-                ctx.getString(R.string.batch_success, batch.result.successCount)
+                resources.value.getString(R.string.batch_success, batch.result.successCount)
             } else {
-                ctx.getString(
+                resources.value.getString(
                     R.string.batch_partial,
                     batch.result.successCount,
                     batch.result.failedPackages.size,

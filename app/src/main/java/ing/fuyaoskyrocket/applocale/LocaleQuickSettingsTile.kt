@@ -102,7 +102,8 @@ class LocaleQuickSettingsTile : TileService() {
                         ),
                     )
                 } else {
-                    @Suppress("DEPRECATION")
+                    // The PendingIntent overload was introduced in API 34.
+                    @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
                     startActivityAndCollapse(intent)
                 }
             } catch (_: Exception) {

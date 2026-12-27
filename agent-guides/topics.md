@@ -73,7 +73,7 @@ FuyaoLocale 的处理方式：
 - `EntryPointAccessors` 必须从 `dagger.hilt.android.EntryPointAccessors` 导入；不要使用不存在的旧包名。
 - `UserService` 获取当前用户应使用现有的隐藏 API 反射 `getCurrentUserId()`；不要调用不存在的 `getCurrentUser()`。
 - Compose Material 3 `SearchBarDefaults.InputField` 的参数随库版本变化。当前项目应按编译器提供的签名使用 `TextFieldState`/`SearchBarState` 或匹配的 query overload，不能混用旧版 `query + expanded` 参数。
-- `stringResource()` 不能在 `Flow.collect` 的协程上下文中直接调用；先拿 `LocalContext.current`，在协程中使用 `context.getString()`。
+- `stringResource()` 不能在 `Flow.collect` 的协程上下文中直接调用；在组合中用 `rememberUpdatedState(LocalResources.current)` 获取可更新的资源，在协程中读取 `resources.value.getString()`。仅在 API 34 以下保留磁贴的 Intent 重载，新系统使用不可变 PendingIntent。
 - 同一个事件 Channel 不要设置两个 collectors，否则事件会被分流，Snackbar 可能丢失或显示空文本。
 - Compose 当前依赖版本中不要盲目导入不存在的 `PointerInputChange.consume` 扩展；拖动手势先确认实际 API。`GraphicsLayerScope` 中的 `shape = shape` 可能因同名局部变量导致 `val cannot be reassigned`，此类属性应显式使用正确 receiver 或直接交给外层 `Surface` 裁剪。
 - `MaterialTheme.shapes.full` 不是所有 Material 3 版本都存在；优先使用已有 shape 或不额外裁剪。

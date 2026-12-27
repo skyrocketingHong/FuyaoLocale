@@ -56,7 +56,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -114,7 +114,7 @@ fun SystemLanguagesScreen(
 ) {
     val uiState by viewModel.uiState.collectPageUiState()
     val snackbarHostState = rememberAppSnackbarHostState()
-    val context = LocalContext.current
+    val resources = rememberUpdatedState(LocalResources.current)
     var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
 
     // The reorder state is hoisted to this screen so the Scaffold's floating FAB —
@@ -175,7 +175,7 @@ fun SystemLanguagesScreen(
                 SystemLanguagesEvent.LocaleAlreadyAdded -> R.string.system_languages_already_added
                 SystemLanguagesEvent.RefreshBlockedByDraft -> R.string.save_languages_before_refresh
             }
-            snackbarHostState.showSnackbar(message = context.getString(message))
+            snackbarHostState.showSnackbar(message = resources.value.getString(message))
         }
         }
     }
