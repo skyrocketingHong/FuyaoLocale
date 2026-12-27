@@ -1,5 +1,8 @@
 package ing.fuyaoskyrocket.applocale.ui.systemlanguages
 
+import ing.fuyaoskyrocket.ui.component.deleteRow
+import ing.fuyaoskyrocket.ui.component.deleteViewport
+import ing.fuyaoskyrocket.ui.component.rememberDeleteEffects
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppReorderRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDragSurface
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppToolbarAction
@@ -343,6 +346,7 @@ private fun SystemLanguagesList(
     modifier: Modifier = Modifier,
 ) {
     val motionEnabled = LocalAppMotionEnabled.current
+    val removals = rememberDeleteEffects(locales.map { it.languageTag })
     val latestLocales by rememberUpdatedState(locales)
     val density = LocalDensity.current
     val refreshActionLabel = stringResource(R.string.refresh)
@@ -377,6 +381,7 @@ private fun SystemLanguagesList(
                 .fillMaxSize()
                 // The measured rect of the list itself is the base of the edge
                 // auto-scroll viewport.
+                .deleteViewport(removals)
                 .onGloballyPositioned(reorderState::reportViewport)
                 .FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState),
             contentPadding = contentPadding,
@@ -415,8 +420,9 @@ private fun SystemLanguagesList(
                     modifier = Modifier
                         .fillMaxWidth()
                         .onGloballyPositioned { reorderState.reportRow(tag, it) }
+                        .deleteRow(removals, tag)
                         .then(
-                            if (isDragSource || !motionEnabled) {
+                            if (isDragSource || !motionEnabled || removals.removing) {
                                 // The source slot freezes at its measured height; only
                                 // the overlay translates, never the placeholder row.
                                 Modifier
@@ -448,7 +454,7 @@ private fun SystemLanguagesList(
                             reorderState = reorderState,
                             onMoveUp = { moveUpByTag(tag) },
                             onMoveDown = { moveDownByTag(tag) },
-                            onRemove = { onRemove(locale) },
+                            onRemove = { removals.capture(tag); onRemove(locale) },
                         )
                     }
                 }

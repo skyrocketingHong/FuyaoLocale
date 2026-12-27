@@ -47,8 +47,6 @@ internal fun localeMotionOptions(): List<AppSection> {
         AppSection(stringResource(R.string.fuyao_locale_effects_label), listOf(
             option(BooleanPreference.ThemeRevealAnimation, R.string.settings_theme_reveal, R.string.settings_theme_reveal_summary,
                 Icons.TwoTone.AutoAwesome, user.animationsEnabled),
-            option(BooleanPreference.ParticleEffects, R.string.settings_particles, R.string.settings_particles_summary,
-                Icons.TwoTone.Grain, user.animationsEnabled),
         )),
         AppSection(stringResource(R.string.fuyao_locale_gestures_label), listOf(
             option(BooleanPreference.SwipeBetweenPages, R.string.settings_swipe_pages, R.string.settings_swipe_pages_summary, Icons.TwoTone.Swipe),

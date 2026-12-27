@@ -1,5 +1,8 @@
 package ing.fuyaoskyrocket.applocale.ui.configurations
 
+import ing.fuyaoskyrocket.ui.component.deleteRow
+import ing.fuyaoskyrocket.ui.component.deleteViewport
+import ing.fuyaoskyrocket.ui.component.rememberDeleteEffects
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppListRow
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppButton
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.AppDropdownItem
@@ -60,7 +63,7 @@ import ing.fuyaoskyrocket.applocale.R
 import ing.fuyaoskyrocket.applocale.model.ConfigurationEditCommand
 import ing.fuyaoskyrocket.applocale.model.SavedLocaleConfiguration
 import ing.fuyaoskyrocket.applocale.ui.components.AppNavigationDestination
-import ing.fuyaoskyrocket.applocale.ui.components.DissolvingRow
+import ing.fuyaoskyrocket.ui.component.DeleteEffects
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppSpacing
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppLayout
 import ing.fuyaoskyrocket.applocale.ui.designsystem.AppUiTheme
@@ -110,6 +113,14 @@ fun ConfigurationsScreen(
     val snackbarHostState = rememberAppSnackbarHostState()
     val draftExit = ConfigurationDraftExitHandler(viewModel)
     val requestExit = draftExit.requestExit
+    val removals = rememberDeleteEffects(uiState.configurations.map { it.id })
+    val delete: (String) -> Unit = { id ->
+        val confirmed = {
+            removals.capture(id)
+            viewModel.delete(id)
+        }
+        if (id == uiState.selectedConfigurationId) requestExit(confirmed) else confirmed()
+    }
     val latestDraftExit by rememberUpdatedState(draftExit)
     val showInlineDetail = !useWideLayout && uiState.selectedConfigurationId != null
     // Round-8 038: the wide pane's single-app chooser and the package anchor
@@ -259,10 +270,8 @@ fun ConfigurationsScreen(
                         if (id == uiState.selectedConfigurationId) Unit
                         else requestExit { viewModel.selectConfiguration(id) }
                     },
-                    onDelete = { id ->
-                        if (id == uiState.selectedConfigurationId) requestExit { viewModel.delete(id) }
-                        else viewModel.delete(id)
-                    },
+                    removals = removals,
+                    onDelete = delete,
                     onExport = exportConfiguration,
                     onRetryPendingSave = viewModel::retryPendingSave,
                     onRecheckPendingEdit = viewModel::recheckPendingEdit,
@@ -284,10 +293,8 @@ fun ConfigurationsScreen(
                     deleteEnabled = !uiState.isEditBusy,
                     listState = configurationsListState,
                     onOpen = { id -> requestExit { onOpenConfiguration(id) } },
-                    onDelete = { id ->
-                        if (id == uiState.selectedConfigurationId) requestExit { viewModel.delete(id) }
-                        else viewModel.delete(id)
-                    },
+                    removals = removals,
+                    onDelete = delete,
                     onExport = exportConfiguration,
                     modifier = Modifier
                         .fillMaxSize()
@@ -337,6 +344,7 @@ private fun CompactConfigurationsContent(
     deleteEnabled: Boolean,
     listState: LazyListState,
     onOpen: (String) -> Unit,
+    removals: DeleteEffects,
     onDelete: (String) -> Unit,
     onExport: (SavedLocaleConfiguration) -> Unit,
     modifier: Modifier = Modifier,
@@ -344,7 +352,6 @@ private fun CompactConfigurationsContent(
 ) {
     val rowInset = AppUiTheme.spacing.rowOuterInset
     val contentInset = AppUiTheme.spacing.contentInset
-    val removals = rememberConfigurationRemovalPresentation(configurations, onDelete)
 
     // Round-8 037: the host list keeps NO horizontal inset — rows frame
     // themselves with the shared 4dp outer margin (16dp foreground, selected
@@ -352,7 +359,7 @@ private fun CompactConfigurationsContent(
     // content frame.
     LazyColumn(
         state = listState,
-        modifier = modifier.FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState),
+        modifier = modifier.FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState).deleteViewport(removals),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -371,12 +378,11 @@ private fun CompactConfigurationsContent(
             }
         }
         configurationListItems(
-            configurations = removals.displayed,
+            configurations = configurations,
             selectedConfigurationId = null,
             onOpen = onOpen,
-            onDelete = removals.delete,
-            removedConfigurationIds = removals.removedIds,
-            onRemovalFinished = removals.finish,
+            removals = removals,
+            onDelete = onDelete,
             onExport = onExport,
             deleteEnabled = deleteEnabled,
             rowModifier = Modifier.readableContentWidth()
@@ -395,6 +401,7 @@ private fun WideConfigurationsContent(
     listState: LazyListState,
     detailContent: @Composable (PaddingValues) -> Unit,
     onSelect: (String) -> Unit,
+    removals: DeleteEffects,
     onDelete: (String) -> Unit,
     onExport: (SavedLocaleConfiguration) -> Unit,
     onRetryPendingSave: () -> Unit,
@@ -446,6 +453,7 @@ private fun WideConfigurationsContent(
                     listState = listState,
                     selectedConfigurationId = uiState.selectedConfigurationId,
                     onOpen = onSelect,
+                    removals = removals,
                     onDelete = onDelete,
                     onExport = onExport,
                     deleteEnabled = !uiState.isEditBusy,
@@ -473,9 +481,8 @@ private fun LazyListScope.configurationListItems(
     configurations: List<SavedLocaleConfiguration>,
     selectedConfigurationId: String?,
     onOpen: (String) -> Unit,
+    removals: DeleteEffects,
     onDelete: (String) -> Unit,
-    removedConfigurationIds: Set<String>,
-    onRemovalFinished: (String) -> Unit,
     onExport: (SavedLocaleConfiguration) -> Unit,
     deleteEnabled: Boolean,
     rowModifier: Modifier = Modifier,
@@ -489,12 +496,7 @@ private fun LazyListScope.configurationListItems(
         }
     } else {
         items(configurations, key = { it.id }, contentType = { "configuration" }) { configuration ->
-            val removed = configuration.id in removedConfigurationIds
-            DissolvingRow(
-                removed = removed,
-                onFinished = { onRemovalFinished(configuration.id) },
-                modifier = animateListRow(fadeOut = !removed),
-            ) {
+            Box(animateListRow(move = !removals.removing, fadeOut = !removals.removing)) {
                 ConfigurationListItem(
                     configuration = configuration,
                     isSelected = selectedConfigurationId == configuration.id,
@@ -502,7 +504,7 @@ private fun LazyListScope.configurationListItems(
                     onDelete = { onDelete(configuration.id) },
                     onExport = { onExport(configuration) },
                     deleteEnabled = deleteEnabled,
-                    modifier = rowModifier,
+                    modifier = rowModifier.deleteRow(removals, configuration.id),
                 )
             }
         }
@@ -517,6 +519,7 @@ private fun ConfigurationList(
     listState: LazyListState,
     selectedConfigurationId: String?,
     onOpen: (String) -> Unit,
+    removals: DeleteEffects,
     onDelete: (String) -> Unit,
     onExport: (SavedLocaleConfiguration) -> Unit,
     deleteEnabled: Boolean,
@@ -524,13 +527,12 @@ private fun ConfigurationList(
 ) {
     val rowInset = AppUiTheme.spacing.rowOuterInset
     val contentInset = AppUiTheme.spacing.contentInset
-    val removals = rememberConfigurationRemovalPresentation(configurations, onDelete)
 
     // Round-8 037: the 320dp pane keeps the rows full-width with their own 4dp
     // outer margin — no 840dp box inside a constrained pane, no host inset.
     LazyColumn(
         state = listState,
-        modifier = modifier.FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState),
+        modifier = modifier.FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState).deleteViewport(removals),
         contentPadding = PaddingValues(top = listTopReserve(contentPadding.calculateTopPadding()),
             bottom = listBottomReserve(contentPadding.calculateBottomPadding())),
         verticalArrangement = Arrangement.spacedBy(AppUiTheme.spacing.listGap),
@@ -539,12 +541,11 @@ private fun ConfigurationList(
             ConfigurationPageHeading(Modifier.fillMaxWidth().padding(horizontal = contentInset), pageActions)
         }
         configurationListItems(
-            configurations = removals.displayed,
+            configurations = configurations,
             selectedConfigurationId = selectedConfigurationId,
             onOpen = onOpen,
-            onDelete = removals.delete,
-            removedConfigurationIds = removals.removedIds,
-            onRemovalFinished = removals.finish,
+            removals = removals,
+            onDelete = onDelete,
             onExport = onExport,
             deleteEnabled = deleteEnabled,
             rowModifier = Modifier

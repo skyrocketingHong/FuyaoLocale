@@ -9,7 +9,7 @@ This document covers local builds, APK naming, build numbers, signing variants, 
 - JDK 21
 - Android SDK with platforms 37.0 and 37.2 (`compileSdk = 37`, `compileSdkMinor = 2`, `targetSdk = 37`, `minSdk = 33`)
 
-Place FuyaoUI 27.1.1 next to this checkout. Publish its local Maven artifacts before the first build and after library changes. If the artifacts already exist, skip the first command and pass `-PfuyaoRepository=<repository URI>` to the app build.
+Place FuyaoUI 27.2.0 next to this checkout. Publish its local Maven artifacts before the first build and after library changes. If the artifacts already exist, skip the first command and pass `-PfuyaoRepository=<repository URI>` to the app build.
 
 ```bash
 (cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)
@@ -65,7 +65,7 @@ Copy `signing.properties.example` to the gitignored root file `signing.propertie
 | Area | Stack |
 | --- | --- |
 | Language & build | Kotlin 2.4.21, Java 21, AGP 9.5.3, KSP 2.3.10 |
-| UI | FuyaoUI 27.1.1, Jetpack Compose, Material 3, Material 2, Material 3 Adaptive, miuix (`0.9.5-rc06`), edge-to-edge system bars |
+| UI | FuyaoUI 27.2.0, Jetpack Compose, Material 3, Material 2, Material 3 Adaptive, miuix (`0.9.5-rc06`), edge-to-edge system bars |
 | State & navigation | ViewModel, Kotlin Flow, Navigation Compose, predictive back |
 | Dependency injection | Hilt |
 | Privileged bridge | Shizuku UserService, `libsu` Root service, AIDL, `hidden_api` stubs, HiddenApiBypass |

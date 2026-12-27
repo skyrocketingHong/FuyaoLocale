@@ -96,7 +96,12 @@ object AppUserPreferences {
     val state: StateFlow<UserPreferences> get() = store?.state ?: defaults
 
     fun initialize(context: Context) {
-        store = UserPreferencesStore(context.applicationContext.getSharedPreferences("app_user_settings", Context.MODE_PRIVATE))
+        val legacy = context.applicationContext.getSharedPreferences("app_user_settings", Context.MODE_PRIVATE)
+        val appearance = context.applicationContext.getSharedPreferences("app_theme", Context.MODE_PRIVATE)
+        if (!appearance.contains("delete.style") && !legacy.getBoolean(BooleanPreference.ParticleEffects.key, true)) {
+            appearance.edit().putString("delete.style", "Off").apply()
+        }
+        store = UserPreferencesStore(legacy)
     }
 
     fun set(setting: BooleanPreference, enabled: Boolean) = checkNotNull(store).set(setting, enabled)

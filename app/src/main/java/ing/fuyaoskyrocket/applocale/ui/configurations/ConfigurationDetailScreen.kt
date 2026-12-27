@@ -1,5 +1,8 @@
 package ing.fuyaoskyrocket.applocale.ui.configurations
 
+import ing.fuyaoskyrocket.ui.component.deleteRow
+import ing.fuyaoskyrocket.ui.component.deleteViewport
+import ing.fuyaoskyrocket.ui.component.rememberDeleteEffects
 import ing.fuyaoskyrocket.applocale.ui.designsystem.component.*
 import androidx.activity.compose.PredictiveBackHandler
 import kotlinx.coroutines.CancellationException
@@ -271,6 +274,7 @@ internal fun SavedConfigurationDetailContent(
     val managedRows = remember(detailRows) {
         detailRows.orEmpty().filter { it.isManaged }
     }
+    val removals = rememberDeleteEffects(managedRows.map { it.packageName })
     val visibleRows = when (detailFilter) {
         ConfigurationDetailFilter.All -> managedRows
         ConfigurationDetailFilter.Differences -> managedRows.filter {
@@ -292,7 +296,7 @@ internal fun SavedConfigurationDetailContent(
 
     LazyColumn(
         state = listState,
-        modifier = modifier.FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState),
+        modifier = modifier.FuyaoScrollEdge(contentPadding.calculateTopPadding(), listState).deleteViewport(removals),
         contentPadding = PaddingValues(
             top = listTopReserve(contentPadding.calculateTopPadding()),
             bottom = listBottomReserve(contentPadding.calculateBottomPadding()),
@@ -379,12 +383,16 @@ internal fun SavedConfigurationDetailContent(
                     systemLocaleTag = systemLocaleTag,
                     iconLoader = iconLoader,
                     onEdit = { onEditApp(row.packageName) },
-                    onRemove = if (row.isManaged) ({ onRemoveEntry(row.packageName) }) else null,
+                    onRemove = if (row.isManaged) ({
+                        removals.capture(row.packageName)
+                        onRemoveEntry(row.packageName)
+                    }) else null,
                     actionsEnabled = comparisonEditable,
                     isProcessing = editingPackageName == row.packageName,
-                    modifier = animateListRow()
+                    modifier = animateListRow(move = !removals.removing, fadeOut = !removals.removing)
                         .readableContentWidth()
-                        .padding(horizontal = AppUiTheme.spacing.rowOuterInset),
+                        .padding(horizontal = AppUiTheme.spacing.rowOuterInset)
+                        .deleteRow(removals, row.packageName),
                 )
             }
         }

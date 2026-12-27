@@ -4,6 +4,10 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.3.2 (Unreleased)
+
+- Saved configurations, language drafts and managed apps use the shared deletion effects. Disabling the previous particle effect keeps deletions quiet.
+
 ## 27.3.1 (2026-12-27)
 
 ### Added
